@@ -24,9 +24,6 @@ supabase/.temp/
 
 # Data
 data/backfill/
-.geocode-cache.json
-# Real seed input stays local; commit only reference.example.json
-supabase/seed/reference.json
 
 # Testing
 coverage/
