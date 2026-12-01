@@ -1,12 +1,15 @@
 import { getOperatorFpoId, listMapRequests } from "@/lib/data/dashboard"
 import { StatCard } from "@/components/ui/stat-card"
 import { MAP_REQUESTS_LIMIT } from "../config"
+import { listMandiPoints, listVillagePoints } from "./data"
+import { MapView } from "./map-view"
 
-// Table only: Leaflet is not installed and no new deps are added for the
-// prototype. TODO: add a map once a mapping library is approved.
 export default async function MapPage() {
   const fpoId = await getOperatorFpoId()
   const requests = fpoId ? await listMapRequests({ fpoId, limit: MAP_REQUESTS_LIMIT }) : []
+  const [villages, mandis] = fpoId
+    ? await Promise.all([listVillagePoints(fpoId, MAP_REQUESTS_LIMIT), listMandiPoints()])
+    : [[], []]
 
   return (
     <div className="space-y-6">
@@ -20,6 +23,17 @@ export default async function MapPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Open requests shown" value={requests.length} />
       </div>
+
+      {villages.length + mandis.length > 0 ? (
+        <div className="space-y-2">
+          <MapView villages={villages} mandis={mandis} />
+          <p className="text-xs text-muted-2">Green: villages with open requests. Amber: mandis. No farmer details shown.</p>
+        </div>
+      ) : (
+        <div className="rounded-card border border-line bg-white p-6 text-center text-sm text-muted-2">
+          No map locations available yet. The list below still shows open requests.
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-card border border-line bg-white">
         <table className="w-full text-sm">
