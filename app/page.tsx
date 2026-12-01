@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation"
 import { getAuthUser } from "@/lib/supabase/server"
+import { Landing } from "@/components/landing/landing"
 
-// The operator dashboard is the entry point. Send signed-in operators to
-// their requests queue and everyone else to the magic-link login.
+// Signed-in operators go straight to their requests queue; everyone else
+// sees the public landing page.
 export default async function Home() {
   const user = await getAuthUser()
-  redirect(user ? "/requests" : "/login")
+  if (user) redirect("/requests")
+  return <Landing />
 }

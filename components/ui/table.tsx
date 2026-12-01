@@ -52,7 +52,7 @@ const TableFooter = React.forwardRef<
   return (
     <tfoot
       ref={ref}
-      className={cn("border-t bg-muted/50 [&_tr]:border-b", className)}
+      className={cn("border-t bg-section [&_tr]:border-b", className)}
       {...props}
     />
   )
@@ -67,7 +67,7 @@ const TableRow = React.forwardRef<
     <tr
       ref={ref}
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b border-line transition-colors hover:bg-section data-[state=selected]:bg-primary-tint",
         className
       )}
       {...props}
@@ -84,7 +84,7 @@ const TableHead = React.forwardRef<
     <th
       ref={ref}
       className={cn(
-        "text-slate-900 [&_th]:bg-slate-50/50 [&_th]:text-left [&_th]:font-medium [&_th]:text-sm [&_th]:uppercase [&_th]:tracking-wider text-left text-sm font-medium text-gray-900 bg-slate-50/50",
+        "h-11 px-4 text-left text-xs font-semibold uppercase tracking-wider text-muted-2 bg-section whitespace-nowrap",
         className
       )}
       {...props}
@@ -114,7 +114,7 @@ const TableCaption = React.forwardRef<
   return (
     <caption
       ref={ref}
-      className={cn("mt-4 text-sm text-muted-foreground", className)}
+      className={cn("mt-4 text-sm text-muted-2", className)}
       {...props}
     />
   )

@@ -5,7 +5,26 @@ module.exports = {
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        ink: { DEFAULT: "#0F1F17", 2: "#1A2E23", active: "#1F3A2B" },
+        "line-dark": "#2B4436",
+        primary: { DEFAULT: "#166534", hover: "#14532D", tint: "#ECFDF3" },
+        accent: { DEFAULT: "#B45309", tint: "#FEF3C7", ink: "#92400E" },
+        surface: "#FFFFFF",
+        section: "#F6F8F7",
+        line: "#E5E7EB",
+        "input-line": "#D1D5DB",
+        muted: { DEFAULT: "#374151", 2: "#4B5563" },
+        "on-dark": { DEFAULT: "#F9FAFB", muted: "#C9D3CD", faint: "#A7B3AC" },
+      },
+      fontFamily: {
+        heading: ["var(--font-heading)", "system-ui", "sans-serif"],
+        sans: ["var(--font-body)", "system-ui", "sans-serif"],
+        kn: ["var(--font-kn)", "var(--font-body)", "sans-serif"],
+      },
+      borderRadius: { card: "14px" },
+    },
   },
   plugins: [],
 }

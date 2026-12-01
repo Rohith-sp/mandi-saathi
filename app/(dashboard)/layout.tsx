@@ -1,13 +1,8 @@
 import Link from "next/link"
+import { LogOut } from "lucide-react"
+import { DashboardNav } from "./nav"
 import { redirect } from "next/navigation"
 import { getOperatorContext } from "@/lib/data/dashboard"
-
-const NAV = [
-  { href: "/requests", label: "Requests" },
-  { href: "/pools", label: "Pools" },
-  { href: "/map", label: "Map" },
-  { href: "/prices", label: "Prices" },
-] as const
 
 export default async function DashboardLayout({
   children,
@@ -21,42 +16,44 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-slate-900 text-white px-3 py-2 sm:px-4 sm:py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Link href="/requests" className="flex items-center gap-2 shrink-0">
-            <span className="text-yellow-500 font-bold text-lg">MS</span>
-            <span className="font-semibold text-lg tracking-tight">Mandi Saathi</span>
+    <div className="min-h-screen bg-section md:flex">
+      <aside className="bg-ink px-3 py-2 text-on-dark md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:px-4 md:py-6">
+        <div className="flex items-center justify-between gap-3 md:mb-8 md:block">
+          <Link href="/requests" className="flex min-h-11 items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-heading text-sm font-bold">
+              MS
+            </span>
+            <span className="font-heading text-lg font-semibold">Mandi Saathi</span>
           </Link>
-          <div className="flex items-center gap-1 overflow-x-auto max-w-full -mx-1 px-1">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="shrink-0 px-2 py-2 sm:px-3 text-sm font-medium rounded hover:bg-slate-800 transition"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <form action="/logout" method="post" className="shrink-0">
-              <button
-                type="submit"
-                className="px-2 py-2 sm:px-3 text-sm font-medium text-red-200 rounded hover:bg-red-500/10 hover:text-red-400 transition"
-              >
-                Logout
-              </button>
-            </form>
-          </div>
+          <form action="/logout" method="post" className="md:hidden">
+            <button
+              type="submit"
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-on-dark-muted hover:bg-ink-2"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Logout
+            </button>
+          </form>
         </div>
-      </nav>
+        <DashboardNav />
+        <form action="/logout" method="post" className="mt-auto hidden md:block">
+          <button
+            type="submit"
+            className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-line-dark px-3 text-sm text-on-dark-muted hover:bg-ink-2 hover:text-on-dark"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Logout
+          </button>
+        </form>
+      </aside>
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-6">
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
         {fpoId ? (
           children
         ) : (
           <div
             role="alert"
-            className="rounded-lg border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-900"
+            className="rounded-lg border border-accent/30 bg-accent-tint p-4 text-sm text-accent-ink"
           >
             <p className="font-semibold">Not linked to an FPO</p>
             <p className="mt-1">

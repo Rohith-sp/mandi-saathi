@@ -89,132 +89,143 @@ export default function LoginPage() {
     router.refresh()
   }
 
+  const inputCls =
+    "h-11 w-full rounded-lg border border-input-line bg-white px-3 text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+  const tabCls = (active: boolean) =>
+    `min-h-11 flex-1 rounded-md px-3 text-sm font-medium transition-colors ${
+      active ? "bg-primary text-white" : "text-muted hover:bg-section"
+    }`
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full bg-white p-8 rounded-lg shadow border border-gray-200">
-        <div className="text-center mb-8">
-          <span className="text-yellow-500 font-bold text-lg">MS</span>
-          <h1 className="text-2xl font-bold text-slate-900">Mandi Saathi</h1>
-          <p className="text-sm text-gray-600 mt-2">FPO Operator Dashboard</p>
+    <div className="min-h-screen bg-white md:grid md:grid-cols-2">
+      <div className="bg-ink px-6 py-10 text-on-dark md:flex md:flex-col md:justify-center md:px-14">
+        <div className="mb-6 flex items-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-heading text-sm font-bold">
+            MS
+          </span>
+          <span className="font-heading text-lg font-semibold">Mandi Saathi</span>
         </div>
+        <h1 className="font-heading text-3xl font-bold leading-tight md:text-4xl">
+          See what each selling option leaves in the farmer&apos;s hand.
+        </h1>
+        <ul className="mt-6 space-y-3 text-sm text-on-dark-muted md:text-base">
+          <li>Farmer sale requests from your FPO, in one list.</li>
+          <li>Nearby farmers pooled for shared trucks and warehouses.</li>
+          <li>Latest mandi prices with freshness shown.</li>
+        </ul>
+      </div>
 
-        {sent ? (
-          <div className="space-y-4">
-            <div className="text-sm text-slate-700 bg-slate-50 border border-slate-200 p-4 rounded-lg">
-              Login link sent to <span className="font-medium">{email}</span>.
-              Open it in this browser to continue.
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSent(false)
-                setPassword("")
-              }}
-              className="w-full py-3 border border-slate-300 text-slate-700 font-medium rounded-lg hover:bg-slate-50 transition"
-            >
-              Back to login
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="flex rounded-lg border border-slate-200 p-1 mb-6 text-sm">
+      <div className="flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-sm">
+          <h2 className="font-heading text-2xl font-bold text-ink">Operator sign in</h2>
+          <p className="mt-1 text-sm text-muted-2">FPO Operator Dashboard</p>
+
+          {sent ? (
+            <div className="mt-6 space-y-4">
+              <div role="status" className="rounded-lg border border-line bg-primary-tint p-4 text-sm text-ink">
+                Login link sent to <span className="font-medium">{email}</span>.
+                Open it in this browser to continue.
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  setMode("magic")
-                  setError("")
+                  setSent(false)
+                  setPassword("")
                 }}
-                className={`flex-1 py-2 rounded-md font-medium transition ${
-                  mode === "magic"
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
-                }`}
+                className="min-h-11 w-full rounded-lg border border-input-line font-medium text-ink hover:bg-section"
               >
-                Email link
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("password")
-                  setError("")
-                }}
-                className={`flex-1 py-2 rounded-md font-medium transition ${
-                  mode === "password"
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                Password
+                Back to login
               </button>
             </div>
-
-            <form
-              onSubmit={mode === "magic" ? handleMagicLink : handlePassword}
-              className="space-y-4"
-            >
-              <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-medium text-gray-700 mb-1"
+          ) : (
+            <>
+              <div role="group" aria-label="Sign-in method" className="mb-6 mt-6 flex rounded-lg border border-line p-1">
+                <button
+                  type="button"
+                  aria-pressed={mode === "magic"}
+                  onClick={() => {
+                    setMode("magic")
+                    setError("")
+                  }}
+                  className={tabCls(mode === "magic")}
                 >
-                  Email address
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 outline-none"
-                  placeholder="operator@fpo.example.in"
-                />
+                  Email link
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mode === "password"}
+                  onClick={() => {
+                    setMode("password")
+                    setError("")
+                  }}
+                  className={tabCls(mode === "password")}
+                >
+                  Password
+                </button>
               </div>
 
-              {mode === "password" && (
+              <form
+                onSubmit={mode === "magic" ? handleMagicLink : handlePassword}
+                className="space-y-4"
+              >
                 <div>
-                  <label
-                    htmlFor="password"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Password
+                  <label htmlFor="email" className="mb-1 block text-sm font-medium text-muted">
+                    Email address
                   </label>
                   <input
-                    id="password"
-                    type="password"
+                    id="email"
+                    type="email"
                     required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 outline-none"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={inputCls}
+                    placeholder="operator@fpo.example.in"
                   />
                 </div>
-              )}
 
-              {error && (
-                <div className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">
-                  {error}
-                </div>
-              )}
+                {mode === "password" && (
+                  <div>
+                    <label htmlFor="password" className="mb-1 block text-sm font-medium text-muted">
+                      Password
+                    </label>
+                    <input
+                      id="password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 bg-slate-900 text-white font-medium rounded-lg disabled:bg-gray-400 hover:bg-slate-800 transition"
-              >
-                {loading
-                  ? "Signing in..."
-                  : mode === "magic"
-                    ? "Send login link"
-                    : "Sign in"}
-              </button>
-            </form>
-          </>
-        )}
+                {error && (
+                  <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {error}
+                  </div>
+                )}
 
-        <p className="mt-6 text-center text-sm text-gray-600">
-          An operator account is required. Ask your FPO admin to add your email.
-        </p>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="min-h-11 w-full rounded-lg bg-primary font-medium text-white transition-colors hover:bg-primary-hover disabled:bg-muted-2/60"
+                >
+                  {loading
+                    ? "Signing in..."
+                    : mode === "magic"
+                      ? "Send login link"
+                      : "Sign in"}
+                </button>
+              </form>
+            </>
+          )}
+
+          <p className="mt-6 text-sm text-muted-2">
+            An operator account is required. Ask your FPO admin to add your email.
+          </p>
+        </div>
       </div>
     </div>
   )

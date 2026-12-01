@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { getOperatorFpoId, listRequests } from "@/lib/data/dashboard"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { StatCard } from "@/components/ui/stat-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { REQUESTS_PAGE_SIZE } from "../config"
@@ -24,13 +26,15 @@ export default async function RequestsPage({
       })
     : { rows: [], page: 1, hasMore: false }
   const requests = result.rows
+  const openOnPage = requests.filter((r) => r.status === "open").length
+  const pooledOnPage = requests.filter((r) => r.status === "pooled").length
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Sale Requests</h1>
-          <p className="text-sm text-gray-600">
+          <h1 className="font-heading text-2xl font-bold text-ink">Sale Requests</h1>
+          <p className="text-sm text-muted-2">
             Farmer sale requests from your FPO
           </p>
         </div>
@@ -56,7 +60,7 @@ export default async function RequestsPage({
             id="filter-status"
             name="status"
             defaultValue={filters.status ?? ""}
-            className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-slate-900"
+            className="h-11 rounded-lg border border-input-line bg-white px-3 text-sm text-ink"
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -67,7 +71,13 @@ export default async function RequestsPage({
         </form>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Requests on this page" value={requests.length} />
+        <StatCard label="Open on this page" value={openOnPage} />
+        <StatCard label="Pooled on this page" value={pooledOnPage} />
+      </div>
+
+      <div className="overflow-x-auto rounded-card border border-line bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -84,19 +94,19 @@ export default async function RequestsPage({
           <TableBody>
             {requests.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-gray-500">
-                  No sale requests found.
+                <TableCell colSpan={8} className="text-center py-8 text-muted-2">
+                  No sale requests found. Requests appear here after farmers call in.
                 </TableCell>
               </TableRow>
             ) : (
               requests.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="font-medium text-slate-900">
+                  <TableCell className="font-medium text-ink">
                     {r.farmer_phone_masked}
                   </TableCell>
                   <TableCell>{r.village_name || "—"}</TableCell>
                   <TableCell className="text-center text-sm">
-                    {r.crop_name_kn} ({r.crop_name_en})
+                    <span lang="kn" className="font-kn">{r.crop_name_kn}</span> ({r.crop_name_en})
                   </TableCell>
                   <TableCell className="text-right text-sm font-medium">
                     {r.quantity_qtl}
@@ -105,28 +115,20 @@ export default async function RequestsPage({
                     {r.debt_rupees > 0 ? `₹${r.debt_rupees.toLocaleString("en-IN")}` : "—"}
                   </TableCell>
                   <TableCell className="text-center text-sm">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        r.status === "open"
-                          ? "bg-yellow-100 text-yellow-800"
-                          : r.status === "pooled"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-gray-100 text-gray-800"
-                      }`}
-                    >
+                    <Badge tone={r.status === "open" ? "open" : r.status === "pooled" ? "pooled" : "neutral"}>
                       {r.status}
-                    </span>
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-center text-sm">
                     {r.pool_interest === true ? (
-                      <span className="text-green-600 font-medium">Yes</span>
+                      <span className="text-primary font-medium">Yes</span>
                     ) : r.pool_interest === false ? (
-                      <span className="text-gray-500">No</span>
+                      <span className="text-muted-2">No</span>
                     ) : (
-                      <span className="text-gray-400">—</span>
+                      <span className="text-muted-2">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right text-sm text-gray-500">
+                  <TableCell className="text-right text-sm text-muted-2">
                     {new Date(r.created_at).toLocaleDateString("en-IN")}
                   </TableCell>
                 </TableRow>
@@ -139,15 +141,15 @@ export default async function RequestsPage({
       {(result.page > 1 || result.hasMore) && (
         <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
           {result.page > 1 ? (
-            <Link href={requestsHref(filters, result.page - 1)} className="underline">
+            <Link href={requestsHref(filters, result.page - 1)} className="inline-flex min-h-11 items-center font-medium text-primary underline">
               Previous
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-gray-500">Page {result.page}</span>
+          <span className="text-muted-2">Page {result.page}</span>
           {result.hasMore ? (
-            <Link href={requestsHref(filters, result.page + 1)} className="underline">
+            <Link href={requestsHref(filters, result.page + 1)} className="inline-flex min-h-11 items-center font-medium text-primary underline">
               Next
             </Link>
           ) : (

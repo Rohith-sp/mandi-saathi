@@ -73,7 +73,7 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
     <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label htmlFor={dateId} className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor={dateId} className="block text-sm font-medium text-muted mb-1">
             Pickup date
           </label>
           <Input
@@ -85,7 +85,7 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
           />
         </div>
         <div>
-          <label htmlFor={placeId} className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor={placeId} className="block text-sm font-medium text-muted mb-1">
             Pickup place
           </label>
           <Input
@@ -98,7 +98,7 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
         </div>
       </div>
       <div>
-        <label htmlFor={vehicleId} className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor={vehicleId} className="block text-sm font-medium text-muted mb-1">
           Vehicle note
         </label>
         <Input
@@ -112,7 +112,7 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
         <div role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</div>
       )}
       {resultMsg && (
-        <div className="text-sm text-green-700 bg-green-50 p-3 rounded-lg">{resultMsg}</div>
+        <div className="text-sm text-primary bg-primary-tint p-3 rounded-lg">{resultMsg}</div>
       )}
       <Button type="submit" disabled={submitting} className="w-full">
         {submitting ? "Starting calls..." : "Confirm pool and notify members"}

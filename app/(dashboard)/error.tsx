@@ -21,7 +21,7 @@ export default function DashboardError({
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-3 rounded-md bg-slate-900 px-3 py-2 text-white hover:bg-slate-800"
+        className="mt-3 rounded-md min-h-11 bg-primary px-4 py-2 text-white hover:bg-primary-hover"
       >
         Try again
       </button>

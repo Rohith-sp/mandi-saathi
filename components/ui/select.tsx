@@ -19,7 +19,7 @@ const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
       ref={ref}
       className={cn(
-        "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-11 w-full items-center justify-between rounded-md border border-input-line bg-white px-3 py-2 text-sm shadow-sm placeholder:text-muted-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -40,7 +40,7 @@ const SelectContent = React.forwardRef<
         ref={ref}
         position={position}
         className={cn(
-          "min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md state:data-[open=true]:animate-in state:data-[closed]:animate-out state:data-[closed]:fade-out-0 state:data-[open]:fade-in-0 state:data-[closed]:zoom-out-95 state:data-[open]:zoom-in-95 state:data-[closed]:slide-out-to-left-1/2 state:data-[closed]:slide-out-to-top-[12px] state:data-[open]:slide-in-from-left-1/2 state:data-[open]:slide-in-from-top-[12px]",
+          "min-w-[8rem] overflow-hidden rounded-md border bg-white p-1 text-ink shadow-md state:data-[open=true]:animate-in state:data-[closed]:animate-out state:data-[closed]:fade-out-0 state:data-[open]:fade-in-0 state:data-[closed]:zoom-out-95 state:data-[open]:zoom-in-95 state:data-[closed]:slide-out-to-left-1/2 state:data-[closed]:slide-out-to-top-[12px] state:data-[open]:slide-in-from-left-1/2 state:data-[open]:slide-in-from-top-[12px]",
           className
         )}
         {...props}
@@ -60,7 +60,7 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground focus:shadow-sm disabled:pointer-events-none disabled:opacity-50",
+        "relative flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-primary-tint focus:text-primary focus:shadow-sm disabled:pointer-events-none disabled:opacity-50",
         className
       )}
       {...props}
