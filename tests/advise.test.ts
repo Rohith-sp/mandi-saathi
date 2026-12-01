@@ -1,16 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { kolkataSaleWeek } from "../lib/calc/time"
 import { buildAdvice, toApiOption } from "../lib/advise/build-advice"
+import { adviseRequestId, uuidV5 } from "../lib/advise/request-id"
 
 const mocks = vi.hoisted(() => ({
   resolveVillage: vi.fn(),
-  loadMandiPrices: vi.fn(),
+  loadPricesWithForecast: vi.fn(),
   loadOpenRequestsForPool: vi.fn(),
-  loadForecast: vi.fn(),
   upsertFarmer: vi.fn(),
   saveSaleRequest: vi.fn(),
   sendSms: vi.fn(),
+  afterTasks: [] as (() => unknown)[],
 }))
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>()
+  return { ...actual, after: (fn: () => unknown) => mocks.afterTasks.push(fn) }
+})
 
 vi.mock("../lib/supabase/server", () => ({
   createServiceClient: () => ({}),
@@ -18,9 +24,8 @@ vi.mock("../lib/supabase/server", () => ({
 
 vi.mock("../lib/data/advise", () => ({
   resolveVillage: mocks.resolveVillage,
-  loadMandiPrices: mocks.loadMandiPrices,
+  loadPricesWithForecast: mocks.loadPricesWithForecast,
   loadOpenRequestsForPool: mocks.loadOpenRequestsForPool,
-  loadForecast: mocks.loadForecast,
   upsertFarmer: mocks.upsertFarmer,
   saveSaleRequest: mocks.saveSaleRequest,
 }))
@@ -93,6 +98,7 @@ describe("POST /api/advise", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.afterTasks.length = 0
     process.env.BOLNA_TOOL_SECRET = SECRET
   })
 
@@ -143,7 +149,8 @@ describe("POST /api/advise", () => {
       location: { lat: 13.16, lng: 78.39 },
       fpo_id: "fpo1",
     })
-    mocks.loadMandiPrices.mockResolvedValue([])
+    mocks.loadPricesWithForecast.mockResolvedValue({ prices: [], localForecast: null })
+    mocks.loadOpenRequestsForPool.mockResolvedValue([])
     const res = await POST(makeReq({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal" }))
     expect(res.status).toBe(200)
     const json = await res.json()
@@ -158,7 +165,7 @@ describe("POST /api/advise", () => {
       location: { lat: 13.16, lng: 78.39 },
       fpo_id: "fpo1",
     })
-    mocks.loadMandiPrices.mockResolvedValue([
+    mocks.loadPricesWithForecast.mockResolvedValue({ localForecast: { r10: -0.03, r50: 0.06, r90: 0.12, years_of_data: 3 }, prices: [
       {
         mandi_id: "m1",
         mandi_name: "Kolar",
@@ -181,13 +188,12 @@ describe("POST /api/advise", () => {
         commission_pct: null,
         distance_km: 55,
       },
-    ])
+    ] })
     mocks.loadOpenRequestsForPool.mockResolvedValue([
       { id: "r1", quantity_qtl: 35, location: null, sale_week: "2026-11-23" },
     ])
-    mocks.loadForecast.mockResolvedValue({ r10: -0.03, r50: 0.06, r90: 0.12, years_of_data: 3 })
     mocks.upsertFarmer.mockResolvedValue("farmer-1")
-    mocks.saveSaleRequest.mockResolvedValue("req-1")
+    mocks.saveSaleRequest.mockResolvedValue(undefined)
     mocks.sendSms.mockResolvedValue({ queued: true })
 
     const res = await POST(
@@ -203,14 +209,146 @@ describe("POST /api/advise", () => {
     expect(res.status).toBe(200)
     const json = await res.json()
     expect(json.status).toBe("ok")
-    expect(json.request_id).toBe("req-1")
+    expect(json.request_id).toBe(adviseRequestId("call-1"))
     expect(json.pool_available).toBe(true)
     expect(json.sms_queued).toBe(true)
-    expect(json.options[0].id).toBe("sell_far_pooled")
-    expect(json.options[0].net_rupees).toBe(33015)
+    // all options, sorted by net, with spoken flags
+    expect(
+      json.options.map((o: { id: string; net_rupees: number; spoken: boolean }) => [
+        o.id,
+        o.net_rupees,
+        o.spoken,
+      ])
+    ).toEqual([
+      ["sell_far_pooled", 33015, true],
+      ["sell_far_alone", 31160, true],
+      ["store_loan", 29727, false],
+      ["sell_local", 28900, true],
+    ])
     expect(json.debt_note).toEqual({
       gap_per_qtl: 274,
       best_option_id: "sell_far_pooled",
     })
+
+    // side effects deferred to after(): nothing persisted before the response
+    expect(mocks.upsertFarmer).not.toHaveBeenCalled()
+    expect(mocks.sendSms).not.toHaveBeenCalled()
+    expect(mocks.loadOpenRequestsForPool).toHaveBeenCalledWith(
+      expect.objectContaining({ excludeCallId: "call-1", radiusKm: 15 })
+    )
+    expect(mocks.afterTasks).toHaveLength(1)
+    await mocks.afterTasks[0]()
+    expect(mocks.saveSaleRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ id: json.request_id, callId: "call-1", farmerId: "farmer-1" })
+    )
+    expect(mocks.sendSms).toHaveBeenCalledTimes(1)
+  })
+
+  it("normalizes crop case, defers nothing without caller_phone, sms_queued=false", async () => {
+    mocks.resolveVillage.mockResolvedValue({
+      id: "v1",
+      name: "Mulbagal",
+      district: "Kolar",
+      location: { lat: 13.16, lng: 78.39 },
+      fpo_id: "fpo1",
+    })
+    mocks.loadPricesWithForecast.mockResolvedValue({
+      localForecast: null,
+      prices: [
+        {
+          mandi_id: "m1",
+          mandi_name: "Kolar",
+          district: "Kolar",
+          crop_id: "ragi",
+          price_date: "2026-11-27",
+          modal_price: 2000,
+          price_age_days: 1,
+          commission_pct: null,
+          distance_km: 12,
+        },
+      ],
+    })
+    mocks.loadOpenRequestsForPool.mockResolvedValue([])
+    const res = await POST(makeReq({ crop: " Ragi ", quantity_quintals: 15, village: "Mulbagal" }))
+    const json = await res.json()
+    expect(json.status).toBe("ok")
+    expect(json.crop).toBe("ragi")
+    expect(json.sms_queued).toBe(false)
+    expect(mocks.afterTasks).toHaveLength(0)
+  })
+
+  it("SMS failure in after() does not throw", async () => {
+    mocks.resolveVillage.mockResolvedValue({
+      id: "v1",
+      name: "Mulbagal",
+      district: "Kolar",
+      location: { lat: 13.16, lng: 78.39 },
+      fpo_id: "fpo1",
+    })
+    mocks.loadPricesWithForecast.mockResolvedValue({
+      localForecast: null,
+      prices: [
+        {
+          mandi_id: "m1",
+          mandi_name: "Kolar",
+          district: "Kolar",
+          crop_id: "ragi",
+          price_date: "2026-11-27",
+          modal_price: 2000,
+          price_age_days: 1,
+          commission_pct: null,
+          distance_km: 12,
+        },
+      ],
+    })
+    mocks.loadOpenRequestsForPool.mockResolvedValue([])
+    mocks.upsertFarmer.mockRejectedValue(new Error("db down"))
+    mocks.sendSms.mockRejectedValue(new Error("twilio down"))
+    const res = await POST(
+      makeReq({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal", caller_phone: "+919800000001" })
+    )
+    expect((await res.json()).sms_queued).toBe(true)
+    await expect(mocks.afterTasks[0]()).resolves.toBeUndefined()
+  })
+})
+
+describe("adviseRequestId", () => {
+  it("uuid v5 matches the RFC 4122 DNS example", () => {
+    // uuid v5 of "www.example.com" in the DNS namespace
+    expect(uuidV5("www.example.com", "6ba7b810-9dad-11d1-80b4-00c04fd430c8")).toBe(
+      "2ed6657d-e927-568b-95e1-2665a8aea6a2"
+    )
+  })
+  it("is stable per call_id, random without one", () => {
+    const a = adviseRequestId("bolna-exec-1")
+    expect(adviseRequestId("bolna-exec-1")).toBe(a)
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(adviseRequestId("bolna-exec-2")).not.toBe(a)
+    expect(adviseRequestId(null)).not.toBe(adviseRequestId(null))
+  })
+})
+
+describe("upsertFarmer", () => {
+  function fakeSupabase() {
+    const upsert = vi.fn(() => ({
+      select: () => ({ single: async () => ({ data: { id: "f1" }, error: null }) }),
+    }))
+    return { upsert, client: { from: () => ({ upsert }) } }
+  }
+
+  it("omits null village_id/fpo_id so existing values are not cleared", async () => {
+    const actual = await vi.importActual<typeof import("../lib/data/advise")>("../lib/data/advise")
+    const { upsert, client } = fakeSupabase()
+    const id = await actual.upsertFarmer({
+      supabase: client as never,
+      phone: "+919800000001",
+      villageId: "v1",
+      fpoId: null,
+    })
+    expect(id).toBe("f1")
+    expect(upsert).toHaveBeenCalledWith(
+      { phone: "+919800000001", village_id: "v1" },
+      { onConflict: "phone" }
+    )
   })
 })

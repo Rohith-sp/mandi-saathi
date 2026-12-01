@@ -15,7 +15,7 @@ export type Confidence = "high" | "medium" | "low"
  */
 export function saleConfidence(priceAgeDays: number): Confidence {
   if (priceAgeDays <= CALC_CONFIG.PRICE_OLD_DAYS) return "high"
-  if (priceAgeDays <= 5) return "medium"
+  if (priceAgeDays <= CALC_CONFIG.PRICE_MEDIUM_MAX_DAYS) return "medium"
   return "low"
 }
 
@@ -23,7 +23,7 @@ export function saleConfidence(priceAgeDays: number): Confidence {
  * Confidence for the store_loan option.
  *
  * high: band (net90 - net10) / net50 <= 0.10 AND price age <= 2 AND years >= 3
- * medium: band <= 0.20 AND years >= 3 (and not high)
+ * medium: band <= 0.20 AND years >= 3 (and not high; price age not considered)
  * low: otherwise, or forecast built from < 3 years of data
  */
 export function storeLoanConfidence(inputs: {
@@ -32,10 +32,11 @@ export function storeLoanConfidence(inputs: {
   yearsOfData: number
 }): Confidence {
   const { band, priceAgeDays, yearsOfData } = inputs
-  if (yearsOfData < 3) return "low"
-  if (priceAgeDays > CALC_CONFIG.PRICE_OLD_DAYS) return "low"
-  if (band <= 0.10) return "high"
-  if (band <= 0.20) return "medium"
+  if (yearsOfData < CALC_CONFIG.FORECAST_MIN_YEARS) return "low"
+  if (band <= CALC_CONFIG.STORE_BAND_HIGH_MAX && priceAgeDays <= CALC_CONFIG.PRICE_OLD_DAYS) {
+    return "high"
+  }
+  if (band <= CALC_CONFIG.STORE_BAND_MEDIUM_MAX) return "medium"
   return "low"
 }
 

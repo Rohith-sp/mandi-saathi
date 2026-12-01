@@ -43,7 +43,8 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
   const cropInfo = CROPS[crop]
   const commissionLocal = localMandi.commission_pct ?? CALC_CONFIG.COMMISSION_PCT
 
-  // sale week = Monday of target week in Asia/Kolkata
+  // sale week = Monday of target week in Asia/Kolkata. Same `today` the route
+  // used for loading, so both agree.
   const saleWeek = kolkataSaleWeek(today)
   const isoWeek = kolkataISOWeek(today)
 
@@ -106,11 +107,6 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
       farAlone = alone
       farPooled = pooled
     }
-  }
-
-  // sell_far_alone spoken=false if worse than sell_local
-  if (farAlone && farAlone.netRs < local.netRs) {
-    farAlone.spoken = false
   }
 
   // store_loan (storable crops only, requires forecast)

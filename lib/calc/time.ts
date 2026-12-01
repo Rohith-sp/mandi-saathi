@@ -32,8 +32,8 @@ export function kolkataISOWeek(today: Date): number {
     1 +
     Math.round(
       ((tmp.getTime() - week1.getTime()) / MS_PER_DAY -
-        ((week1.getUTCDay() + 6) % 7) +
-        3) /
+        3 +
+        ((week1.getUTCDay() + 6) % 7)) /
         7
     )
   )

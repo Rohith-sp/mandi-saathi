@@ -16,6 +16,7 @@ import {
   capPooledConfidence,
 } from "../lib/calc/confidence"
 import { rankOptions, debtNote } from "../lib/calc/rank"
+import { kolkataISOWeek } from "../lib/calc/time"
 
 describe("calc config", () => {
   it("exposes the documented default constants", () => {
@@ -153,6 +154,18 @@ describe("Case A — ragi, 15 qtl (golden)", () => {
     expect(ranked.poolAvailable).toBe(true)
   })
 
+  it("all options sorted by net; non-spoken (store_loan 4th) marked spoken=false", () => {
+    const ranked = rankOptions({ local, farAlone, farPooled, storeLoan: store })
+    expect(ranked.all.map((o) => [o.id, o.netRs, o.spoken])).toEqual([
+      ["sell_far_pooled", 33015, true],
+      ["sell_far_alone", 31160, true],
+      ["store_loan", 29727, false],
+      ["sell_local", 28900, true],
+    ])
+    // inputs are not mutated
+    expect(store.spoken).toBe(true)
+  })
+
   it("debt note with debt=20000: gap_per_qtl = 274", () => {
     const note = debtNote({
       debt: 20000,
@@ -246,6 +259,18 @@ describe("confidence", () => {
     ).toBe("low") // < 3 years of data
   })
 
+  it("store loan confidence: price age only gates high (CALC_SPEC §6)", () => {
+    expect(
+      storeLoanConfidence({ band: 0.05, priceAgeDays: 4, yearsOfData: 3 })
+    ).toBe("medium")
+    expect(
+      storeLoanConfidence({ band: 0.15, priceAgeDays: 6, yearsOfData: 3 })
+    ).toBe("medium")
+    expect(
+      storeLoanConfidence({ band: 0.25, priceAgeDays: 1, yearsOfData: 5 })
+    ).toBe("low")
+  })
+
   it("assumed pool caps confidence at medium", () => {
     expect(capPooledConfidence("high", "assumed")).toBe("medium")
     expect(capPooledConfidence("medium", "assumed")).toBe("medium")
@@ -272,7 +297,7 @@ describe("ranking edge cases", () => {
     }) // gross=15000, comm=300, truck=3400, net=11300 < local
 
     const ranked = rankOptions({ local, farAlone })
-    expect(farAlone.spoken).toBe(false)
+    expect(ranked.all.find((o) => o.id === "sell_far_alone")?.spoken).toBe(false)
     expect(ranked.spoken.map((o) => o.id)).toContain("sell_local")
     expect(ranked.spoken.map((o) => o.id)).not.toContain("sell_far_alone")
   })
@@ -343,5 +368,21 @@ describe("debt note edge cases", () => {
         sellLocalNetRs: 28900,
       })
     ).toBeNull()
+  })
+})
+
+describe("kolkataISOWeek", () => {
+  const ist = (d: string) => new Date(`${d}T12:00:00+05:30`)
+  it("golden ISO weeks", () => {
+    expect(kolkataISOWeek(ist("2026-01-01"))).toBe(1)
+    expect(kolkataISOWeek(ist("2026-12-01"))).toBe(49)
+    expect(kolkataISOWeek(ist("2027-01-04"))).toBe(1)
+    expect(kolkataISOWeek(ist("2025-12-29"))).toBe(1) // Monday of 2026-W01
+  })
+  it("week 53 (2026 has 53 ISO weeks)", () => {
+    expect(kolkataISOWeek(ist("2026-12-31"))).toBe(53)
+    expect(kolkataISOWeek(ist("2027-01-03"))).toBe(53)
+    // 2026-12-31T20:00Z is 2027-01-01 01:30 IST, still W53
+    expect(kolkataISOWeek(new Date("2026-12-31T20:00:00Z"))).toBe(53)
   })
 })

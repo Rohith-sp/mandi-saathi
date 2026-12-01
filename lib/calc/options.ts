@@ -2,7 +2,7 @@
 // No I/O, no Supabase, no fetch, no Date.now(). All data is passed in.
 // Money is computed in floating point; only the final net is Math.rounded.
 
-import { CALC_CONFIG, CROPS } from "./config"
+import { CALC_CONFIG } from "./config"
 import type { Confidence } from "./confidence"
 import { saleConfidence, storeLoanConfidence, capPooledConfidence } from "./confidence"
 
