@@ -1,4 +1,6 @@
 import { createServiceClient } from "../lib/supabase/service"
+import { UPSERT_CHUNK_SIZE } from "../lib/calc/config"
+import { chunk } from "../lib/ingest/clean"
 
 /**
  * Seed reference data structure.
@@ -42,6 +44,20 @@ export interface SeedWarehouse {
 export interface SeedFPO {
   name: string
   district: string
+}
+
+/** Keep the first item per key; log later duplicates (they would make a batch upsert fail). */
+function dedupeBy<T>(items: T[], key: (t: T) => string, label: string, log: (m: string) => void): T[] {
+  const seen = new Map<string, T>()
+  for (const it of items) {
+    const k = key(it)
+    if (seen.has(k)) {
+      log(`Duplicate ${label} skipped: ${k}`)
+      continue
+    }
+    seen.set(k, it)
+  }
+  return [...seen.values()]
 }
 
 function point(lat: number, lng: number): string {
@@ -89,68 +105,62 @@ export async function seedReferenceData({
     log(`FPO created: ${fpo.name} (${fpoId})`)
   }
 
-  let villageCount = 0
-  for (const v of villages) {
-    const { error } = await supabase
-      .from("villages")
-      .upsert(
-        {
-          name: v.name,
-          name_kn: v.name_kn ?? null,
-          taluk: v.taluk ?? null,
-          district: v.district,
-          location: point(v.lat, v.lng),
-          fpo_id: fpoId,
-        },
-        { onConflict: "name,district" }
-      )
-    if (error) {
-      log(`Village upsert failed ${v.name}: ${error.message}`)
-      continue
+  async function batchUpsert<R>(
+    label: string,
+    rows: R[],
+    upsert: (batch: R[]) => PromiseLike<{ error: { message: string } | null }>
+  ): Promise<number> {
+    let count = 0
+    for (const batch of chunk(rows, UPSERT_CHUNK_SIZE)) {
+      const { error } = await upsert(batch)
+      if (error) {
+        log(`${label} batch upsert failed (${batch.length} rows): ${error.message}`)
+        continue
+      }
+      count += batch.length
     }
-    villageCount++
+    return count
   }
 
-  let mandiCount = 0
-  for (const m of mandis) {
-    const { error } = await supabase
-      .from("mandis")
-      .upsert(
-        {
-          name: m.name,
-          district: m.district,
-          location: point(m.lat, m.lng),
-          commission_pct: m.commission_pct ?? null,
-        },
-        { onConflict: "name,district" }
-      )
-    if (error) {
-      log(`Mandi upsert failed ${m.name}: ${error.message}`)
-      continue
-    }
-    mandiCount++
-  }
+  const villageRows = dedupeBy(
+    villages,
+    (v) => `${v.name}|${v.district}`,
+    "village",
+    log
+  ).map((v) => ({
+    name: v.name,
+    name_kn: v.name_kn ?? null,
+    taluk: v.taluk ?? null,
+    district: v.district,
+    location: point(v.lat, v.lng),
+    fpo_id: fpoId,
+  }))
+  const villageCount = await batchUpsert("villages", villageRows, (b) =>
+    supabase.from("villages").upsert(b, { onConflict: "name,district" })
+  )
 
-  let warehouseCount = 0
-  for (const w of warehouses) {
-    const { error } = await supabase
-      .from("warehouses")
-      .upsert(
-        {
-          name: w.name,
-          location: point(w.lat, w.lng),
-          wdra_registered: w.wdra_registered ?? false,
-          charge_per_qtl_month: w.charge_per_qtl_month ?? null,
-          capacity_qtl: w.capacity_qtl ?? null,
-        },
-        { onConflict: "name" }
-      )
-    if (error) {
-      log(`Warehouse upsert failed ${w.name}: ${error.message}`)
-      continue
-    }
-    warehouseCount++
-  }
+  const mandiRows = dedupeBy(mandis, (m) => `${m.name}|${m.district}`, "mandi", log).map(
+    (m) => ({
+      name: m.name,
+      district: m.district,
+      location: point(m.lat, m.lng),
+      commission_pct: m.commission_pct ?? null,
+    })
+  )
+  const mandiCount = await batchUpsert("mandis", mandiRows, (b) =>
+    supabase.from("mandis").upsert(b, { onConflict: "name,district" })
+  )
+
+  const warehouseRows = dedupeBy(warehouses, (w) => w.name, "warehouse", log).map((w) => ({
+    name: w.name,
+    location: point(w.lat, w.lng),
+    wdra_registered: w.wdra_registered ?? false,
+    charge_per_qtl_month: w.charge_per_qtl_month ?? null,
+    capacity_qtl: w.capacity_qtl ?? null,
+  }))
+  const warehouseCount = await batchUpsert("warehouses", warehouseRows, (b) =>
+    supabase.from("warehouses").upsert(b, { onConflict: "name" })
+  )
 
   log(`Seed complete: fpo=${fpoId} villages=${villageCount} mandis=${mandiCount} warehouses=${warehouseCount}`)
   return { fpoId, villages: villageCount, mandis: mandiCount, warehouses: warehouseCount }

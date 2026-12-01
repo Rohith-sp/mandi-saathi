@@ -1,5 +1,7 @@
 import { createServiceClient } from "../lib/supabase/service"
-import { MS_PER_DAY } from "../lib/calc/time"
+import { MS_PER_DAY, kolkataISOWeek } from "../lib/calc/time"
+import { FORECAST_CONFIG, UPSERT_CHUNK_SIZE } from "../lib/calc/config"
+import { chunk } from "../lib/ingest/clean"
 
 /**
  * Weekly forecast recompute.
@@ -9,35 +11,117 @@ import { MS_PER_DAY } from "../lib/calc/time"
  * years_of_data. Fewer than 20 samples → skip.
  */
 
-interface PriceRow {
-  price_date: string
+type Supabase = ReturnType<typeof createServiceClient>
+
+export interface PriceRow {
+  mandi_id: string
+  crop_id: string
+  price_date: string // YYYY-MM-DD, IST calendar date
   modal_price: number
 }
 
-interface ForecastInput {
-  mandi_id: string
-  crop_id: string
-  iso_week: number
-  prices: PriceRow[] // all historical prices for this mandi/crop, sorted
+export interface ChangeSample {
+  originDate: string
+  targetDate: string // date of the matched future price
+  isoWeek: number
+  change: number // fractional change over the horizon
 }
 
-function getISOWeek(d: Date): number {
-  const tmp = new Date(d.getTime())
-  tmp.setHours(0, 0, 0, 0)
-  tmp.setDate(tmp.getDate() + 3 - ((tmp.getDay() + 6) % 7))
-  const week1 = new Date(tmp.getFullYear(), 0, 4)
-  return (
-    1 +
-    Math.round(
-      ((tmp.getTime() - week1.getTime()) / MS_PER_DAY -
-        (week1.getDay() + 6) % 7 +
-        3) /
-        7
-    )
-  )
+const PAGE_SIZE = 1000 // PostgREST default max rows per request
+
+/**
+ * Load every price row. PostgREST caps a select at 1000 rows, so page with
+ * .range() ordered by the primary key until a short page comes back.
+ */
+export async function fetchAllPrices(supabase: Supabase): Promise<PriceRow[]> {
+  const all: PriceRow[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("prices")
+      .select("mandi_id, crop_id, price_date, modal_price")
+      .order("mandi_id")
+      .order("crop_id")
+      .order("price_date")
+      .range(from, from + PAGE_SIZE - 1)
+    if (error) throw error
+    const page = data ?? []
+    all.push(...page)
+    if (page.length < PAGE_SIZE) break
+  }
+  return all
 }
 
-function percentile(sorted: number[], p: number): number {
+/** Add whole days to a YYYY-MM-DD calendar date. */
+export function addDays(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+/** ISO week of an IST calendar date (YYYY-MM-DD). */
+export function isoWeekOf(dateStr: string): number {
+  return kolkataISOWeek(new Date(`${dateStr}T12:00:00+05:30`))
+}
+
+/** Search order for the nearest available date: 0, -1, +1, -2, +2, ... */
+export function nearestOffsets(windowDays: number): number[] {
+  const out = [0]
+  for (let k = 1; k <= windowDays; k++) out.push(-k, k)
+  return out
+}
+
+/**
+ * Every origin day of one (mandi, crop) series paired with the price
+ * HORIZON_DAYS later (nearest within ±NEAREST_WINDOW_DAYS).
+ */
+export function changeSamples(
+  rows: { price_date: string; modal_price: number }[]
+): ChangeSample[] {
+  const dateToPrice = new Map<string, number>()
+  for (const r of rows) dateToPrice.set(r.price_date, r.modal_price)
+  const offsets = nearestOffsets(FORECAST_CONFIG.NEAREST_WINDOW_DAYS)
+
+  const samples: ChangeSample[] = []
+  for (const r of rows) {
+    if (!(r.modal_price > 0)) continue
+    const target = addDays(r.price_date, FORECAST_CONFIG.HORIZON_DAYS)
+    let actual: number | null = null
+    let targetDate = ""
+    for (const off of offsets) {
+      const candidate = addDays(target, off)
+      const p = dateToPrice.get(candidate)
+      if (p !== undefined) {
+        actual = p
+        targetDate = candidate
+        break
+      }
+    }
+    if (actual === null) continue
+    samples.push({
+      originDate: r.price_date,
+      targetDate,
+      isoWeek: isoWeekOf(r.price_date),
+      change: (actual - r.modal_price) / r.modal_price,
+    })
+  }
+  return samples
+}
+
+/** Group rows by `${mandi_id}|${crop_id}`. */
+export function groupByMandiCrop(prices: PriceRow[]): Map<string, PriceRow[]> {
+  const groups = new Map<string, PriceRow[]>()
+  for (const p of prices) {
+    const key = `${p.mandi_id}|${p.crop_id}`
+    let g = groups.get(key)
+    if (!g) {
+      g = []
+      groups.set(key, g)
+    }
+    g.push(p)
+  }
+  return groups
+}
+
+export function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0
   if (sorted.length === 1) return sorted[0]
   const idx = (p / 100) * (sorted.length - 1)
@@ -47,125 +131,98 @@ function percentile(sorted: number[], p: number): number {
   return sorted[lower] + (sorted[upper] - sorted[lower]) * frac
 }
 
+/** P10/P50/P90 of changes, or null when there are too few samples. */
+export function bandFromChanges(
+  changes: number[]
+): { r10: number; r50: number; r90: number } | null {
+  if (changes.length < FORECAST_CONFIG.MIN_SAMPLES) return null
+  const sorted = [...changes].sort((a, b) => a - b)
+  return {
+    r10: percentile(sorted, 10),
+    r50: percentile(sorted, 50),
+    r90: percentile(sorted, 90),
+  }
+}
+
 export async function computeForecasts({
   supabase,
   log = console.log,
 }: {
-  supabase: ReturnType<typeof createServiceClient>
+  supabase: Supabase
   log?: (msg: string) => void
 }): Promise<{ computed: number; skipped: number }> {
   let computed = 0
   let skipped = 0
 
-  // Load all prices sorted by mandi, crop, date
-  const { data: prices, error: priceError } = await supabase
-    .from("prices")
-    .select("mandi_id, crop_id, price_date, modal_price")
-    .order("price_date")
-  if (priceError) throw priceError
+  const prices = await fetchAllPrices(supabase)
+  log(`Loaded ${prices.length} price rows`)
 
-  // Group by (mandi_id, crop_id)
-  const groups = new Map<string, PriceRow[]>()
-  for (const p of prices ?? []) {
-    const key = `${p.mandi_id}|${p.crop_id}`
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key)!.push({
-      price_date: p.price_date,
-      modal_price: p.modal_price,
-    })
-  }
+  const upserts: {
+    mandi_id: string
+    crop_id: string
+    iso_week: number
+    horizon_weeks: number
+    r10: number
+    r50: number
+    r90: number
+    years_of_data: number
+  }[] = []
 
-  for (const [key, rows] of groups) {
+  for (const [key, rows] of groupByMandiCrop(prices)) {
     const [mandiId, cropId] = key.split("|")
 
-    // Group prices by ISO week
-    const byWeek = new Map<number, { date: Date; price: number }[]>()
+    let minT = Infinity
+    let maxT = -Infinity
     for (const r of rows) {
-      const d = new Date(`${r.price_date}T12:00:00`)
-      const week = getISOWeek(d)
-      if (!byWeek.has(week)) byWeek.set(week, [])
-      byWeek.get(week)!.push({ date: d, price: r.modal_price })
+      const t = Date.parse(`${r.price_date}T00:00:00Z`)
+      if (t < minT) minT = t
+      if (t > maxT) maxT = t
+    }
+    const yearsOfData = Math.max(1, Math.round((maxT - minT) / (365.25 * MS_PER_DAY)))
+
+    const byWeek = new Map<number, number[]>()
+    for (const s of changeSamples(rows)) {
+      let g = byWeek.get(s.isoWeek)
+      if (!g) {
+        g = []
+        byWeek.set(s.isoWeek, g)
+      }
+      g.push(s.change)
     }
 
-    // Build a date → price map for lookup
-    const dateToPrice = new Map<string, number>()
-    for (const r of rows) {
-      dateToPrice.set(r.price_date, r.modal_price)
-    }
-
-    const dates = rows.map((r) => new Date(`${r.price_date}T12:00:00`))
-    const minDate = dates.reduce((a, b) => (a < b ? a : b), dates[0])
-    const maxDate = dates.reduce((a, b) => (a > b ? a : b), dates[0])
-    const yearsOfData = Math.max(
-      1,
-      Math.round((maxDate.getTime() - minDate.getTime()) / (365.25 * MS_PER_DAY))
-    )
-
-    for (const [weekStr, weekRows] of byWeek) {
-      const isoWeek = Number(weekStr)
-      if (weekRows.length < 20) {
+    for (const [isoWeek, changes] of byWeek) {
+      const band = bandFromChanges(changes)
+      if (!band) {
         skipped++
         continue
       }
-
-      // For each day in this week, find price 28 days later (±3 days)
-      const changes: number[] = []
-      for (const wr of weekRows) {
-        const target = new Date(wr.date.getTime())
-        target.setDate(target.getDate() + 28)
-
-        // Find nearest price within ±3 days
-        let bestPrice: number | null = null
-        let bestDiff = Infinity
-        for (let offset = -3; offset <= 3; offset++) {
-          const check = new Date(target.getTime())
-          check.setDate(check.getDate() + offset)
-          const key = check.toISOString().slice(0, 10)
-          if (dateToPrice.has(key)) {
-            bestPrice = dateToPrice.get(key)!
-            break
-          }
-        }
-        if (bestPrice !== null) {
-          changes.push((bestPrice - wr.price) / wr.price)
-        }
-      }
-
-      if (changes.length < 10) {
-        skipped++
-        continue
-      }
-
-      changes.sort((a, b) => a - b)
-      const r10 = percentile(changes, 10)
-      const r50 = percentile(changes, 50)
-      const r90 = percentile(changes, 90)
-
-      const { error } = await supabase
-        .from("forecasts")
-        .upsert(
-          {
-            mandi_id: mandiId,
-            crop_id: cropId,
-            iso_week: isoWeek,
-            horizon_weeks: 4,
-            r10,
-            r50,
-            r90,
-            years_of_data: yearsOfData,
-          },
-          { onConflict: "mandi_id,crop_id,iso_week,horizon_weeks" }
-        )
-      if (error) {
-        log(`Forecast upsert failed for ${mandiId}/${cropId} week ${isoWeek}: ${error.message}`)
-        skipped++
-        continue
-      }
-      computed++
+      upserts.push({
+        mandi_id: mandiId,
+        crop_id: cropId,
+        iso_week: isoWeek,
+        horizon_weeks: FORECAST_CONFIG.HORIZON_WEEKS,
+        ...band,
+        years_of_data: yearsOfData,
+      })
     }
+  }
+
+  for (const batch of chunk(upserts, UPSERT_CHUNK_SIZE)) {
+    const { error } = await supabase
+      .from("forecasts")
+      .upsert(batch, { onConflict: "mandi_id,crop_id,iso_week,horizon_weeks" })
+    if (error) {
+      log(`Forecast batch upsert failed (${batch.length} rows): ${error.message}`)
+      skipped += batch.length
+      continue
+    }
+    computed += batch.length
   }
 
   log(`Forecasts complete: computed=${computed} skipped=${skipped}`)
+  if (upserts.length > 0 && computed === 0) {
+    throw new Error("every forecast upsert failed")
+  }
   return { computed, skipped }
 }
 

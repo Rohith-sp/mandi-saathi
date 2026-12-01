@@ -1,112 +1,113 @@
 import { createServiceClient } from "../lib/supabase/service"
-import { MS_PER_DAY } from "../lib/calc/time"
+import {
+  bandFromChanges,
+  changeSamples,
+  fetchAllPrices,
+  groupByMandiCrop,
+  type ChangeSample,
+} from "./compute-forecasts"
 
 /**
- * Backtest forecast coverage.
- * For each held-out forecast row, check whether the actual price change
- * 28 days later falls inside [r10, r90]. Prints coverage percentage.
+ * Held-out backtest of forecast coverage (docs/ARCHITECTURE.md §3.2).
+ *
+ * Test year Y = the latest calendar year that has change samples, or
+ * BACKTEST_YEAR if set. For each (mandi, crop, ISO week), P10/P90 are built
+ * only from samples whose origin AND 28-day target both fall before Jan 1 of
+ * Y (no leakage). Each sample whose origin day is in Y is then scored:
+ * inside if its actual change lies in [r10, r90]. Prints coverage.
  * Target: 70–90%.
  */
 
-interface ForecastRow {
-  mandi_id: string
-  crop_id: string
-  iso_week: number
-  r10: number
-  r50: number
-  r90: number
-  years_of_data: number
-}
+type Supabase = ReturnType<typeof createServiceClient>
 
-interface PriceRow {
-  price_date: string
-  modal_price: number
-}
+export function scoreHeldOut(
+  seriesSamples: ChangeSample[][],
+  testYear: number
+): { total: number; inside: number; noBand: number } {
+  const testStart = `${testYear}-01-01`
+  const testEnd = `${testYear + 1}-01-01`
+  let total = 0
+  let inside = 0
+  let noBand = 0
 
-function getISOWeek(d: Date): number {
-  const tmp = new Date(d.getTime())
-  tmp.setHours(0, 0, 0, 0)
-  tmp.setDate(tmp.getDate() + 3 - ((tmp.getDay() + 6) % 7))
-  const week1 = new Date(tmp.getFullYear(), 0, 4)
-  return (
-    1 +
-    Math.round(
-      ((tmp.getTime() - week1.getTime()) / MS_PER_DAY -
-        (week1.getDay() + 6) % 7 +
-        3) /
-        7
-    )
-  )
+  for (const samples of seriesSamples) {
+    const trainByWeek = new Map<number, number[]>()
+    for (const s of samples) {
+      // Origin before the test year and the horizon (+ window) also before it.
+      if (s.originDate >= testStart || s.targetDate >= testStart) continue
+      let g = trainByWeek.get(s.isoWeek)
+      if (!g) {
+        g = []
+        trainByWeek.set(s.isoWeek, g)
+      }
+      g.push(s.change)
+    }
+
+    const bands = new Map<number, ReturnType<typeof bandFromChanges>>()
+    for (const s of samples) {
+      if (s.originDate < testStart || s.originDate >= testEnd) continue
+      if (!bands.has(s.isoWeek)) {
+        bands.set(s.isoWeek, bandFromChanges(trainByWeek.get(s.isoWeek) ?? []))
+      }
+      const band = bands.get(s.isoWeek)
+      if (!band) {
+        noBand++
+        continue
+      }
+      total++
+      if (s.change >= band.r10 && s.change <= band.r90) inside++
+    }
+  }
+  return { total, inside, noBand }
 }
 
 export async function runBacktest({
   supabase,
+  testYear,
   log = console.log,
 }: {
-  supabase: ReturnType<typeof createServiceClient>
+  supabase: Supabase
+  testYear?: number
   log?: (msg: string) => void
-}): Promise<{ coverage: number; total: number; inside: number }> {
-  const { data: forecasts, error: fError } = await supabase
-    .from("forecasts")
-    .select("mandi_id, crop_id, iso_week, r10, r90")
-  if (fError) throw fError
+}): Promise<{ coverage: number; total: number; inside: number; testYear: number | null }> {
+  const prices = await fetchAllPrices(supabase)
 
-  const { data: prices, error: pError } = await supabase
-    .from("prices")
-    .select("mandi_id, crop_id, price_date, modal_price")
-    .order("price_date")
-  if (pError) throw pError
+  // Key series by mandi AND crop so crops at one mandi never mix.
+  const seriesSamples = [...groupByMandiCrop(prices).values()].map((rows) =>
+    changeSamples(rows)
+  )
 
-  // Build date → price map per (mandi, crop)
-  const priceMap = new Map<string, Map<string, number>>()
-  for (const p of prices ?? []) {
-    if (!priceMap.has(p.mandi_id)) priceMap.set(p.mandi_id, new Map())
-    priceMap.get(p.mandi_id)!.set(p.price_date, p.modal_price)
-  }
-
-  let total = 0
-  let inside = 0
-
-  for (const f of forecasts ?? []) {
-    const mandiPrices = priceMap.get(f.mandi_id)
-    if (!mandiPrices) continue
-
-    // For each price in the forecast's ISO week, find actual 28 days later
-    for (const [dateStr, price] of mandiPrices) {
-      const d = new Date(`${dateStr}T12:00:00`)
-      const week = getISOWeek(d)
-      if (week !== f.iso_week) continue
-
-      const target = new Date(d.getTime())
-      target.setDate(target.getDate() + 28)
-
-      let actual: number | null = null
-      for (let offset = -3; offset <= 3; offset++) {
-        const check = new Date(target.getTime())
-        check.setDate(check.getDate() + offset)
-        const key = check.toISOString().slice(0, 10)
-        if (mandiPrices.has(key)) {
-          actual = mandiPrices.get(key)!
-          break
-        }
+  let year = testYear ?? null
+  if (year === null) {
+    for (const samples of seriesSamples) {
+      for (const s of samples) {
+        const y = Number(s.originDate.slice(0, 4))
+        if (year === null || y > year) year = y
       }
-      if (actual === null) continue
-
-      const change = (actual - price) / price
-      total++
-      if (change >= f.r10 && change <= f.r90) inside++
     }
   }
+  if (year === null) {
+    log("Backtest: no change samples in price history; nothing to score")
+    return { coverage: 0, total: 0, inside: 0, testYear: null }
+  }
 
+  const { total, inside, noBand } = scoreHeldOut(seriesSamples, year)
   const coverage = total > 0 ? (inside / total) * 100 : 0
-  log(`Backtest coverage: ${coverage.toFixed(1)}% (${inside}/${total})`)
-  console.log(`Backtest coverage: ${coverage.toFixed(1)}% (${inside}/${total})`)
-  return { coverage, total, inside }
+  log(
+    `Backtest (held-out year ${year}) coverage: ${coverage.toFixed(1)}% (${inside}/${total}); ` +
+      `${noBand} test samples had no band (too little prior history)`
+  )
+  return { coverage, total, inside, testYear: year }
 }
 
 if (require.main === module) {
   const supabase = createServiceClient()
-  runBacktest({ supabase }).catch((err) => {
+  const envYear = process.env.BACKTEST_YEAR ? Number(process.env.BACKTEST_YEAR) : undefined
+  if (envYear !== undefined && !Number.isInteger(envYear)) {
+    console.error("BACKTEST_YEAR must be an integer year")
+    process.exit(1)
+  }
+  runBacktest({ supabase, testYear: envYear }).catch((err) => {
     console.error("Backtest failed:", err.message)
     process.exit(1)
   })

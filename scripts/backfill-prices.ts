@@ -1,12 +1,21 @@
 import { createServiceClient } from "../lib/supabase/service"
 import fs from "node:fs"
 import path from "node:path"
+import { UPSERT_CHUNK_SIZE } from "../lib/calc/config"
+import {
+  chunk,
+  cleanPriceFields,
+  dedupePriceRows,
+  parseArrivals,
+  splitCsvLine,
+} from "../lib/ingest/clean"
 
 /**
  * Backfill historical mandi prices from AGMARKNET CSV exports.
  * CSVs live in data/backfill/ (gitignored). Each CSV must have columns:
  * market, district, commodity, arrival_date (dd/mm/yyyy), min_price,
- * max_price, modal_price.
+ * max_price, modal_price. Optional: arrivals (used only to pick one row per
+ * mandi/crop/date: highest arrivals wins, else first seen).
  *
  * Uses the same cleaner as ingest-prices.ts. Idempotent: rerun upserts
  * nothing new. No random data is inserted.
@@ -24,21 +33,6 @@ interface BackfillRow {
   modal_price: string | number
 }
 
-function parseDateIST(s: string): Date | null {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s.trim())
-  if (!m) return null
-  const [, dd, mm, yyyy] = m
-  const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd), 12, 0, 0, 0)
-  if (isNaN(d.getTime())) return null
-  return d
-}
-
-function parsePrice(v: string | number): number | null {
-  const n = Number(v)
-  if (!Number.isFinite(n) || n <= 0) return null
-  return n
-}
-
 export async function backfillPrices({
   supabase,
   dir = BACKFILL_DIR,
@@ -47,10 +41,19 @@ export async function backfillPrices({
   supabase: ReturnType<typeof createServiceClient>
   dir?: string
   log?: (msg: string) => void
-}): Promise<{ inserted: number; skipped: number; files: string[] }> {
-  let inserted = 0
+}): Promise<{ upserted: number; skipped: number; files: string[] }> {
+  let upserted = 0
   let skipped = 0
   const files: string[] = []
+  const pending: {
+    mandi_id: string
+    crop_id: string
+    price_date: string
+    min_price: number
+    max_price: number
+    modal_price: number
+    arrivals: number | null
+  }[] = []
 
   // Load alias map
   const { data: aliases, error: aliasError } = await supabase
@@ -77,7 +80,7 @@ export async function backfillPrices({
 
   if (!fs.existsSync(dir)) {
     log(`Backfill directory not found: ${dir}`)
-    return { inserted: 0, skipped: 0, files: [] }
+    return { upserted: 0, skipped: 0, files: [] }
   }
 
   const csvFiles = fs
@@ -89,17 +92,18 @@ export async function backfillPrices({
     files.push(file)
     const filePath = path.join(dir, file)
     const content = fs.readFileSync(filePath, "utf-8")
-    const lines = content.trim().split("\n")
+    const lines = content.trim().split(/\r?\n/)
     if (lines.length < 2) continue
 
-    const header = lines[0].split(",").map((h) => h.trim())
+    const header = splitCsvLine(lines[0]).map((h) => h.trim().replace(/^\uFEFF/, ""))
     const colIndex: Record<string, number> = {}
     header.forEach((h, i) => {
       colIndex[h] = i
     })
 
     for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(",")
+      if (lines[i].trim() === "") continue
+      const cols = splitCsvLine(lines[i])
       const get = (name: string): string => cols[colIndex[name] ?? -1]?.trim() ?? ""
 
       const row: BackfillRow = {
@@ -123,54 +127,52 @@ export async function backfillPrices({
         continue
       }
 
-      const date = parseDateIST(row.arrival_date)
-      if (!date) {
-        log(`Invalid date in ${file}: ${row.arrival_date}`)
+      const clean = cleanPriceFields(row)
+      if (!clean.ok) {
+        log(`Dropped ${file} line ${i + 1}: ${clean.reason}`)
         skipped++
         continue
       }
 
-      const min = parsePrice(row.min_price)
-      const max = parsePrice(row.max_price)
-      const modal = parsePrice(row.modal_price)
-      if (!min || !max || !modal) {
-        log(`Invalid prices in ${file} line ${i + 1}`)
-        skipped++
-        continue
-      }
-      if (modal < min || modal > max) {
-        log(`Modal outside [min,max] in ${file} line ${i + 1}`)
-        skipped++
-        continue
-      }
-
-      const priceDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
-      const { error } = await supabase
-        .from("prices")
-        .upsert(
-          {
-            mandi_id: mandi.id,
-            crop_id: cropId,
-            price_date: priceDate,
-            min_price: min,
-            max_price: max,
-            modal_price: modal,
-            source: "AGMARKNET",
-          },
-          { onConflict: "mandi_id,crop_id,price_date" }
-        )
-      if (error) {
-        log(`Upsert failed in ${file} line ${i + 1}: ${error.message}`)
-        skipped++
-        continue
-      }
-      inserted++
+      pending.push({
+        mandi_id: mandi.id,
+        crop_id: cropId,
+        price_date: clean.priceDate,
+        min_price: clean.minPriceRsPerQtl,
+        max_price: clean.maxPriceRsPerQtl,
+        modal_price: clean.modalPriceRsPerQtl,
+        arrivals: parseArrivals(get("arrivals")),
+      })
     }
   }
 
-  log(`Backfill complete: inserted=${inserted} skipped=${skipped} files=${files.length}`)
-  return { inserted, skipped, files }
+  // One row per (mandi, crop, date): highest arrivals, else first seen.
+  const deduped = dedupePriceRows(pending)
+  skipped += pending.length - deduped.length
+  // `arrivals` has no column in `prices`; it only drives the dedupe above.
+  const rowsToUpsert = deduped.map((r) => ({
+    mandi_id: r.mandi_id,
+    crop_id: r.crop_id,
+    price_date: r.price_date,
+    min_price: r.min_price,
+    max_price: r.max_price,
+    modal_price: r.modal_price,
+    source: "AGMARKNET",
+  }))
+  for (const batch of chunk(rowsToUpsert, UPSERT_CHUNK_SIZE)) {
+    const { error } = await supabase
+      .from("prices")
+      .upsert(batch, { onConflict: "mandi_id,crop_id,price_date" })
+    if (error) {
+      log(`Price batch upsert failed (${batch.length} rows): ${error.message}`)
+      skipped += batch.length
+      continue
+    }
+    upserted += batch.length
+  }
+
+  log(`Backfill complete: upserted=${upserted} skipped=${skipped} files=${files.length}`)
+  return { upserted, skipped, files }
 }
 
 if (require.main === module) {

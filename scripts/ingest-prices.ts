@@ -1,4 +1,6 @@
 import { createServiceClient } from "../lib/supabase/service"
+import { UPSERT_CHUNK_SIZE } from "../lib/calc/config"
+import { chunk, cleanPriceFields, dedupePriceRows } from "../lib/ingest/clean"
 
 /**
  * Daily mandi price ingestion from data.gov.in.
@@ -24,24 +26,53 @@ interface DataGovRow {
   modal_price: string | number
 }
 
-interface CropAlias {
-  alias: string
+const FETCH_TIMEOUT_MS = 30_000
+const FETCH_RETRIES = 3
+const FETCH_BACKOFF_MS = 2_000
+
+type PriceUpsert = {
+  mandi_id: string
   crop_id: string
+  price_date: string
+  min_price: number
+  max_price: number
+  modal_price: number
+  source: string
 }
 
-function parseDateIST(s: string): Date | null {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s.trim())
-  if (!m) return null
-  const [, dd, mm, yyyy] = m
-  const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd), 12, 0, 0, 0) // noon IST to avoid TZ shifts
-  if (isNaN(d.getTime())) return null
-  return d
-}
-
-function parsePrice(v: string | number): number | null {
-  const n = Number(v)
-  if (!Number.isFinite(n) || n <= 0) return null
-  return n
+/**
+ * GET JSON with a 30 s timeout and up to 3 retries (exponential backoff).
+ * Throws after the last retry so the workflow fails visibly.
+ * The URL carries the API key, so it is never logged.
+ */
+async function fetchJsonWithRetry(
+  url: string,
+  label: string,
+  log: (msg: string) => void
+): Promise<{ records?: DataGovRow[] }> {
+  let lastErr: unknown
+  for (let attempt = 0; attempt <= FETCH_RETRIES; attempt++) {
+    if (attempt > 0) {
+      const waitMs = FETCH_BACKOFF_MS * 2 ** (attempt - 1)
+      log(`Retrying ${label} in ${waitMs} ms (attempt ${attempt + 1}/${FETCH_RETRIES + 1})`)
+      await new Promise((r) => setTimeout(r, waitMs))
+    }
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+      if (!res.ok) {
+        lastErr = new Error(`HTTP ${res.status}`)
+        log(`data.gov.in fetch failed for ${label}: ${res.status}`)
+        continue
+      }
+      return (await res.json()) as { records?: DataGovRow[] }
+    } catch (err) {
+      lastErr = err
+      log(`data.gov.in fetch error for ${label}: ${(err as Error).message}`)
+    }
+  }
+  throw new Error(
+    `data.gov.in fetch failed for ${label} after ${FETCH_RETRIES + 1} attempts: ${(lastErr as Error)?.message}`
+  )
 }
 
 export async function ingestPrices({
@@ -59,13 +90,15 @@ export async function ingestPrices({
   supabase: ReturnType<typeof createServiceClient>
   log?: (msg: string) => void
 }): Promise<{
-  inserted: number
+  upserted: number
   skipped: number
   unknownMarkets: string[]
   unknownCommodities: string[]
 }> {
-  let inserted = 0
+  let upserted = 0
   let skipped = 0
+  let fetched = 0
+  const pending: PriceUpsert[] = []
   const unknownMarkets: string[] = []
   const unknownCommodities: string[] = []
 
@@ -112,19 +145,14 @@ export async function ingestPrices({
       url.searchParams.set("filters[state]", state)
       url.searchParams.set("filters[district]", district)
 
-      const res = await fetch(url.toString())
-      if (!res.ok) {
-        log(`data.gov.in fetch failed for ${district} offset ${offset}: ${res.status}`)
-        break
-      }
-
-      const json = await res.json()
+      const json = await fetchJsonWithRetry(url.toString(), `${district} offset ${offset}`, log)
       const rows: DataGovRow[] = json.records ?? []
       if (!rows.length) {
         hasMore = false
         break
       }
 
+      fetched += rows.length
       for (const row of rows) {
         const cropId = aliasMap.get(row.commodity.toLowerCase())
         if (!cropId) {
@@ -147,47 +175,22 @@ export async function ingestPrices({
           continue
         }
 
-        const date = parseDateIST(row.arrival_date)
-        if (!date) {
-          log(`Invalid date: ${row.arrival_date}`)
-          continue
-        }
-
-        const min = parsePrice(row.min_price)
-        const max = parsePrice(row.max_price)
-        const modal = parsePrice(row.modal_price)
-        if (!min || !max || !modal) {
-          log(`Invalid prices for ${row.market} ${row.commodity} ${row.arrival_date}`)
-          continue
-        }
-        // Cleaning rule: modal must be within [min, max]
-        if (modal < min || modal > max) {
-          log(`Modal outside [min,max] for ${row.market} ${row.commodity} ${row.arrival_date}`)
-          continue
-        }
-
-        const priceDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
-        const { error } = await supabase
-          .from("prices")
-          .upsert(
-            {
-              mandi_id: mandi.id,
-              crop_id: cropId,
-              price_date: priceDate,
-              min_price: min,
-              max_price: max,
-              modal_price: modal,
-              source: "data.gov.in",
-            },
-            { onConflict: "mandi_id,crop_id,price_date" }
-          )
-        if (error) {
-          log(`Upsert failed for ${row.market} ${cropId} ${priceDate}: ${error.message}`)
+        const clean = cleanPriceFields(row)
+        if (!clean.ok) {
+          log(`Dropped ${row.market} ${row.commodity} ${row.arrival_date}: ${clean.reason}`)
           skipped++
           continue
         }
-        inserted++
+
+        pending.push({
+          mandi_id: mandi.id,
+          crop_id: cropId,
+          price_date: clean.priceDate,
+          min_price: clean.minPriceRsPerQtl,
+          max_price: clean.maxPriceRsPerQtl,
+          modal_price: clean.modalPriceRsPerQtl,
+          source: "data.gov.in",
+        })
       }
 
       offset += limit
@@ -195,11 +198,30 @@ export async function ingestPrices({
     }
   }
 
+  // One row per (mandi, crop, date). data.gov.in gives no arrivals field,
+  // so the first seen row wins (docs/API.md cleaning rules).
+  const rowsToUpsert = dedupePriceRows(pending)
+  skipped += pending.length - rowsToUpsert.length
+  for (const batch of chunk(rowsToUpsert, UPSERT_CHUNK_SIZE)) {
+    const { error } = await supabase
+      .from("prices")
+      .upsert(batch, { onConflict: "mandi_id,crop_id,price_date" })
+    if (error) {
+      log(`Price batch upsert failed (${batch.length} rows): ${error.message}`)
+      skipped += batch.length
+      continue
+    }
+    upserted += batch.length
+  }
+
   log(
-    `Ingestion complete: inserted=${inserted} skipped=${skipped} ` +
+    `Ingestion complete: fetched=${fetched} upserted=${upserted} skipped=${skipped} ` +
       `unknownMarkets=${unknownMarkets.length} unmappedCommodities=${unknownCommodities.length}`
   )
-  return { inserted, skipped, unknownMarkets, unknownCommodities }
+  if (fetched > 0 && upserted === 0) {
+    throw new Error(`all ${fetched} fetched rows were dropped or failed to upsert`)
+  }
+  return { upserted, skipped, unknownMarkets, unknownCommodities }
 }
 
 if (require.main === module) {

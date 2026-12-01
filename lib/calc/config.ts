@@ -24,6 +24,9 @@ export const CALC_CONFIG = {
   POOL_MIN_FILL: 0.6, // pool proposed at >= 60% of truck capacity
   POOL_RADIUS_KM: 15,
   FAR_MANDI_MAX_KM: 80, // mandis beyond this are ignored
+  // Straight-line km × this when no road distance is stored (CALC_SPEC §3).
+  // Must match the 1.3 used in mandi_prices_near (migrations 0002/0005).
+  ROAD_FACTOR: 1.3,
 
   // Warehouse storage.
   // ASSUMPTION. Overridden by warehouses.charge_per_qtl_month.
@@ -40,6 +43,12 @@ export const CALC_CONFIG = {
   // Price staleness.
   PRICE_STALE_DAYS: 7, // mandis with older prices are excluded
   PRICE_OLD_DAYS: 2, // older than this -> spoken caveat
+
+  // Confidence thresholds (CALC_SPEC §6).
+  PRICE_MEDIUM_MAX_DAYS: 5, // sale options: age 3-5 days -> medium
+  STORE_BAND_HIGH_MAX: 0.1, // store_loan band <= this (and fresh price) -> high
+  STORE_BAND_MEDIUM_MAX: 0.2, // store_loan band <= this -> medium
+  FORECAST_MIN_YEARS: 3, // forecast from fewer years -> low
 
   // Input validation bound (CALC_SPEC §3: q <= 500).
   MAX_QUANTITY_QTLS: 500,
@@ -60,3 +69,17 @@ export const CROPS: Record<string, {
 }
 
 export const SUPPORTED_CROPS = Object.keys(CROPS)
+
+// ---------------------------------------------------------------------------
+// Forecast job constants (scripts/compute-forecasts.ts, scripts/backtest.ts).
+// See docs/ARCHITECTURE.md §3.2.
+// ---------------------------------------------------------------------------
+export const FORECAST_CONFIG = {
+  HORIZON_DAYS: 28, // price change measured 28 days after the origin day
+  HORIZON_WEEKS: 4, // stored in forecasts.horizon_weeks
+  MIN_SAMPLES: 20, // fewer actual change samples -> skip (mandi, crop, week)
+  NEAREST_WINDOW_DAYS: 3, // target price = nearest available within ±3 days
+} as const
+
+// Batch size for bulk upserts in ingestion/forecast scripts.
+export const UPSERT_CHUNK_SIZE = 500
