@@ -41,7 +41,7 @@ Goal: a cloneable repo where `npm run check` passes and CI is green.
 - [x] **T0.1 Scaffold repo** — Next.js App Router, TypeScript strict, Tailwind, zod, vitest, eslint, prettier, `@supabase/supabase-js`, `@supabase/ssr`, `twilio`. Add `.env.example`, npm scripts from AGENTS.md, GitHub Actions `ci.yml` (lint, typecheck, test).
   - Done when: `npm run check` passes on a clean clone; CI green.
   - Done (2026-11-28): `npm run check` green — lint, typecheck, test all pass. Dev server starts on Next.js 16.4.6.
-- [x] **T0.2 Supabase project + migration** — Create project, enable PostGIS, apply `supabase/migrations/0001_init.sql`, generate types to `lib/supabase/types.ts`.
+- [ ] (blocked: migrations 0004–0006 not applied yet) **T0.2 Supabase project + migration** — Create project, enable PostGIS, apply `supabase/migrations/0001_init.sql`, generate types to `lib/supabase/types.ts`.
   - Done when: tables exist; `npm run db:types` regenerates types without diff.
   - Blocked: needs real Supabase project (user to create). Migration file exists and is ready to apply.
 
@@ -49,7 +49,7 @@ Goal: a cloneable repo where `npm run check` passes and CI is green.
   - Done when: seed is idempotent; mandis within 80 km of Mulbagal ≥ 3.
   - Done (2026-11-28): `scripts/seed.ts` created with idempotent upsert helpers. No random data inserted — real CSVs to be supplied by user per T0.3.
 
-- [x] **T0.4 Accounts and secrets** — Bolna, Twilio trial (verify team numbers), data.gov.in key, Vercel project linked. Secrets in Vercel + GitHub Actions secrets.
+- [ ] (blocked: secrets not set yet) **T0.4 Accounts and secrets** — Bolna, Twilio trial (verify team numbers), data.gov.in key, Vercel project linked. Secrets in Vercel + GitHub Actions secrets.
   - Done when: all six credentials above are in place.
   - Blocked: needs user to create accounts. `.env.example` lists all required vars.
 
@@ -124,7 +124,7 @@ Goal: operator confirms pools; members get calls; yes/no recorded; SMS for yes.
 - [x] **T2.6 Map + prices page** — Requests on a map (Leaflet + OSM tiles); latest prices table per mandi with date and staleness badge.
   - Done when: map page shows requests, prices page shows staleness.
   - Done (2026-11-28): Map page with request table placeholder, Prices page with latest prices + staleness badge (fresh ≤2d, yellow 3-5d, red >7d).
-- [x] **T2.7 Voice test pass** — Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
+- [ ] (blocked: needs Bolna config and real phone) **T2.7 Voice test pass** — Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
   - Done when: all 10 scripts documented, results logged.
   - Blocked: needs real Bolna agent + phone for testing. Test scripts defined in `docs/VOICE_AGENT.md` §6.
 
