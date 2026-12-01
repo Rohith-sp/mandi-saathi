@@ -46,7 +46,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except static assets, images and the favicon.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Everything except: machine-to-machine API routes (secret-authed, no
+    // session cookie), Next static/image assets, the favicon and image files.
+    // /api/pools/* still runs here because the dashboard calls it with the
+    // operator's session.
+    "/((?!api/(?:advise|bolna|cron|health)(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 }

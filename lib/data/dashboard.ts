@@ -1,27 +1,44 @@
 import "server-only"
 
-import type { SupabaseClient } from "@supabase/supabase-js"
+import { cache } from "react"
+import type { User } from "@supabase/supabase-js"
 import { CALC_CONFIG } from "../calc/config"
 import { kolkataDate, MS_PER_DAY } from "../calc/time"
+import { getAuthUser, getRequestClient } from "../supabase/server"
+import { maskPhone } from "./mask"
 
 /**
- * Data access for the FPO dashboard. Uses Supabase server client (anon key + user session).
- * RLS policies enforce that operators see only their own FPO's data.
+ * Data access for the FPO dashboard. Uses the per-request cached Supabase
+ * server client (anon key + user session). RLS enforces that operators see
+ * only their own FPO's data; the explicit fpo_id filters are a second check
+ * and let Postgres use the (fpo_id, created_at) indexes.
+ *
+ * Phone numbers are masked here, so full numbers never reach a component.
  */
 
-export async function getOperatorFpoId(supabase: SupabaseClient): Promise<string | null> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
+export interface OperatorContext {
+  user: User | null
+  /** null when signed in but no operators row links the user to an FPO. */
+  fpoId: string | null
+}
 
+/** Signed-in user and their FPO, once per request. */
+export const getOperatorContext = cache(async (): Promise<OperatorContext> => {
+  const user = await getAuthUser()
+  if (!user) return { user: null, fpoId: null }
+
+  const supabase = await getRequestClient()
   const { data: operator } = await supabase
     .from("operators")
     .select("fpo_id")
     .eq("user_id", user.id)
     .maybeSingle()
 
-  return operator?.fpo_id ?? null
+  return { user, fpoId: (operator?.fpo_id as string | undefined) ?? null }
+})
+
+export async function getOperatorFpoId(): Promise<string | null> {
+  return (await getOperatorContext()).fpoId
 }
 
 export interface DashboardRequest {
@@ -35,7 +52,22 @@ export interface DashboardRequest {
   status: string
   pool_interest: boolean | null
   created_at: string
-  farmer_phone: string | null
+  farmer_phone_masked: string
+}
+
+export interface DashboardRequestPage {
+  rows: DashboardRequest[]
+  page: number
+  hasMore: boolean
+}
+
+/** Narrow row for the map page: no phone, no debt. */
+export interface DashboardMapRequest {
+  id: string
+  crop_name_en: string
+  crop_name_kn: string
+  quantity_qtl: number
+  village_name: string
 }
 
 export interface DashboardPool {
@@ -57,7 +89,7 @@ export interface DashboardPoolMember {
   responded_at: string | null
   sale_request_id: string | null
   quantity_qtl: number
-  farmer_phone: string | null
+  farmer_phone_masked: string
   village_name: string
 }
 
@@ -73,6 +105,8 @@ export interface DashboardPoolDetail {
     target_mandi_name: string | null
   }
   members: DashboardPoolMember[]
+  /** Set when the members query failed; the page shows it instead of "0 members". */
+  membersError: string | null
 }
 
 export interface DashboardPrice {
@@ -87,47 +121,58 @@ export interface DashboardPrice {
   is_stale: boolean
 }
 
+type Embedded<T> = T | T[] | null | undefined
+function one<T>(v: Embedded<T>): T | null {
+  if (Array.isArray(v)) return v[0] ?? null
+  return v ?? null
+}
+
+type CropEmbed = { name_en?: string; name_kn?: string }
+type FarmerEmbed = { phone?: string | null; villages?: Embedded<{ name?: string }> }
+
 /**
- * List sale requests for an FPO, with optional filters.
+ * One page of sale requests for an FPO, newest first. Fetches pageSize + 1
+ * rows to know whether a next page exists without a count query.
  */
 export async function listRequests({
-  supabase,
   fpoId,
   crop,
   week,
   status,
+  page = 1,
+  pageSize,
 }: {
-  supabase: SupabaseClient
   fpoId: string
   crop?: string
   week?: string
   status?: string
-}): Promise<DashboardRequest[]> {
+  page?: number
+  pageSize: number
+}): Promise<DashboardRequestPage> {
+  const supabase = await getRequestClient()
+  const from = (page - 1) * pageSize
   let query = supabase
     .from("sale_requests")
     .select(
-      `
-      id, crop_id, quantity_qtl, debt_rupees, status, pool_interest, created_at,
-      crops (id, name_en, name_kn),
-      farmers (phone, villages (name))
-    `
+      `id, crop_id, quantity_qtl, debt_rupees, status, pool_interest, created_at,
+       crops (name_en, name_kn),
+       farmers (phone, villages (name))`
     )
     .eq("fpo_id", fpoId)
     .order("created_at", { ascending: false })
+    .range(from, from + pageSize)
 
   if (crop) query = query.eq("crop_id", crop)
   if (week) query = query.eq("sale_week", week)
-  if (status && status !== "all") query = query.eq("status", status)
+  if (status) query = query.eq("status", status)
 
   const { data, error } = await query
   if (error) throw error
 
-  return (data ?? []).map((row: Record<string, unknown>) => {
-    const crops = row.crops as { name_en?: string; name_kn?: string } | null
-    const farmers = row.farmers as {
-      phone?: string | null
-      villages?: { name?: string } | null
-    } | null
+  const all = (data ?? []) as Record<string, unknown>[]
+  const rows = all.slice(0, pageSize).map((row) => {
+    const crops = one(row.crops as Embedded<CropEmbed>)
+    const farmer = one(row.farmers as Embedded<FarmerEmbed>)
     return {
       id: String(row.id),
       crop_id: String(row.crop_id),
@@ -135,42 +180,63 @@ export async function listRequests({
       crop_name_kn: crops?.name_kn ?? "",
       quantity_qtl: Number(row.quantity_qtl),
       debt_rupees: Number(row.debt_rupees ?? 0),
-      village_name: farmers?.villages?.name ?? "",
+      village_name: one(farmer?.villages)?.name ?? "",
       status: String(row.status),
       pool_interest: (row.pool_interest as boolean | null) ?? null,
       created_at: String(row.created_at),
-      farmer_phone: farmers?.phone ?? null,
+      farmer_phone_masked: maskPhone(farmer?.phone),
+    }
+  })
+  return { rows, page, hasMore: all.length > pageSize }
+}
+
+/** Open requests for the map page, without phone or debt columns. */
+export async function listMapRequests({
+  fpoId,
+  limit,
+}: {
+  fpoId: string
+  limit: number
+}): Promise<DashboardMapRequest[]> {
+  const supabase = await getRequestClient()
+  const { data, error } = await supabase
+    .from("sale_requests")
+    .select(`id, quantity_qtl, crops (name_en, name_kn), farmers (villages (name))`)
+    .eq("fpo_id", fpoId)
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .limit(limit)
+  if (error) throw error
+
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+    const crops = one(row.crops as Embedded<CropEmbed>)
+    const farmer = one(row.farmers as Embedded<{ villages?: Embedded<{ name?: string }> }>)
+    return {
+      id: String(row.id),
+      crop_name_en: crops?.name_en ?? "",
+      crop_name_kn: crops?.name_kn ?? "",
+      quantity_qtl: Number(row.quantity_qtl),
+      village_name: one(farmer?.villages)?.name ?? "",
     }
   })
 }
 
-/**
- * List pools for an FPO.
- */
-export async function listPools({
-  supabase,
-  fpoId,
-}: {
-  supabase: SupabaseClient
-  fpoId: string
-}): Promise<DashboardPool[]> {
+/** List pools for an FPO. */
+export async function listPools({ fpoId }: { fpoId: string }): Promise<DashboardPool[]> {
+  const supabase = await getRequestClient()
   const { data, error } = await supabase
     .from("pools")
     .select(
-      `
-      id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note,
-      created_at, target_mandi_id,
-      mandis (name),
-      pool_members (id)
-    `
+      `id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note,
+       created_at, mandis (name), pool_members (count)`
     )
     .eq("fpo_id", fpoId)
     .order("created_at", { ascending: false })
   if (error) throw error
 
-  return (data ?? []).map((row: Record<string, unknown>) => {
-    const mandis = row.mandis as { name?: string } | null
-    const members = row.pool_members as unknown[] | null
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+    const mandi = one(row.mandis as Embedded<{ name?: string }>)
+    const count = one(row.pool_members as Embedded<{ count?: number }>)
     return {
       id: String(row.id),
       type: String(row.type),
@@ -180,43 +246,41 @@ export async function listPools({
       pickup_place: (row.pickup_place as string | null) ?? null,
       vehicle_note: (row.vehicle_note as string | null) ?? null,
       created_at: String(row.created_at),
-      member_count: members?.length ?? 0,
-      target_mandi_name: mandis?.name ?? null,
+      member_count: Number(count?.count ?? 0),
+      target_mandi_name: mandi?.name ?? null,
     }
   })
 }
 
-/**
- * Get a single pool with members.
- */
+/** A single pool with members; pool and members are fetched in parallel. */
 export async function getPoolWithMembers({
-  supabase,
   poolId,
   fpoId,
 }: {
-  supabase: SupabaseClient
   poolId: string
   fpoId: string
 }): Promise<DashboardPoolDetail | null> {
-  const { data: pool, error: poolError } = await supabase
-    .from("pools")
-    .select("id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note, mandis (name)")
-    .eq("id", poolId)
-    .eq("fpo_id", fpoId)
-    .single()
-  if (poolError || !pool) return null
+  const supabase = await getRequestClient()
+  const [poolRes, membersRes] = await Promise.all([
+    supabase
+      .from("pools")
+      .select("id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note, mandis (name)")
+      .eq("id", poolId)
+      .eq("fpo_id", fpoId)
+      .maybeSingle(),
+    supabase
+      .from("pool_members")
+      .select(
+        `id, response, responded_at,
+         sale_requests (id, quantity_qtl, farmers (phone, villages (name)))`
+      )
+      .eq("pool_id", poolId),
+  ])
 
-  const { data: members, error: membersError } = await supabase
-    .from("pool_members")
-    .select(
-      `
-      id, response, responded_at,
-      sale_requests (id, quantity_qtl, farmers (phone, villages (name)))
-    `
-    )
-    .eq("pool_id", poolId)
+  const pool = poolRes.data as Record<string, unknown> | null
+  if (poolRes.error || !pool) return null
 
-  const mandis = (pool as Record<string, unknown>).mandis as { name?: string } | null
+  const mandi = one(pool.mandis as Embedded<{ name?: string }>)
   const formattedPool: DashboardPoolDetail["pool"] = {
     id: String(pool.id),
     type: String(pool.type),
@@ -225,82 +289,74 @@ export async function getPoolWithMembers({
     pickup_date: (pool.pickup_date as string | null) ?? null,
     pickup_place: (pool.pickup_place as string | null) ?? null,
     vehicle_note: (pool.vehicle_note as string | null) ?? null,
-    target_mandi_name: mandis?.name ?? null,
+    target_mandi_name: mandi?.name ?? null,
   }
 
-  if (membersError || !members) {
-    return { pool: formattedPool, members: [] }
+  if (membersRes.error) {
+    return { pool: formattedPool, members: [], membersError: membersRes.error.message }
   }
 
-  const formattedMembers: DashboardPoolMember[] = members.map((m: Record<string, unknown>) => {
-    const sr = Array.isArray(m.sale_requests)
-      ? (m.sale_requests[0] as Record<string, unknown> | undefined)
-      : (m.sale_requests as Record<string, unknown> | null)
-    const farmer = sr?.farmers as {
-      phone?: string | null
-      villages?: { name?: string } | null
-    } | null
+  const members = ((membersRes.data ?? []) as Record<string, unknown>[]).map((m) => {
+    const sr = one(
+      m.sale_requests as Embedded<{ id?: string; quantity_qtl?: number; farmers?: Embedded<FarmerEmbed> }>
+    )
+    const farmer = one(sr?.farmers)
     return {
       id: String(m.id),
       response: String(m.response),
       responded_at: (m.responded_at as string | null) ?? null,
       sale_request_id: sr?.id ? String(sr.id) : null,
       quantity_qtl: Number(sr?.quantity_qtl ?? 0),
-      farmer_phone: farmer?.phone ?? null,
-      village_name: farmer?.villages?.name ?? "",
+      farmer_phone_masked: maskPhone(farmer?.phone),
+      village_name: one(farmer?.villages)?.name ?? "",
     }
   })
 
-  return { pool: formattedPool, members: formattedMembers }
+  return { pool: formattedPool, members, membersError: null }
+}
+
+/** Row shape of the latest_prices view (migration 0006). */
+interface LatestPriceRow {
+  mandi_id: string
+  crop_id: string
+  modal_price: number | string
+  price_date: string
+  mandi_name: string | null
+  district: string | null
+  crop_name_en: string | null
+  crop_name_kn: string | null
 }
 
 /**
- * Latest prices per mandi/crop with staleness badge.
+ * Latest price per mandi/crop with staleness badge. Reads the latest_prices
+ * view (distinct on in SQL), so the full price history is never fetched.
  */
-export async function listLatestPrices({
-  supabase,
-}: {
-  supabase: SupabaseClient
-}): Promise<DashboardPrice[]> {
+export async function listLatestPrices(): Promise<DashboardPrice[]> {
+  const supabase = await getRequestClient()
+  // TODO: regenerate types after applying 0006 (latest_prices is not in lib/supabase/types.ts yet).
   const { data, error } = await supabase
-    .from("prices")
+    .from("latest_prices")
     .select(
-      `
-      mandi_id, crop_id, modal_price, price_date,
-      mandis (name, district),
-      crops (id, name_en, name_kn)
-    `
+      "mandi_id, crop_id, modal_price, price_date, mandi_name, district, crop_name_en, crop_name_kn"
     )
-    .order("price_date", { ascending: false })
+    .order("mandi_name", { ascending: true })
   if (error) throw error
-
-  // Group by (mandi_id, crop_id) and take the latest
-  const latest = new Map<string, Record<string, unknown>>()
-  for (const row of (data ?? []) as Record<string, unknown>[]) {
-    const key = `${row.mandi_id}|${row.crop_id}`
-    const existing = latest.get(key)
-    if (!existing || String(row.price_date) > String(existing.price_date)) {
-      latest.set(key, row)
-    }
-  }
+  const rows = (data ?? []) as LatestPriceRow[]
 
   const todayStr = kolkataDate(new Date())
   const todayUtc = Date.parse(`${todayStr}T00:00:00Z`)
 
-  return Array.from(latest.values()).map((row) => {
-    const mandis = row.mandis as { name?: string; district?: string } | null
-    const crops = row.crops as { name_en?: string; name_kn?: string } | null
-    const priceDateStr = String(row.price_date)
-    const priceUtc = Date.parse(`${priceDateStr}T00:00:00Z`)
+  return rows.map((row) => {
+    const priceUtc = Date.parse(`${row.price_date}T00:00:00Z`)
     const ageDays = Math.max(0, Math.round((todayUtc - priceUtc) / MS_PER_DAY))
     return {
-      mandi_name: mandis?.name ?? "",
-      district: mandis?.district ?? "",
-      crop_id: String(row.crop_id),
-      crop_name_en: crops?.name_en ?? "",
-      crop_name_kn: crops?.name_kn ?? "",
+      mandi_name: row.mandi_name ?? "",
+      district: row.district ?? "",
+      crop_id: row.crop_id,
+      crop_name_en: row.crop_name_en ?? "",
+      crop_name_kn: row.crop_name_kn ?? "",
       modal_price: Number(row.modal_price),
-      price_date: priceDateStr,
+      price_date: row.price_date,
       price_age_days: ageDays,
       is_stale: ageDays > CALC_CONFIG.PRICE_STALE_DAYS,
     }

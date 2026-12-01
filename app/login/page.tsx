@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { createBrowserClient } from "@/lib/supabase/browser"
 import { useRouter } from "next/navigation"
 
@@ -15,7 +15,11 @@ function describeAuthError(err: { message: string; status?: number }): string {
   if (msg.includes("email not confirmed")) {
     return "This account's email is not confirmed. Confirm it in Supabase → Authentication → Users."
   }
-  if (msg.includes("signups not allowed") || msg.includes("signup")) {
+  if (
+    msg.includes("signups not allowed") ||
+    msg.includes("signup") ||
+    msg.includes("otp_disabled")
+  ) {
     return "Sign-ups are disabled for this project. Ask the FPO admin to create the account."
   }
   return err.message
@@ -32,6 +36,15 @@ export default function LoginPage() {
 
   const supabase = createBrowserClient()
 
+  // /auth/callback redirects here with ?error=link_invalid when the code
+  // exchange fails (expired link, or opened in another browser).
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error")
+    if (code === "link_invalid") {
+      setError("That login link is invalid or expired. Request a new one in this browser.")
+    }
+  }, [])
+
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
@@ -39,7 +52,11 @@ export default function LoginPage() {
 
     const { error: err } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/requests` },
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // Operators are provisioned by the FPO admin; never self-sign-up.
+        shouldCreateUser: false,
+      },
     })
 
     setLoading(false)

@@ -1,31 +1,29 @@
-import { createServerClient } from "@/lib/supabase/server"
+import Link from "next/link"
 import { getOperatorFpoId, listRequests } from "@/lib/data/dashboard"
-import { maskPhone } from "@/lib/data/mask"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { REQUESTS_PAGE_SIZE } from "../config"
+import { parseRequestFilters, requestsHref } from "./filters"
 
 export default async function RequestsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ crop?: string; status?: string; week?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const sp = (await searchParams) ?? {}
-  const cropFilter = sp.crop?.trim() || undefined
-  const statusFilter = sp.status?.trim() || undefined
-  const weekFilter = sp.week?.trim() || undefined
-
-  const supabase = await createServerClient()
-  const fpoId = await getOperatorFpoId(supabase)
-  const requests = fpoId
+  const filters = parseRequestFilters(await searchParams)
+  const fpoId = await getOperatorFpoId()
+  const result = fpoId
     ? await listRequests({
-        supabase,
         fpoId,
-        crop: cropFilter,
-        week: weekFilter,
-        status: statusFilter,
+        crop: filters.crop,
+        week: filters.week,
+        status: filters.status,
+        page: filters.page,
+        pageSize: REQUESTS_PAGE_SIZE,
       })
-    : []
+    : { rows: [], page: 1, hasMore: false }
+  const requests = result.rows
 
   return (
     <div className="space-y-6">
@@ -37,18 +35,30 @@ export default async function RequestsPage({
           </p>
         </div>
         <form method="GET" className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <label htmlFor="filter-crop" className="sr-only">Crop</label>
           <Input
+            id="filter-crop"
             name="crop"
-            defaultValue={cropFilter ?? ""}
+            defaultValue={filters.crop ?? ""}
             placeholder="Crop id (e.g. ragi)..."
             className="w-full sm:w-44"
           />
+          <label htmlFor="filter-week" className="sr-only">Sale week (Monday)</label>
+          <Input
+            id="filter-week"
+            name="week"
+            type="date"
+            defaultValue={filters.week ?? ""}
+            className="w-full sm:w-44"
+          />
+          <label htmlFor="filter-status" className="sr-only">Status</label>
           <select
+            id="filter-status"
             name="status"
-            defaultValue={statusFilter ?? "all"}
+            defaultValue={filters.status ?? ""}
             className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-slate-900"
           >
-            <option value="all">All statuses</option>
+            <option value="">All statuses</option>
             <option value="open">Open</option>
             <option value="pooled">Pooled</option>
             <option value="closed">Closed</option>
@@ -82,7 +92,7 @@ export default async function RequestsPage({
               requests.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium text-slate-900">
-                    {maskPhone(r.farmer_phone ?? "")}
+                    {r.farmer_phone_masked}
                   </TableCell>
                   <TableCell>{r.village_name || "—"}</TableCell>
                   <TableCell className="text-center text-sm">
@@ -125,6 +135,26 @@ export default async function RequestsPage({
           </TableBody>
         </Table>
       </div>
+
+      {(result.page > 1 || result.hasMore) && (
+        <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
+          {result.page > 1 ? (
+            <Link href={requestsHref(filters, result.page - 1)} className="underline">
+              Previous
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-gray-500">Page {result.page}</span>
+          {result.hasMore ? (
+            <Link href={requestsHref(filters, result.page + 1)} className="underline">
+              Next
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
     </div>
   )
 }

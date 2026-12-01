@@ -1,5 +1,4 @@
 import Link from "next/link"
-import { createServerClient } from "@/lib/supabase/server"
 import { getOperatorFpoId, listPools } from "@/lib/data/dashboard"
 import {
   Table,
@@ -11,9 +10,8 @@ import {
 } from "@/components/ui/table"
 
 export default async function PoolsPage() {
-  const supabase = await createServerClient()
-  const fpoId = await getOperatorFpoId(supabase)
-  const pools = fpoId ? await listPools({ supabase, fpoId }) : []
+  const fpoId = await getOperatorFpoId()
+  const pools = fpoId ? await listPools({ fpoId }) : []
 
   return (
     <div className="space-y-6">

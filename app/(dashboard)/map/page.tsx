@@ -1,35 +1,22 @@
-import { createServerClient } from "@/lib/supabase/server"
-import { getOperatorFpoId, listRequests } from "@/lib/data/dashboard"
+import { getOperatorFpoId, listMapRequests } from "@/lib/data/dashboard"
+import { MAP_REQUESTS_LIMIT } from "../config"
 
+// Table only: Leaflet is not installed and no new deps are added for the
+// prototype. TODO: add a map once a mapping library is approved.
 export default async function MapPage() {
-  const supabase = await createServerClient()
-  const fpoId = await getOperatorFpoId(supabase)
-  const requests = fpoId ? await listRequests({ supabase, fpoId }) : []
+  const fpoId = await getOperatorFpoId()
+  const requests = fpoId ? await listMapRequests({ fpoId, limit: MAP_REQUESTS_LIMIT }) : []
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Request Map</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Requests by village</h1>
         <p className="text-sm text-gray-600">
-          Farmer sale request locations near your FPO
+          Open sale requests by village (most recent first)
         </p>
       </div>
 
-      <div className="aspect-video w-full rounded-lg border border-gray-200 bg-gray-100 overflow-hidden relative">
-        {/* Map placeholder - Leaflet integration would go here */}
-        <div className="flex h-full items-center justify-center">
-          <div className="text-center">
-            <div className="text-yellow-500 text-4xl mb-2">📍</div>
-            <h3 className="text-sm font-medium text-slate-900">Interactive Map</h3>
-            <p className="text-xs text-gray-500 mt-1">
-              Leaflet + OpenStreetMap integration. Markers show farmer sale
-              request locations within 15 km radius for pooling.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-slate-50">

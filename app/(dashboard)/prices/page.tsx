@@ -1,4 +1,3 @@
-import { createServerClient } from "@/lib/supabase/server"
 import { listLatestPrices } from "@/lib/data/dashboard"
 import {
   Table,
@@ -10,8 +9,7 @@ import {
 } from "@/components/ui/table"
 
 export default async function PricesPage() {
-  const supabase = await createServerClient()
-  const prices = await listLatestPrices({ supabase })
+  const prices = await listLatestPrices()
 
   return (
     <div className="space-y-6">

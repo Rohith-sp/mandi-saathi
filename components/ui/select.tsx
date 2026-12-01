@@ -119,6 +119,7 @@ const SelectScrollDownButton = React.forwardRef<
         "flex cursor-default items-center justify-center py-1 state:data-[open]:animate-in state:data-[closed]:animate-out state:data-[closed]:fade-out-0 state:data-[open]:fade-in-0 state:data-[closed]:slide-out-from-bottom state:data-[open]:slide-in-from-bottom transition-all",
         className
       )}
+      {...props}
     >
       <ChevronDown className="h-4 w-4" />
     </SelectPrimitive.ScrollDownButton>

@@ -1,6 +1,4 @@
-import { createServerClient } from "@/lib/supabase/server"
 import { getOperatorFpoId, getPoolWithMembers } from "@/lib/data/dashboard"
-import { maskPhone } from "@/lib/data/mask"
 import { ConfirmPoolForm } from "./confirm-form"
 
 export default async function PoolDetailPage({
@@ -9,11 +7,9 @@ export default async function PoolDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const supabase = await createServerClient()
-  const fpoId = await getOperatorFpoId(supabase)
+  const fpoId = await getOperatorFpoId()
   const poolData = fpoId
     ? await getPoolWithMembers({
-        supabase,
         poolId: id,
         fpoId,
       })
@@ -27,7 +23,7 @@ export default async function PoolDetailPage({
     )
   }
 
-  const { pool, members } = poolData
+  const { pool, members, membersError } = poolData
 
   return (
     <div className="space-y-6">
@@ -85,9 +81,13 @@ export default async function PoolDetailPage({
 
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-900 mb-2">Members</h2>
-          <p className="text-sm text-gray-600 mb-2">
-            {members.length} member(s)
-          </p>
+          {membersError ? (
+            <p role="alert" className="text-sm text-red-700 bg-red-50 p-2 rounded mb-2">
+              Could not load members. Refresh to try again.
+            </p>
+          ) : (
+            <p className="text-sm text-gray-600 mb-2">{members.length} member(s)</p>
+          )}
           <div className="space-y-1">
             {members.map((m) => (
               <div
@@ -95,7 +95,7 @@ export default async function PoolDetailPage({
                 className="flex items-center justify-between py-1 text-sm border-b border-gray-100 last:border-0"
               >
                 <span className="text-slate-900">
-                  {maskPhone(m.farmer_phone)} ({m.quantity_qtl} qtl)
+                  {m.farmer_phone_masked} ({m.quantity_qtl} qtl)
                 </span>
                 <span
                   className={`text-xs font-medium ${

@@ -1,6 +1,7 @@
 import "server-only"
 
-import { type SupabaseClient } from "@supabase/supabase-js"
+import { cache } from "react"
+import { type SupabaseClient, type User } from "@supabase/supabase-js"
 import { createServerClient as createSsrServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 export { createServiceClient } from "./service"
@@ -39,3 +40,18 @@ export async function createServerClient(): Promise<SupabaseClient> {
     }
   )
 }
+
+/**
+ * Per-request memoized server client and user (React `cache`, server
+ * components only). The dashboard layout and data functions share these so
+ * a page render calls `auth.getUser()` once instead of once per component.
+ */
+export const getRequestClient = cache(createServerClient)
+
+export const getAuthUser = cache(async (): Promise<User | null> => {
+  const supabase = await getRequestClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  return user
+})
