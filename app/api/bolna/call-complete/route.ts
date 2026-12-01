@@ -1,34 +1,34 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkBolnaSecret } from "@/lib/auth"
+import { bolnaSecretFromRequest, checkBolnaSecret } from "@/lib/auth"
 import { createServiceClient } from "@/lib/supabase/server"
+import { maskPhone } from "@/lib/data/mask"
+import { findMemberByCallId } from "@/lib/pooling/db"
+import { recordMemberResponse } from "@/lib/pooling/respond"
 
 const callCompleteSchema = z.object({
-  execution_id: z.string(),
-  status: z.string().optional(),
+  execution_id: z.string().min(1).max(200),
+  status: z.string().max(100).optional(),
   extracted_data: z
     .object({
       pool_interest: z.enum(["yes", "no", "not_asked"]).optional(),
-      call_outcome: z.string().optional(),
+      call_outcome: z.string().max(100).optional(),
     })
-    .optional(),
+    .nullish(),
   telephony_data: z
     .object({
-      to_number: z.string().optional(),
-      from_number: z.string().optional(),
-      duration: z.number().optional(),
+      to_number: z.string().max(32).optional(),
+      from_number: z.string().max(32).optional(),
+      duration: z.coerce.number().min(0).transform(Math.round).optional(),
     })
-    .optional(),
+    .nullish(),
 })
 
 export const runtime = "nodejs"
 
 export async function POST(req: Request) {
-  // Auth: Bolna secret (header or ?token= query param)
-  const secretHeader = req.headers.get("x-api-secret")
-  const tokenParam = new URL(req.url).searchParams.get("token")
-  const secret = (secretHeader ?? tokenParam ?? "") || null
-
+  // Post-call webhook URL carries ?token= (VOICE_AGENT.md §3), header also accepted.
+  const secret = bolnaSecretFromRequest(req, { allowQueryToken: true })
   if (!checkBolnaSecret(secret, process.env.BOLNA_TOOL_SECRET)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
@@ -41,37 +41,50 @@ export async function POST(req: Request) {
   }
 
   const { execution_id, extracted_data, telephony_data } = body
-
   const supabase = createServiceClient()
 
-  // Find sale_requests by call_id = execution_id
-  const { data: existing } = await supabase
-    .from("sale_requests")
-    .select("id, call_id")
-    .eq("call_id", execution_id)
-    .maybeSingle()
-
-  if (!existing) {
-    // Unknown execution id: Bolna retries are harmless
+  // 1. Pool-confirmation call: a member still pending becomes no_answer.
+  const { data: member, error: memberError } = await findMemberByCallId(supabase, execution_id)
+  if (memberError) {
+    return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
+  }
+  if (member) {
+    const result = await recordMemberResponse(supabase, member.id, "no_answer")
+    if (result.kind === "error") {
+      return NextResponse.json({ error: result.error }, { status: 500 })
+    }
     return NextResponse.json({ ok: true })
   }
 
-  const updates: Record<string, unknown> = {}
+  // 2. Advice call: find sale_requests by call_id = execution_id.
+  const { data: existing, error: findError } = await supabase
+    .from("sale_requests")
+    .select("id")
+    .eq("call_id", execution_id)
+    .maybeSingle()
+  if (findError) {
+    return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
+  }
 
+  if (!existing) {
+    // Unknown execution id: Bolna retries are harmless.
+    console.warn(
+      `call-complete: unknown execution id (to ${maskPhone(telephony_data?.to_number)})`
+    )
+    return NextResponse.json({ ok: true })
+  }
+
+  const updates: { pool_interest?: boolean | null; call_duration_s?: number } = {}
   if (extracted_data?.pool_interest !== undefined) {
     const pi = extracted_data.pool_interest
     updates.pool_interest = pi === "yes" ? true : pi === "no" ? false : null
   }
-
   if (telephony_data?.duration !== undefined) {
     updates.call_duration_s = telephony_data.duration
   }
 
   if (Object.keys(updates).length > 0) {
-    const { error } = await supabase
-      .from("sale_requests")
-      .update(updates)
-      .eq("id", existing.id)
+    const { error } = await supabase.from("sale_requests").update(updates).eq("id", existing.id)
     if (error) {
       return NextResponse.json({ error: "db_update_failed" }, { status: 500 })
     }

@@ -3,17 +3,21 @@
  * No I/O, no Supabase, no fetch. Same inputs → same outputs.
  *
  * Algorithm (greedy, deterministic):
- * 1. Load open requests grouped by (crop, sale_week).
- * 2. Within a group, sort by quantity desc. Take first unassigned as seed.
- * 3. Walk remaining unassigned within POOL_RADIUS_KM of seed (nearest first),
- *    add each only if total ≤ TRUCK_CAPACITY_QTL.
- * 4. If total ≥ TRUCK_CAPACITY_QTL × POOL_MIN_FILL → truck pool.
- * 5. Else if storable and total × local price × LTV ≥ LOAN_MIN → warehouse pool.
+ * 1. Open requests grouped by (fpo, crop, sale_week).
+ * 2. Within a group, sort by quantity desc, then id asc. Take first unassigned as seed.
+ * 3. Walk remaining unassigned within POOL_RADIUS_KM of seed (nearest first,
+ *    ties by id), add each only if total ≤ TRUCK_CAPACITY_QTL.
+ * 4. If total ≥ TRUCK_CAPACITY_QTL × POOL_MIN_FILL → truck pool, target = far
+ *    mandi with the highest average pooled net (CALC_SPEC §4.3) for members.
+ * 5. Else if storable and total × local price × LTV ≥ LOAN_MIN → warehouse pool,
+ *    target = nearest WDRA-registered warehouse.
  * 6. Repeat with next unassigned seed.
  */
 
-import { CALC_CONFIG } from "../calc/config"
-import { CROPS } from "../calc/config"
+import { CALC_CONFIG, CROPS } from "../calc/config"
+import { sellFarPooled } from "../calc/options"
+
+const ROAD_FACTOR = CALC_CONFIG.ROAD_FACTOR
 
 export interface PoolingRequest {
   id: string
@@ -26,12 +30,16 @@ export interface PoolingRequest {
   poolInterest: boolean | null
 }
 
-export interface PoolingMandi {
-  id: string
+/** Latest non-stale price of one crop at one mandi, with mandi coordinates. */
+export interface PoolingMandiPrice {
+  mandiId: string
   name: string
+  cropId: string
   lat: number
   lng: number
-  avgPriceRsPerQt?: number
+  priceRsPerQtl: number
+  priceAgeDays: number
+  commissionPct?: number | null
 }
 
 export interface PoolingWarehouse {
@@ -54,7 +62,7 @@ export interface ProposedPool {
   targetWarehouseId?: string
 }
 
-function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371
   const toRad = (x: number) => (x * Math.PI) / 180
   const dLat = toRad(lat2 - lat1)
@@ -66,11 +74,24 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
   return R * c
 }
 
+function roadKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  return haversineKm(lat1, lng1, lat2, lng2) * ROAD_FACTOR
+}
+
 export interface GroupingInputs {
   requests: PoolingRequest[]
-  mandis: PoolingMandi[]
+  mandiPrices: PoolingMandiPrice[]
   warehouses: PoolingWarehouse[]
-  localPriceByCrop: Record<string, number> // cropId → local mandi price
+}
+
+/** Deterministic request order: quantity desc, then id asc. */
+export function compareRequests(a: PoolingRequest, b: PoolingRequest): number {
+  if (b.quantityQtls !== a.quantityQtls) return b.quantityQtls - a.quantityQtls
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+function groupKey(r: PoolingRequest): string {
+  return JSON.stringify([r.fpoId ?? null, r.cropId, r.saleWeek])
 }
 
 /**
@@ -80,87 +101,95 @@ export function groupPools(inputs: GroupingInputs): {
   pools: ProposedPool[]
   unassigned: string[]
 } {
-  const { requests, mandis, warehouses, localPriceByCrop } = inputs
+  const { requests, mandiPrices, warehouses } = inputs
 
-  // Filter: only open requests with pool_interest not false
   const eligible = requests.filter((r) => r.poolInterest !== false)
   const assigned = new Set<string>()
   const pools: ProposedPool[] = []
 
-  // Group by (cropId, saleWeek)
+  // Group by (fpoId, cropId, saleWeek); iterate groups in sorted key order.
   const byGroup = new Map<string, PoolingRequest[]>()
   for (const r of eligible) {
-    const key = `${r.cropId}|${r.saleWeek}`
-    if (!byGroup.has(key)) byGroup.set(key, [])
-    byGroup.get(key)!.push(r)
+    const key = groupKey(r)
+    const list = byGroup.get(key)
+    if (list) list.push(r)
+    else byGroup.set(key, [r])
   }
+  const keys = [...byGroup.keys()].sort()
 
-  for (const [groupKey, group] of byGroup) {
-    const [cropId, saleWeek] = groupKey.split("|")
+  for (const key of keys) {
+    const group = byGroup.get(key)!
+    const { fpoId, cropId, saleWeek } = {
+      fpoId: group[0].fpoId ?? null,
+      cropId: group[0].cropId,
+      saleWeek: group[0].saleWeek,
+    }
     const cropInfo = CROPS[cropId]
     if (!cropInfo) continue
+    const cropPrices = mandiPrices.filter((m) => m.cropId === cropId)
 
-    // Sort by quantity desc
-    const sorted = [...group].sort((a, b) => b.quantityQtls - a.quantityQtls)
+    const sorted = [...group].sort(compareRequests)
 
     for (const seed of sorted) {
       if (assigned.has(seed.id)) continue
 
       let totalQtls = seed.quantityQtls
-      const memberIds: string[] = [seed.id]
+      const members: PoolingRequest[] = [seed]
 
-      // Walk remaining unassigned within radius, nearest first
       const candidates = sorted
         .filter((r) => !assigned.has(r.id) && r.id !== seed.id)
-        .map((r) => ({
-          ...r,
-          distKm: haversineKm(seed.lat, seed.lng, r.lat, r.lng),
-        }))
-        .filter((r) => r.distKm <= CALC_CONFIG.POOL_RADIUS_KM)
-        .sort((a, b) => a.distKm - b.distKm)
+        .map((r) => ({ r, distKm: haversineKm(seed.lat, seed.lng, r.lat, r.lng) }))
+        .filter((c) => c.distKm <= CALC_CONFIG.POOL_RADIUS_KM)
+        .sort((a, b) => a.distKm - b.distKm || compareRequests(a.r, b.r))
 
-      for (const cand of candidates) {
-        if (totalQtls + cand.quantityQtls <= CALC_CONFIG.TRUCK_CAPACITY_QTL) {
-          totalQtls += cand.quantityQtls
-          memberIds.push(cand.id)
+      for (const { r } of candidates) {
+        if (totalQtls + r.quantityQtls <= CALC_CONFIG.TRUCK_CAPACITY_QTL) {
+          totalQtls += r.quantityQtls
+          members.push(r)
         }
       }
 
-      // Decide pool type
-      const localPrice = localPriceByCrop[cropId] ?? 0
+      const memberIds = members.map((m) => m.id)
       const minFill = CALC_CONFIG.TRUCK_CAPACITY_QTL * CALC_CONFIG.POOL_MIN_FILL
-      const storable = cropInfo.storable
+      const local = nearestPrice(cropPrices, seed.lat, seed.lng)
 
       if (totalQtls >= minFill) {
-        // Truck pool: target mandi with highest average pooled net for members
-        const targetMandi = selectTruckTarget(mandis, seed.lat, seed.lng)
+        const target = selectTruckTarget({
+          prices: cropPrices,
+          localMandiId: local?.mandiId,
+          members,
+          poolQty: totalQtls,
+          transitLossPct: cropInfo.transitLossPct,
+        })
         pools.push({
           type: "truck",
-          fpoId: seed.fpoId ?? null,
+          fpoId,
           cropId,
           saleWeek,
           memberIds,
           totalQtls,
-          targetMandiId: targetMandi?.id,
+          targetMandiId: target?.mandiId,
         })
-        // Only mark assigned when a pool is created
         for (const id of memberIds) assigned.add(id)
-      } else if (storable && localPrice > 0 && totalQtls * localPrice * CALC_CONFIG.LOAN_LTV >= CALC_CONFIG.LOAN_MIN) {
-        // Warehouse pool
+      } else if (
+        cropInfo.storable &&
+        local &&
+        local.priceRsPerQtl > 0 &&
+        totalQtls * local.priceRsPerQtl * CALC_CONFIG.LOAN_LTV >= CALC_CONFIG.LOAN_MIN
+      ) {
         const targetWarehouse = selectWarehouseTarget(warehouses, seed.lat, seed.lng)
         pools.push({
           type: "warehouse",
-          fpoId: seed.fpoId ?? null,
+          fpoId,
           cropId,
           saleWeek,
           memberIds,
           totalQtls,
           targetWarehouseId: targetWarehouse?.id,
         })
-        // Only mark assigned when a pool is created
         for (const id of memberIds) assigned.add(id)
       }
-      // else: no pool, members remain unassigned (open)
+      // else: no pool, members remain open
     }
   }
 
@@ -168,18 +197,63 @@ export function groupPools(inputs: GroupingInputs): {
   return { pools, unassigned }
 }
 
-function selectTruckTarget(
-  mandis: PoolingMandi[],
+/** Nearest mandi with a non-stale price for the crop (CALC_SPEC §3 localMandi). */
+function nearestPrice(
+  prices: PoolingMandiPrice[],
   lat: number,
   lng: number
-): PoolingMandi | undefined {
-  if (!mandis.length) return undefined
-  return [...mandis]
-    .sort(
-      (a, b) =>
-        haversineKm(lat, lng, a.lat, a.lng) -
-        haversineKm(lat, lng, b.lat, b.lng)
-    )[0]
+): PoolingMandiPrice | undefined {
+  let best: { p: PoolingMandiPrice; d: number } | undefined
+  for (const p of prices) {
+    const d = haversineKm(lat, lng, p.lat, p.lng)
+    if (!best || d < best.d || (d === best.d && p.mandiId < best.p.mandiId)) best = { p, d }
+  }
+  return best?.p
+}
+
+/**
+ * Far mandi (not the seed's local mandi, within FAR_MANDI_MAX_KM road km of
+ * every member) with the highest average sell_far_pooled net across members.
+ */
+export function selectTruckTarget(inputs: {
+  prices: PoolingMandiPrice[]
+  localMandiId: string | undefined
+  members: PoolingRequest[]
+  poolQty: number
+  transitLossPct: number
+}): { mandiId: string; avgNetRs: number } | undefined {
+  const { prices, localMandiId, members, poolQty, transitLossPct } = inputs
+  let best: { mandiId: string; avgNetRs: number } | undefined
+
+  for (const m of prices) {
+    if (m.mandiId === localMandiId) continue
+    const distances = members.map((r) => roadKm(r.lat, r.lng, m.lat, m.lng))
+    if (distances.some((d) => d > CALC_CONFIG.FAR_MANDI_MAX_KM)) continue
+
+    let sum = 0
+    members.forEach((r, i) => {
+      sum += sellFarPooled({
+        mandi: m.name,
+        qtl: r.quantityQtls,
+        priceRsPerQtl: m.priceRsPerQtl,
+        priceAgeDays: m.priceAgeDays,
+        commissionPct: m.commissionPct ?? undefined,
+        distanceKm: distances[i],
+        transitLossPct,
+        poolQty,
+        poolBasis: "observed",
+      }).netRs
+    })
+    const avgNetRs = sum / members.length
+    if (
+      !best ||
+      avgNetRs > best.avgNetRs ||
+      (avgNetRs === best.avgNetRs && m.mandiId < best.mandiId)
+    ) {
+      best = { mandiId: m.mandiId, avgNetRs }
+    }
+  }
+  return best
 }
 
 function selectWarehouseTarget(
@@ -192,7 +266,7 @@ function selectWarehouseTarget(
   if (!candidates.length) return undefined
   return [...candidates].sort(
     (a, b) =>
-      haversineKm(lat, lng, a.lat, a.lng) -
-      haversineKm(lat, lng, b.lat, b.lng)
+      haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   )[0]
 }

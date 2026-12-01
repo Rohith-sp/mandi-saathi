@@ -1,23 +1,45 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import { z } from "zod"
 import { createServerClient, createServiceClient } from "@/lib/supabase/server"
-import { bolnaOutboundCall } from "@/lib/bolna/client"
+import { startConfirmationCalls, type ConfirmationMember } from "@/lib/pooling/calls"
 
 const confirmSchema = z.object({
-  pickup_date: z.string().min(1),
-  pickup_place: z.string().min(1),
-  vehicle_note: z.string().optional(),
+  pickup_date: z.string().date(), // strict ISO YYYY-MM-DD
+  pickup_place: z.string().trim().min(1).max(200),
+  vehicle_note: z.string().trim().max(200).optional(),
 })
 
 export const runtime = "nodejs"
+// Outbound calls run in after() at 1 call/second; a pool holds at most
+// TRUCK_CAPACITY_QTL of requests, so a handful of members. 60 s leaves room.
+export const maxDuration = 60
 
-const CALL_RATE_LIMIT_MS = 1000 // Bolna outbound rate limit: 1 call/second
+type One<T> = T | T[] | null
+function one<T>(x: One<T>): T | null {
+  return Array.isArray(x) ? (x[0] ?? null) : x
+}
+
+interface MemberRow {
+  id: string
+  sale_requests: One<{ quantity_qtl: number | string; farmers: One<{ phone: string | null }> }>
+}
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: poolId } = await params
+  if (!z.string().uuid().safeParse(poolId).success) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 })
+  }
+
+  let body: z.infer<typeof confirmSchema>
+  try {
+    body = confirmSchema.parse(await req.json())
+  } catch {
+    return NextResponse.json({ error: "invalid_body" }, { status: 400 })
+  }
+
   const supabase = await createServerClient()
 
   // Auth: operator session (via Supabase Auth cookie)
@@ -29,93 +51,96 @@ export async function POST(
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
 
-  // Verify operator belongs to an FPO and pool belongs to that FPO
   const { data: operator } = await supabase
     .from("operators")
     .select("fpo_id")
     .eq("user_id", user.id)
     .single()
-
   if (!operator) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 })
   }
 
+  // Ownership: RLS + explicit fpo_id check
   const { data: pool, error: poolError } = await supabase
     .from("pools")
-    .select("*, fpo_id, pool_members (id, sale_requests (quantity_qtl, farmers (phone)))")
+    .select("id, crop_id, status, crops (name_kn)")
     .eq("id", poolId)
     .eq("fpo_id", operator.fpo_id)
-    .single()
-
+    .maybeSingle()
   if (poolError || !pool) {
     return NextResponse.json({ error: "not_found" }, { status: 404 })
   }
-
   if (pool.status !== "proposed") {
-    return NextResponse.json(
-      { error: "pool_not_proposed" },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: "pool_not_proposed" }, { status: 409 })
   }
 
-  let body: z.infer<typeof confirmSchema>
-  try {
-    body = confirmSchema.parse(await req.json())
-  } catch {
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 })
+  const agentId = process.env.BOLNA_POOL_AGENT_ID
+  if (!agentId) {
+    return NextResponse.json({ error: "bolna_not_configured" }, { status: 500 })
   }
 
   const { pickup_date, pickup_place, vehicle_note } = body
-
-  // Set pool to confirming via service client (pools has SELECT-only RLS; ownership verified above)
   const service = createServiceClient()
-  const { error: updateError } = await service
+
+  // Conditional transition: only one confirm wins.
+  const { data: moved, error: updateError } = await service
     .from("pools")
     .update({
       status: "confirming",
       pickup_date,
       pickup_place,
-      vehicle_note: vehicle_note ?? null,
+      vehicle_note: vehicle_note || null,
     })
     .eq("id", poolId)
-
+    .eq("status", "proposed")
+    .select("id")
   if (updateError) {
     return NextResponse.json({ error: "db_update_failed" }, { status: 500 })
   }
-
-  // Trigger Bolna outbound calls to each member
-  let callsStarted = 0
-  const poolAgentId = process.env.BOLNA_POOL_AGENT_ID
-
-  if (poolAgentId && pool.pool_members) {
-    for (const member of pool.pool_members) {
-      const request = member.sale_requests as { quantity_qtl?: number; farmers?: { phone?: string } | null } | null
-      const farmerPhone = request?.farmers?.phone
-
-      if (farmerPhone) {
-        const result = await bolnaOutboundCall({
-          agentId: poolAgentId,
-          recipientPhoneNumber: farmerPhone,
-          userData: {
-            pool_member_id: member.id,
-            pool_id: pool.id,
-            crop_id: pool.crop_id,
-            quantity_qtl: request?.quantity_qtl,
-            pickup_date,
-            pickup_place,
-            vehicle_note,
-          },
-        })
-
-        if (result.success) {
-          callsStarted++
-        }
-
-        // Rate-limit: 1 call/second
-        await new Promise((r) => setTimeout(r, CALL_RATE_LIMIT_MS))
-      }
-    }
+  if (!moved || moved.length === 0) {
+    return NextResponse.json({ error: "pool_not_proposed" }, { status: 409 })
   }
 
-  return NextResponse.json({ calls_started: callsStarted })
+  // Members + phones via service client (ownership verified above).
+  const { data: memberRows, error: membersError } = await service
+    .from("pool_members")
+    .select("id, sale_requests (quantity_qtl, farmers (phone))")
+    .eq("pool_id", poolId)
+    .order("id")
+  if (membersError) {
+    return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
+  }
+
+  const members: ConfirmationMember[] = ((memberRows ?? []) as unknown as MemberRow[]).map((m) => {
+    const sr = one(m.sale_requests)
+    return {
+      memberId: m.id,
+      phone: (sr ? one(sr.farmers)?.phone : null) ?? null,
+      quantityQtl: sr ? Number(sr.quantity_qtl) : null,
+    }
+  })
+
+  const cropKn = one(pool.crops as One<{ name_kn: string | null }>)?.name_kn ?? null
+
+  // Respond now; place calls after the response is sent.
+  after(async () => {
+    try {
+      await startConfirmationCalls({
+        supabase: service,
+        agentId,
+        poolId,
+        cropId: pool.crop_id,
+        cropKn,
+        pickupDate: pickup_date,
+        pickupPlace: pickup_place,
+        vehicleNote: vehicle_note || null,
+        members,
+      })
+    } catch (err) {
+      console.error(`pool confirmation calls aborted: ${err instanceof Error ? err.name : "unknown"}`)
+    }
+  })
+
+  // Calls are scheduled, not yet placed; per-member results land on pool_members.
+  return NextResponse.json({ calls_started: members.filter((m) => m.phone).length })
 }

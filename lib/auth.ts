@@ -1,3 +1,5 @@
+import "server-only"
+
 import crypto from "node:crypto"
 
 function safeEqual(a: string, b: string): boolean {
@@ -31,4 +33,27 @@ export function checkCronSecret(
 ): boolean {
   if (!header || !expected) return false
   return safeEqual(header, expected)
+}
+
+/**
+ * Bolna secret from the x-api-secret header. The `?token=` query param is
+ * accepted only where allowQueryToken is set: the post-call webhook
+ * (/api/bolna/call-complete), whose URL carries ?token= per VOICE_AGENT.md §3.
+ * Tools (advise, record_pool_answer) send the header.
+ */
+export function bolnaSecretFromRequest(
+  req: Request,
+  { allowQueryToken = false }: { allowQueryToken?: boolean } = {}
+): string | null {
+  const header = req.headers.get("x-api-secret")
+  if (header) return header
+  if (!allowQueryToken) return null
+  return new URL(req.url).searchParams.get("token") || null
+}
+
+/** Cron secret from `Authorization: Bearer <secret>`. */
+export function cronSecretFromRequest(req: Request): string | null {
+  const auth = req.headers.get("authorization")
+  const m = auth?.match(/^Bearer\s+(.+)$/i)
+  return m ? m[1] : null
 }

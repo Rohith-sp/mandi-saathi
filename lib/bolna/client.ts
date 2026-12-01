@@ -47,8 +47,11 @@ export async function bolnaOutboundCall(
       }
     }
 
-    const json = await res.json()
-    return { success: true, callId: json.call_id ?? json.id }
+    // The execution id is what the post-call webhook sends back as execution_id.
+    // TODO: verify the response field name against Bolna API docs.
+    const json = (await res.json()) as { execution_id?: unknown; call_id?: unknown; id?: unknown }
+    const id = json.execution_id ?? json.call_id ?? json.id
+    return { success: true, callId: typeof id === "string" && id ? id : undefined }
   } catch (err) {
     return {
       success: false,

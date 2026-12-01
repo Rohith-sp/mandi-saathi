@@ -48,10 +48,19 @@ export async function sendSms({
   const from = process.env.TWILIO_FROM
   const testPhone = process.env.TEST_PHONE
 
-  const target = to || testPhone || from
+  // Fallback to TEST_PHONE only when the caller phone is missing (TASKS T1.5,
+  // VOICE_AGENT §2). Never fall back to, or send to, our own sender number.
+  if (!to && testPhone) {
+    console.warn("SMS: caller phone missing, using TEST_PHONE")
+  }
+  const target = to || testPhone
   if (!client || !from || !target) {
     await logSmsFailure({ supabase, farmerId, kind, error: "sms_not_configured" })
     return { queued: false, error: "sms_not_configured" }
+  }
+  if (normalizePhone(target) === normalizePhone(from)) {
+    await logSmsFailure({ supabase, farmerId, kind, error: "sms_to_own_number" })
+    return { queued: false, error: "sms_to_own_number" }
   }
 
   try {
@@ -70,16 +79,29 @@ export async function sendSms({
 
     return { queued: true, providerId: msg.sid }
   } catch (err) {
-    await logSmsFailure({
-      supabase,
-      farmerId,
-      kind,
-      error: err instanceof Error ? err.message : "unknown_sms_error",
-    })
-    // Mask phone in any console output
-    console.error(`SMS failed to ${maskPhone(target)}: ${err instanceof Error ? err.message : "unknown"}`)
+    // Twilio error messages can contain the phone number: store and log only
+    // the error code / HTTP status.
+    const errorCode = twilioErrorCode(err)
+    await logSmsFailure({ supabase, farmerId, kind, error: errorCode })
+    console.error(`SMS failed to ${maskPhone(target)}: ${errorCode}`)
     return { queued: false, error: "sms_send_failed" }
   }
+}
+
+function normalizePhone(phone: string): string {
+  return phone.replace(/[^\d]/g, "")
+}
+
+/** Code-only description of a Twilio error, e.g. "twilio_21211_status_400". */
+export function twilioErrorCode(err: unknown): string {
+  if (!err || typeof err !== "object") return "unknown_sms_error"
+  const { code, status } = err as { code?: unknown; status?: unknown }
+  const parts: string[] = []
+  if (typeof code === "number" || (typeof code === "string" && /^\w{1,20}$/.test(code))) {
+    parts.push(`twilio_${code}`)
+  }
+  if (typeof status === "number") parts.push(`status_${status}`)
+  return parts.length ? parts.join("_") : "unknown_sms_error"
 }
 
 async function logSmsFailure(inputs: {

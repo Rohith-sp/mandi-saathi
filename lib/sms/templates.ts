@@ -45,6 +45,9 @@ export function adviceSmsTemplate(inputs: {
 
 /**
  * Pool confirmation SMS: date, place, vehicle/warehouse details.
+ * `crop` is the Kannada crop name (crops.name_kn), not the crop id.
+ * `warehouseName` is the bare name; the label is added here.
+ * No reply prompt: there is no inbound SMS channel.
  */
 export function poolConfirmSmsTemplate(inputs: {
   to: string
@@ -52,17 +55,19 @@ export function poolConfirmSmsTemplate(inputs: {
   pickupDate: string
   pickupPlace: string
   vehicleNote?: string
-  warehouseNote?: string
+  warehouseName?: string
 }): SmsTemplate {
-  const { to, crop, pickupDate, pickupPlace, vehicleNote, warehouseNote } = inputs
+  const { to, crop, pickupDate, pickupPlace, vehicleNote, warehouseName } = inputs
 
-  const detail = vehicleNote
-    ? `ವಾಹನ: ${vehicleNote}`
-    : warehouseNote
-      ? `ಗೋದಾಮು: ${warehouseNote}`
-      : ""
+  const lines = [
+    `ಮಂಡಿ ಸಾಥಿ ಹಂಚಿಕೆ: ${crop}`,
+    `ದಿನಾಂಕ: ${pickupDate}`,
+    `ಸ್ಥಳ: ${pickupPlace}`,
+  ]
+  if (vehicleNote) lines.push(`ವಾಹನ: ${vehicleNote}`)
+  if (warehouseName) lines.push(`ಗೋದಾಮು: ${warehouseName}`)
 
-  let body = `ಮಂಡಿ ಸಾಥಿ ಹಂಚಿಕೆ: ${crop}\nದಿನಾಂಕ: ${pickupDate}\nಸ್ಥಳ: ${pickupPlace}\n${detail}\nಹೌದು/ಇಲ್ಲ ಎಂದು ತಿಳಿಸಿ.`
+  let body = lines.join("\n")
 
   if (body.length > 210) {
     body = body.slice(0, 207) + "..."
