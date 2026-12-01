@@ -1,72 +1,97 @@
-# Agent plan: hardening pass (2026-12-01)
+# Agent plan: from here to submission (as of 2026-12-01)
 
-Four review agents audited the repo and four fixer agents fixed their areas. One fixer ran per area, on separate files.
+The deadline is to submit by **Dec 12**, with Dec 13 as buffer. Feature freeze is **Dec 10**.
 
-Status: all fixes are applied. `npm run check` passes (real ESLint rules, typecheck, 107 tests) and `next build` passes. **Not committed. Migrations 0004–0006 are not applied.**
+Each agent owns a fixed set of files, so several agents can run at the same time without editing the same file. Humans (H) do the steps that need accounts, phones or the field.
 
-## What changed
+## Done so far
 
-| Area | Migration | Fixes |
-|---|---|---|
-| Calc and `/api/advise` | `0005_advise_rpcs.sql` | **Village lookup:** geography came back as WKB, so every village resolved to 0,0 and returned `no_price`. It now goes through the `resolve_village` RPC. **Inserts:** `sale_requests` inserts sent GeoJSON and always failed; they now use EWKT. **Dates:** the ISO week was off by one. **Missing RPC:** `open_requests_near` was absent; it now exists with `st_dwithin`. **Confidence:** the rule is fixed. **Response:** all options are returned with a `spoken` flag. **Latency:** 8–11 sequential DB round trips are now 2. Writes and SMS run in `after()`. **Retries:** each `call_id` maps to a stable `request_id` (UUIDv5), so retries are idempotent. **Farmer upsert:** a single statement that never sets fields to null. |
-| Pooling, Bolna and SMS | `0004_pooling_atomic.sql` | **Pool creation:** the `create_pool_atomic` RPC prevents races and double pooling. **Confirm:** a guarded transition that returns 409 `pool_not_proposed`. **Webhooks:** idempotent. **`no_answer`:** implemented. **Call loop:** runs in `after()`. **Grouping:** groups by FPO; the target is the far mandi with the best pooled net. **Queries:** bounded SQL. **SMS:** Twilio messages are never logged; templates use `name_kn`. |
-| Dashboard, auth and RLS | `0006_rls_hardening.sql` | **RLS:** enabled on 6 tables. Before this, an operator could reassign their own FPO and read another FPO's data. **Login:** PKCE `/auth/callback` with a safe `next`, and `shouldCreateUser:false`. **Indexes:** added. **Prices:** `latest_prices` view. **Requests list:** paginated. **Logout:** POST only. **Auth calls:** `getUser` cached per request. **Layout:** works at 360 px. **Errors:** `error.tsx` added. |
-| Scripts and workflows | none | **Pagination:** reads past the 1000-row cap. **Backtest:** fixed key bug and held-out evaluation. **Upserts:** deduped and batched. **Fetch:** retry and timeout. **Cleaner:** one shared `lib/ingest/clean.ts`. **Workflows:** `curl -f`, concurrency groups and timeouts. |
-| Final pass | none | Real ESLint rules (was `rules: {}`). Fixed a `SelectScrollDownButton` bug that dropped its props. `ROAD_FACTOR` moved to config. |
+- All backend code paths from T0.1 to T2.6 exist. A hardening pass fixed:
+  - **Advise:** the village coordinates bug, inserts that failed, and the ISO week calculation.
+  - **Security:** RLS, the PKCE login flow, and pooling race conditions.
+  - **Latency:** `/api/advise` now makes 2 database round trips instead of 8–11.
+  - **Scripts:** pagination and held-out backtests.
+- `npm run check` (real ESLint, typecheck, 107 tests) and `next build` both pass. All of this is pushed to `main`.
+- The design is approved: see [DESIGN.md](DESIGN.md) and the mockup linked there.
 
-## Human steps (in order)
+## Rules for every agent
 
-1. Review the diff and commit one commit per area. Add no co-author trailer.
-2. If the remote DB has PostGIS in `public` from the original 0001, run `supabase migration repair` first.
-3. Apply 0004, 0005 and 0006 with `supabase db push`. Then run `npm run db:types` and remove the `TODO: regenerate types` casts.
-4. Supabase Auth: add `<site>/auth/callback` to the redirect allow-list.
-5. Bolna: point the pool-confirm agent's post-call webhook at `/api/bolna/call-complete?token=…`. Verify the execution-id field name.
-6. Allow writing `tests/clean.test.ts` (it was blocked by permissions; the content is ready).
-7. Rerun `npm run forecasts`. Past forecast weeks were stored with the off-by-one ISO week.
+- Read `AGENTS.md` and the doc that governs your area before editing.
+- Edit only the files you own. If you need a change elsewhere, write it down for the owning agent.
+- Run `npm run check` before calling a task done. Make small commits, one task each, with no co-author trailer.
+- Never apply migrations, use real secrets, or invent data. Leave those for a human step.
+- Mark the task's checkbox in `docs/TASKS.md` in the same commit.
 
-## Next (product)
+## Phase A: make it run on real data (Dec 1–4)
 
-1. **Seed data.** Seed real Kolar-area mandis, villages and warehouses using exact data.gov.in `market` strings. `reference.json` has only Hubballi, about 400 km away.
-2. **Price data.** Set `INGEST_DISTRICTS` to districts with data. Run ingest, backfill, forecasts and backtest, and write the held-out coverage to `docs/data-notes.md`.
-3. **Deploy.** Deploy to Vercel and set the secrets in Vercel and GitHub Actions.
-4. **Voice tests (T2.7).** Run the 10 scripts and log the results in `docs/test-log.md`.
-5. **Map (T2.6).** Add a Leaflet map; it is currently a table only.
-6. **Docs.** Sync the `docs/TASKS.md` checkboxes. Correct `PROGRESS.md`: T0.2, T0.4 and T2.7 are blocked, not done. Update `README.md`, which still says "no code yet".
-7. **PRD question.** Warehouse pools need prices of at least about ₹4,445/qtl (50 qtl cap × 0.75 LTV vs the ₹1 lakh minimum), so they almost never form. Decide the intended behaviour.
-8. **Release.** Feature freeze 10 Dec, then the demo video (T3.3), then submit by 12 Dec.
-
-## Lyzr credits ($100, Team Quantum Pickles)
-
-Do not commit the credit code, and do not put it in `.env.example`. If an API key is needed, it goes in `.env.local`, Vercel and GitHub secrets only.
-
-What Lyzr Agent Studio offers, per its docs:
-- Agents built in a no-code studio and exposed through a REST API (inference, knowledge bases and tools).
-- Voice agents over Twilio, Telnyx or Plivo.
-- RAG, knowledge-graph and text-to-SQL knowledge bases.
-- Multi-agent flows (SuperFlow).
-
-Our rules first: the LLM never computes numbers (invariant 1), the live call reads only our database (invariant 8), and AGENTS.md says "no LLM calls in the backend for the prototype". PRD §11 #1 says to use Lyzr only where it fits, without restructuring.
-
-| Use | Fits our rules? | Value | Effort |
-|---|---|---|---|
-| **A. Simulated Kannada farmer caller for T2.7.** A Lyzr agent with a persona and test-script knowledge base plays the farmer. It runs the 10 voice scripts against our Bolna number and checks the spoken numbers against the `/api/advise` output. | Yes. Dev and test only, never in the product path. | Repeatable voice regression tests, which are our biggest manual gap. | Medium |
-| **B. Post-call summary for the FPO operator.** Turns the call into a short structured note (crop, intent, concerns) on the request row. The note never contains amounts. | Needs a written AGENTS.md exception (backend LLM call). Must run in `after()` or a job, never in the call path. Store the summary, not the transcript. | Better dashboard demo. | Low |
-| **C. Operator Q&A on the dashboard.** Text-to-SQL over read-only views, for example "how many ragi requests near Mulbagal this week?". | Same exception needed. Read-only role, RLS-scoped views only, no farmer phone numbers. | Strong demo moment. | Medium–high |
-| **D. Lyzr voice agent as a Bolna fallback.** | Only if Bolna fails. Kannada STT/TTS quality on Lyzr is unverified. Never move the calculation into its prompt; it must call `/api/advise`. | Risk hedge. | High |
-| **E. LLM for the Bolna agent** (`VOICE_AGENT.md` lists "Lyzr-provided if available"). | Fits, if Bolna accepts a custom OpenAI-compatible endpoint and Lyzr exposes one. Both are unverified. | Credits cover LLM cost. | Low if supported |
-
-Suggested order: claim the credits (create the account, watch the video), then check what the credits cover. After that, do E if it is supported, then A. Do B only if the team signs off on the AGENTS.md exception. Skip C and D before the Dec 12 submission unless there is time left.
-
-### Lyzr credit plan (120 credits: 100 from the code plus 20 monthly, reset Jan 1)
-
-Credits pay for Lyzr agent usage only. Phone numbers, call minutes and SMS are still billed through Twilio, Telnyx or Plivo. SMS stays on Twilio through `lib/sms/client.ts`; Lyzr does not send SMS.
-
-| # | Item | When | Budget | Done when |
+| ID | Owner | Task | Files | Done when |
 |---|---|---|---|---|
-| L1 | **Voice trial.** One Lyzr Voice agent with an `/api/advise` tool, prompt from `docs/bolna-prompts.md`. Compare it with Bolna on test script 1. | After deploy | ~10 credits | Kannada quality and reply latency are noted in `docs/test-log.md`, with a decision on Bolna vs Lyzr. |
-| L2 | **LLM for the Bolna agent**, if Bolna accepts an OpenAI-compatible endpoint. | With L1 | Per-call usage | Bolna agent runs on Lyzr. |
-| L3 | **Simulated farmer caller** for the 10 voice scripts (T2.7). | Before feature freeze, Dec 10 | ~40 credits | All 10 scripts can be rerun with one click; spoken numbers match `/api/advise`. |
-| L4 | **Post-call operator summary** with no amounts, run in `after()`. | Needs a written AGENTS.md exception first | ~20 credits | The summary shows on `/requests`. |
-| — | Reserve for the demo and retakes | — | ~30 credits | — |
+| A1 | H | Apply migrations 0004, 0005 and 0006 (`supabase migration repair` for 0001 first if needed), then `npm run db:types` | Supabase | Types regenerate without diff |
+| A2 | **Agent: data** | Remove the `TODO: regenerate types` casts once A1 is done | `lib/pooling/db.ts`, `lib/data/*`, `lib/advise/*` | `npm run check` passes with no casts |
+| A3 | H | Collect real Kolar-area mandis (exact data.gov.in `market` strings), villages and warehouses with coordinates | `supabase/seed/reference.json` | At least 3 mandis within 80 km of Mulbagal |
+| A4 | **Agent: data** | Run seed, ingest, backfill, forecasts and backtest. Record held-out coverage | `docs/data-notes.md` | Coverage number recorded; demo pairs have forecasts |
+| A5 | H | Set `INGEST_DISTRICTS` to districts that have data; add secrets in Vercel and GitHub Actions; link the Vercel project | Vercel, GitHub | Preview deploy is live |
+| A6 | H | Supabase Auth: add `<site>/auth/callback` to the redirect URLs; create operator users and `operators` rows | Supabase | Operator logs in and sees only their FPO |
+| A7 | **Agent: data** | Write `tests/clean.test.ts` (it was blocked by permissions earlier) | `tests/clean.test.ts` | Test passes |
 
-Rule for all of these: Lyzr agents never calculate or say amounts on their own. Every number comes from `/api/advise`.
+## Phase B: frontend build (Dec 2–8), following DESIGN.md
+
+| ID | Owner | Task | Files | Done when |
+|---|---|---|---|---|
+| B1 | **Agent: ui-shell** | Tailwind theme tokens and fonts; shadcn setup (only the needed components); sidebar layout | `tailwind.config.js`, `app/globals.css`, `app/layout.tsx`, `app/(dashboard)/layout.tsx`, `components/ui/*` | Matches the mockup; works at 360 px |
+| B2 | **Agent: ui-shell** | Login screen (split panel, password and email-link tabs) | `app/login/*` | Both sign-in modes work |
+| B3 | **Agent: ui-pages** | Requests data table (filters, pagination, masked phone numbers, Kannada names) | `app/(dashboard)/requests/*` | Server-paginated, filters validated |
+| B4 | **Agent: ui-pages** | Pools list and detail pages, plus the confirm form | `app/(dashboard)/pools/*` | Confirm works; 409 shown clearly |
+| B5 | **Agent: ui-pages** | Prices page with charts (latest price and staleness, P10/P50/P90 band) | `app/(dashboard)/prices/*` | Uses `latest_prices`; no full-history fetch |
+| B6 | **Agent: ui-pages** | Map page (Leaflet + OSM), T2.6 | `app/(dashboard)/map/*` | Requests plotted; no phone numbers on the map |
+| B7 | **Agent: ui-landing** | Public landing page at `/` from the mockup; signed-in operators redirect to `/requests` | `app/page.tsx`, `app/(marketing)/*` | Matches the mockup; no invented numbers |
+
+B1 must finish before B3–B7 start. After B1, B3–B7 can run in parallel because they touch different folders.
+
+## Phase C: voice (Dec 4–9)
+
+| ID | Owner | Task | Files | Done when |
+|---|---|---|---|---|
+| C1 | H | Configure the Bolna advice tool and prompt from `docs/bolna-prompts.md`; find the caller-number and execution-id variables | Bolna UI | Test script 1 works on a real phone |
+| C2 | H | Bolna pool-confirm agent; post-call webhook to `/api/bolna/call-complete?token=…` | Bolna UI | `no_answer` is recorded |
+| C3 | **Agent: voice** | Update code and docs for the verified Bolna field names | `app/api/bolna/*`, `docs/VOICE_AGENT.md` | Webhook tests use the real payload shape |
+| C4 | H + **Agent: voice** | Run all 10 voice scripts (T2.7); the agent fixes prompt text and logs results | `docs/bolna-prompts.md`, `docs/test-log.md` | All 10 logged as pass or with a known issue |
+| C5 | H + **Agent: voice** | Lyzr L1 (voice trial vs Bolna) and L3 (simulated farmer for C4) | `docs/test-log.md` | Decision recorded: Bolna or Lyzr |
+
+## Phase D: polish and submit (Dec 9–12)
+
+| ID | Owner | Task | Done when |
+|---|---|---|---|
+| D1 | **Agent: review** | Read-only review of the full diff since the hardening pass (correctness, security, AGENTS.md rules) | Findings fixed by the owning agents |
+| D2 | H | Field validation: 2–3 calls with farmers or an FPO person (T3.2) | Reactions noted; real cost numbers put in `lib/calc/config.ts` |
+| D3 | **Agent: docs** | Sync `docs/TASKS.md`, fix `PROGRESS.md` (T0.2, T0.4 and T2.7 were blocked, not done), rewrite `README.md` with how to run, test results and backtest coverage (T3.4) | Docs match reality |
+| D4 | H | Feature freeze Dec 10; record the demo video, 2–3 min split screen (T3.3) | Video recorded |
+| D5 | H | Submit (T3.5) | Submitted by Dec 12 |
+
+## Open decisions (team)
+
+1. **Warehouse pools almost never form.** They need a price of at least about ₹4,445/qtl (50 qtl cap × 0.75 LTV vs the ₹1 lakh minimum). Decide whether to keep this, raise the cap for warehouse pools, or drop them from the demo.
+2. **LLM post-call summary** (Lyzr L4). This needs a written exception to the AGENTS.md "no LLM in backend" rule.
+
+## If we run late, cut in this order
+
+1. B7 landing page: keep it minimal, just a link to login.
+2. B6 map: table only.
+3. C5 Lyzr trial.
+4. Forecasts: fall back to a 4-week trend ±10% with low confidence.
+
+Do not cut A1–A6, B1–B4, C1, C2 or C4.
+
+## Lyzr credits (120: 100 from the code plus 20 monthly)
+
+The credits pay only for Lyzr agent usage. Phone calls and SMS stay on Twilio.
+
+| ID | Item | Budget |
+|---|---|---|
+| L1 | Voice trial vs Bolna | ~10 |
+| L2 | Lyzr as Bolna's LLM, if supported | per call |
+| L3 | Simulated farmer caller | ~40 |
+| L4 | Post-call summary, after the exception | ~20 |
+| — | Reserve | ~30 |
+
+Lyzr agents never compute or speak amounts on their own; every amount comes from `/api/advise`. Never commit the credit code.
