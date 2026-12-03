@@ -132,6 +132,19 @@ describe("POST /api/advise", () => {
     expect(json.supported_crops).toContain("ragi")
   })
 
+  it("passes taluk/district hints through and treats Bolna's empty values as absent", async () => {
+    mocks.resolveVillage.mockResolvedValue(null)
+    const res = await POST(
+      makeReq({ crop: "ragi", quantity_quintals: "15", village: "Hosahalli", taluk: " Malur ", district: "" })
+    )
+    expect(res.status).toBe(200)
+    expect(mocks.resolveVillage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ villageName: "Hosahalli", taluk: "Malur", district: undefined })
+    )
+    await POST(makeReq({ crop: "ragi", quantity_quintals: 15, village: "Hosahalli", taluk: "None" }))
+    expect(mocks.resolveVillage).toHaveBeenLastCalledWith(expect.objectContaining({ taluk: undefined }))
+  })
+
   it("returns 200 needs_clarification when village not found", async () => {
     mocks.resolveVillage.mockResolvedValue(null)
     const res = await POST(makeReq({ crop: "ragi", quantity_quintals: 15, village: "UnknownVillage" }))

@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { createServiceClient } from "../supabase/server"
+import { haversineKm, placeScore, sameTalukName } from "../geo/places"
 
 /**
  * Data access for /api/advise. Reads only our own Supabase database.
@@ -58,13 +59,17 @@ export interface PricesWithForecast {
 // TODO: regenerate types after applying 0005
 // ---------------------------------------------------------------------------
 
-interface ResolveVillageRpcRow {
+// village_candidates (migration 0007)
+interface VillageCandidateRpcRow {
   id: string
   name: string
   district: string
+  taluk: string | null
   fpo_id: string | null
   lat: number | string | null
   lng: number | string | null
+  score: number | string
+  source_id: string | null
 }
 
 interface PricesWithForecastRpcRow {
@@ -101,29 +106,97 @@ function toLocation(
   return Number.isFinite(latNum) && Number.isFinite(lngNum) ? { lat: latNum, lng: lngNum } : null
 }
 
+const VILLAGE_CANDIDATE_LIMIT = 20 // enough that a truncated list cannot hide a second exact match
+const VILLAGE_FUZZY_MIN_SCORE = 0.6 // trigram (or skeleton) score for a near-miss spelling
+const VILLAGE_FUZZY_MIN_GAP = 0.1 // best near-miss must beat the runner-up by this
+const VILLAGE_SAME_PLACE_KM = 1 // alternate spellings of one village share a point
+// Same name, same district, this close: one town drawn as several polygons
+// plus its HQ point (Mulbagal: 1.8-4 km apart). Prices and distances barely change.
+const VILLAGE_SAME_TOWN_KM = 5
+
+interface Candidate {
+  row: VillageCandidateRpcRow
+  score: number
+  location: { lat: number; lng: number } | null
+}
+
 /**
- * Resolve a village by name in one round trip: exact case-insensitive match,
- * then case-insensitive substring match. Returns null if not found.
+ * Resolve the farmer's village. Returns null (the agent asks again) unless the
+ * answer is unambiguous:
+ * - one exact name match (after merging rows that are the same place) wins;
+ * - several exact matches in different places -> null;
+ * - a near-miss spelling is accepted only with a taluk or district hint, when
+ *   it clearly beats the runner-up. Without a hint the closest spelling is
+ *   often a different village elsewhere ("Mulbagilu" scores higher against
+ *   Mulabagilu, Shivamogga than Mulbagal, Kolar).
+ * Checked against the real Kolar/Karnataka village list (docs/data-notes.md).
  */
 export async function resolveVillage({
   supabase,
   villageName,
+  district,
+  taluk,
 }: {
   supabase: Db
   villageName: string
+  district?: string
+  taluk?: string
 }): Promise<VillageRow | null> {
-  const { data, error } = await supabase.rpc("resolve_village", { p_name: villageName })
+  const { data, error } = await supabase.rpc("village_candidates", {
+    p_name: villageName,
+    p_district: district ?? null,
+    p_limit: VILLAGE_CANDIDATE_LIMIT,
+    ...(taluk ? { p_taluk: taluk } : {}),
+  })
   if (error) throw error
-  // TODO: regenerate types after applying 0005
-  const row = ((data ?? []) as ResolveVillageRpcRow[])[0]
-  if (!row) return null
-  return {
-    id: row.id,
-    name: row.name,
-    district: row.district,
-    location: toLocation(row.lat, row.lng),
-    fpo_id: row.fpo_id,
+  // TODO: regenerate types after applying 0007
+  const fetched = (data ?? []) as VillageCandidateRpcRow[]
+  // The SQL taluk filter is loose; keep rows whose taluk really matches the spelling.
+  const all = (taluk ? fetched.filter((r) => sameTalukName(taluk, r.taluk ?? r.name)) : fetched).map(
+    (row): Candidate => ({ row, score: Number(row.score), location: toLocation(row.lat, row.lng) })
+  )
+  if (all.length === 0) return null
+
+  // Merge candidates that are the same place; keep the HQ point when there is one.
+  const places: Candidate[] = []
+  for (const c of all) {
+    const i = places.findIndex((k) => samePlace(k, c))
+    if (i === -1) places.push(c)
+    else if (isHq(c) && !isHq(places[i]) && c.score >= places[i].score) places[i] = c
   }
+
+  const exact = places.filter((c) => c.score >= 1)
+  if (exact.length === 1) return toVillage(exact[0])
+  if (exact.length > 1) return null
+
+  if (!district && !taluk) return null
+  // Romanised Kannada varies in vowels and doubled letters (Mulbagilu / Mulbagal):
+  // a consonant-skeleton match counts as strong.
+  const [best, second] = places
+    .map((c) => ({ ...c, score: Math.max(c.score, placeScore(villageName, c.row.name)) }))
+    .sort((a, b) => b.score - a.score)
+  if (best.score < VILLAGE_FUZZY_MIN_SCORE) return null
+  if (second && best.score - second.score < VILLAGE_FUZZY_MIN_GAP) return null
+  return toVillage(best)
+}
+
+function isHq(c: Candidate): boolean {
+  return typeof c.row.source_id === "string" && c.row.source_id.startsWith("hq:")
+}
+
+function samePlace(a: Candidate, b: Candidate): boolean {
+  if (!a.location || !b.location) return false
+  const km = haversineKm(a.location, b.location)
+  if (km <= VILLAGE_SAME_PLACE_KM) return true
+  return (
+    km <= VILLAGE_SAME_TOWN_KM &&
+    a.row.district.toLowerCase() === b.row.district.toLowerCase() &&
+    a.row.name.trim().toLowerCase() === b.row.name.trim().toLowerCase()
+  )
+}
+
+function toVillage(c: Candidate): VillageRow {
+  return { id: c.row.id, name: c.row.name, district: c.row.district, location: c.location, fpo_id: c.row.fpo_id }
 }
 
 /**
