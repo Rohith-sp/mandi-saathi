@@ -46,3 +46,8 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Open boundary files + OSM extracts (npm run places -- download), ~110 MB
+data/geo/
+# Generated village lists (npm run places -- villages)
+data/seed/

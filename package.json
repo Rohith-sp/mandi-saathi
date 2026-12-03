@@ -17,6 +17,7 @@
     "forecasts": "node --env-file-if-exists=.env.local --import tsx scripts/compute-forecasts.ts",
     "backtest": "node --env-file-if-exists=.env.local --import tsx scripts/backtest.ts",
     "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed-reference.ts",
+    "places": "node --env-file-if-exists=.env.local --import tsx scripts/places.ts",
     "geocode": "node --env-file-if-exists=.env.local --import tsx scripts/geocode-mandis.ts"
   },
   "dependencies": {
