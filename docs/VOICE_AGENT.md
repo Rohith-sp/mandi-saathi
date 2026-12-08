@@ -35,6 +35,8 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
       "crop": { "type": "string", "description": "One of: ragi, tur, tomato (English id)" },
       "quantity_quintals": { "type": "number", "description": "Quantity in quintals, after converting bags" },
       "village": { "type": "string", "description": "Village or town name as the farmer said it, in English letters" },
+      "taluk": { "type": "string", "description": "Taluk the farmer named, in English letters. Leave empty if he did not say one" },
+      "district": { "type": "string", "description": "District, only if the farmer said it. Leave empty otherwise; never guess it" },
       "debt_rupees": { "type": "number", "description": "Amount owed to the trader in rupees, 0 if not given" }
     },
     "required": ["crop", "quantity_quintals", "village"]
@@ -49,6 +51,8 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
       "crop": "%(crop)s",
       "quantity_quintals": "%(quantity_quintals)s",
       "village": "%(village)s",
+      "taluk": "%(taluk)s",
+      "district": "%(district)s",
       "debt_rupees": "%(debt_rupees)s",
       "caller_phone": "<CALLER_NUMBER_VARIABLE>",
       "call_id": "<EXECUTION_ID_VARIABLE>"
@@ -58,6 +62,8 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
 ```
 
 TODO (verify in Bolna docs, then fill in): the auto-injected context variables for the caller's number and the execution id. Until then, the route falls back to `TEST_PHONE` for SMS when `caller_phone` is missing, and logs a warning.
+
+Village names repeat (Kolar alone has four Hosahallis), so the route accepts a near-miss spelling only when it also has a taluk or district, and returns `needs_clarification` / `village` for a name that exists in several places. Empty `taluk` / `district` values (`""`, `None`) are ignored.
 
 Bolna sends `%(x)s` values as strings. The route must coerce `quantity_quintals` and `debt_rupees` with `z.coerce.number()`.
 

@@ -22,12 +22,19 @@ Request:
   "crop": "ragi",
   "quantity_quintals": 15,
   "village": "Mulbagal",
+  "taluk": "Mulbagal",
+  "district": "",
   "debt_rupees": 20000,
   "caller_phone": "+9198XXXXXXXX",
   "call_id": "bolna-execution-id"
 }
 ```
-`caller_phone` and `call_id` come from Bolna call context (verify the variable names in Bolna docs). `debt_rupees` defaults to 0.
+`caller_phone` and `call_id` come from Bolna call context (verify the variable names in Bolna docs). `debt_rupees` defaults to 0. Optional `taluk` and `district` narrow the village lookup; `""`, `"None"` and `"null"` count as absent.
+
+Village lookup (`village_candidates`, migration 0007, + `resolveVillage`):
+- One exact name match (case-insensitive) → that village. Rows with the same name in the same district within 5 km are one town (polygons plus its HQ point); the HQ point wins.
+- Several exact matches in different places → `needs_clarification` / `village`.
+- No exact match → a near-miss spelling is accepted only with a `taluk` or `district`, when it clearly beats the runner-up (trigram or Kannada consonant-skeleton match, e.g. Mulbagilu → Mulbagal). Without a hint it is never accepted.
 
 Response 200 (status `ok`):
 ```json
@@ -162,6 +169,8 @@ Dataset "Current Daily Price of Various Commodities from Various Markets (Mandi)
 GET https://api.data.gov.in/resource/<id>?api-key=$DATA_GOV_API_KEY&format=json&limit=1000
     &filters[state]=Karnataka&filters[district]=Kolar&filters[commodity]=Ragi (Finger Millet)
 ```
-Fields: state, district, market, commodity, variety, grade, arrival_date (dd/mm/yyyy), min_price, max_price, modal_price. This endpoint gives only current data, so start the daily job immediately to build history, and backfill older history from AGMARKNET exports.
+Fields: state, district, market, commodity, variety, grade, arrival_date (dd/mm/yyyy), min_price, max_price, modal_price. This endpoint gives only the current day.
+
+History: the "Variety-wise Daily Market Prices Data of Commodity" resource (`35985678-0d79-46b4-9ed6-6f13308a1d24`, same key) has every day back to ~2010 and is updated daily; fields are capitalised (`Arrival_Date`, `Market`, ...). `npm run places -- history` turns it into `data/backfill/*.csv` for `npm run backfill`. Ask for small pages (`limit` ≤ 100): 500+ can hang for minutes.
 
 Cleaning rules: map commodity names to crop ids (`crop_aliases` table); parse dates as IST; drop rows where modal is outside [min, max] or any price ≤ 0; one row per (mandi, crop, date) keeping the highest arrivals or the first seen.

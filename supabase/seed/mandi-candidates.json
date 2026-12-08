@@ -1,0 +1,152 @@
+[
+  {
+    "market": "Bengaluru APMC",
+    "district": "Bengaluru",
+    "census_district": "Bangalore",
+    "status": "ok",
+    "precision": "yard",
+    "lat": 12.9653039,
+    "lng": 77.5627769,
+    "matchedName": "APMC near Bangalore",
+    "source": "osm:way/53831905",
+    "score": 0.9,
+    "notes": [
+      "snapped to OSM yard way/53831905 (3.8 km from town point)"
+    ]
+  },
+  {
+    "market": "Doddaballapur APMC",
+    "district": "Bengaluru Rural",
+    "census_district": "Bengaluru Rural",
+    "status": "ok",
+    "precision": "yard",
+    "lat": 13.3121945,
+    "lng": 77.5387949,
+    "matchedName": "APMC Yard near Dod Ballapur",
+    "source": "osm:way/942284377",
+    "score": 0.9,
+    "notes": [
+      "snapped to OSM yard way/942284377 (2.1 km from town point)"
+    ]
+  },
+  {
+    "market": "Hoskote APMC",
+    "district": "Bengaluru Rural",
+    "census_district": "Bengaluru Rural",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.076476085015436,
+    "lng": 77.78785482841282,
+    "matchedName": "Hosakote",
+    "source": "census2011:taluk_hq",
+    "score": 0.9,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Chickkaballapura APMC",
+    "district": "Chikkaballapur",
+    "census_district": "Chikkaballapura",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.432561324349,
+    "lng": 77.72710696340002,
+    "matchedName": "Chikkaballapura",
+    "source": "census2011:taluk_hq",
+    "score": 0.9090909090909091,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Chintamani APMC",
+    "district": "Chikkaballapur",
+    "census_district": "Chikkaballapura",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.402290829122213,
+    "lng": 78.05549922731981,
+    "matchedName": "Chintamani",
+    "source": "census2011:taluk_hq",
+    "score": 1,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Bangarpet APMC",
+    "district": "Kolar",
+    "census_district": "Kolar",
+    "status": "ok",
+    "precision": "town",
+    "lat": 12.987835732992394,
+    "lng": 78.17975170459431,
+    "matchedName": "Bangarapet",
+    "source": "census2011:taluk_hq",
+    "score": 0.9,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Kolar APMC",
+    "district": "Kolar",
+    "census_district": "Kolar",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.137044529366802,
+    "lng": 78.13507364718892,
+    "matchedName": "Kolar",
+    "source": "census2011:district_hq",
+    "score": 1,
+    "notes": [
+      "district_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Malur APMC",
+    "district": "Kolar",
+    "census_district": "Kolar",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.006001092580139,
+    "lng": 77.9386374863318,
+    "matchedName": "Malur",
+    "source": "census2011:taluk_hq",
+    "score": 1,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Mulbagal APMC",
+    "district": "Kolar",
+    "census_district": "Kolar",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.165280873852522,
+    "lng": 78.39210272624871,
+    "matchedName": "Mulbagal",
+    "source": "census2011:taluk_hq",
+    "score": 1,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  },
+  {
+    "market": "Srinivasapur APMC",
+    "district": "Kolar",
+    "census_district": "Kolar",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.337944656315637,
+    "lng": 78.21279888863893,
+    "matchedName": "Srinivaspur",
+    "source": "census2011:taluk_hq",
+    "score": 0.9,
+    "notes": [
+      "taluk_hq centroid, not the yard gate"
+    ]
+  }
+]

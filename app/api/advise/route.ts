@@ -14,10 +14,19 @@ import { persistAdvice } from "@/lib/advise/persist"
 import { adviseRequestId } from "@/lib/advise/request-id"
 import { kolkataISOWeek, kolkataSaleWeek } from "@/lib/calc/time"
 
+// Bolna sends "" (or "None"/"null") for a parameter the agent left empty.
+const optionalHint = z.preprocess((v) => {
+  if (typeof v !== "string") return v ?? undefined
+  const t = v.trim()
+  return t === "" || /^(none|null|undefined)$/i.test(t) ? undefined : t
+}, z.string().min(1).optional())
+
 const adviseSchema = z.object({
   crop: z.string().trim().toLowerCase().min(1),
   quantity_quintals: z.coerce.number().positive().max(CALC_CONFIG.MAX_QUANTITY_QTLS), // Bolna sends strings
   village: z.string().trim().min(1),
+  taluk: optionalHint, // optional hints; narrow same-name villages
+  district: optionalHint,
   debt_rupees: z.coerce.number().nonnegative().default(0),
   caller_phone: z.string().trim().optional(),
   call_id: z.string().trim().optional(),
@@ -47,7 +56,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const { crop, quantity_quintals: qtl, village, debt_rupees: debt } = body
+  const { crop, quantity_quintals: qtl, village, taluk, district, debt_rupees: debt } = body
   const callerPhone = body.caller_phone || null
   const callId = body.call_id || null
   const requestId = adviseRequestId(callId) // stable across Bolna retries
@@ -60,7 +69,7 @@ export async function POST(req: Request) {
   const supabase = createServiceClient()
 
   // 4. Village (round trip 1)
-  const resolved = await resolveVillage({ supabase, villageName: village })
+  const resolved = await resolveVillage({ supabase, villageName: village, district, taluk })
   if (!resolved?.location) {
     return NextResponse.json({ status: "needs_clarification", field: "village" })
   }

@@ -8,15 +8,70 @@ Target: 70–90% (actual price inside P10–P90). Below 70% means ranges are too
 
 | Date | Pairs tested | Coverage % | Notes |
 |---|---|---|---|
-| | | | Run `npm run backtest` against a real Supabase project with ≥ 2 years of data. |
+| 2026-12-03 | 1,117 (held-out 2026) | 93.9% | Kolar area, data.gov.in history backfill (35,553 rows). Tomato only: 7 mandis, 19–25 years each; ragi/tur too thin for any forecast. 66 test samples had no band. Slightly above target: bands a bit wide (cautious). |
 
 ## Data gaps
 
 - Mandi name matching against data.gov.in `market` strings (see T0.3).
 - APMC yards are often missing from map data; a town-centroid fallback is expected for
   smaller markets and is labelled as such in the candidates file.
-- Historical backfill source: AGMARKNET exports (2–3 years, demo mandis, 3 crops).
+- Historical backfill source: the data.gov.in history resource via `npm run places -- history` (below); AGMARKNET CSV exports still work the same way.
 - Price staleness: mandis with prices older than 7 days are excluded; older than 2 days shows spoken caveat.
+
+## District-scoped reference data (`npm run places`)
+
+Pick the district(s) once; everything else follows. Open data only, no paid geocoding,
+never writes to the database.
+
+```bash
+npm run places -- download                       # boundaries + OSM yards -> data/geo/ (gitignored)
+npm run places -- coverage                       # who reports ragi/tur/tomato today, per district
+npm run places -- villages --districts Kolar     # data/seed/villages.json
+npm run places -- mandis --districts Kolar       # supabase/seed/mandi-candidates.json (last 30 days of markets)
+npm run places -- history --districts Kolar      # data/backfill/*.csv from the price history API
+# apply migration 0007, then:
+npm run seed -- --villages data/seed/villages.json --mandis supabase/seed/mandi-candidates.json
+npm run ingest && npm run backfill && npm run forecasts && npm run backtest
+```
+
+`--districts` takes any spelling (Chikkaballapur, Kalburgi, Bengaluru South) and falls back to
+`PLACES_DISTRICTS`, then `INGEST_DISTRICTS`. Mandis keep markets inside the district plus any
+within the 80 km advice radius, because the "farther mandi" option is often next door
+(Kolar → Chintamani).
+
+Sources and licences:
+- Villages, taluks, districts, HQ points: Census 2011 boundaries from
+  [datta07/INDIAN-SHAPEFILES](https://github.com/datta07/INDIAN-SHAPEFILES) (MIT). 30 districts:
+  Vijayanagara (2021) sits inside Ballari, Bengaluru South = Ramanagara. Village point = polygon
+  centroid. `source_id` = Census code; blank codes use `soi:<OBJECTID>`, repeated codes get
+  `:p<OBJECTID>`; forest blocks skipped.
+- APMC yards: OpenStreetMap via Overpass (ODbL). A market is matched to the taluk/district HQ town of
+  the same name in its district (precision `town`), snapped to an OSM yard within 6 km (`yard`).
+- Markets and prices: data.gov.in. Two resources, same key:
+  - current daily (`9ef84268-…`): today only, ~40–50 Karnataka markets per day;
+  - history (`35985678-…`): every day since ~2010, updated daily (had 2 Dec 2026 on 3 Dec).
+  Ask for ≤ 100 rows per page; 500+ can hang. It rate-limits (HTTP 429) after a few hundred
+  requests; scripts cache each finished day/page, so a rerun resumes.
+
+### What Kolar looks like (checked 2026-12-03)
+
+- Villages: 2,638 places (census villages + HQ towns), unique ids.
+- Mandis: 10, all matched: Kolar, Mulbagal, Bangarpet, Malur, Srinivasapur APMCs, plus
+  Chintamani, Chickkaballapura, Hoskote, Doddaballapur, Bengaluru within 80 road km. Only 2 at
+  yard precision; the rest are town centroids (fine for 40–80 km distance maths). Check the
+  Bengaluru APMC pin by hand.
+- Market names: recent rows in both resources use "<Town> APMC"; older history uses "<Town>".
+  `history` rewrites old names to the current one so both land on one mandi.
+- History rows still use pre-2007 districts (Chintamani, Chickkaballapura filed under "Kolar")
+  and old spellings ("Mulabagilu" = Mulbagal APMC); `history` matches names against every mapped
+  mandi. Result for Kolar (3 Dec): tomato 35,918 rows over 7 mandis (2002–2026, 2k–7.7k per
+  mandi), tur 442 rows over 6, ragi 214 over 3 (2025–26 only). Tomato forecasts are well
+  supported; ragi and tur will mostly show "no forecast".
+- Today's live feed (3 Dec): 380 Karnataka rows; Kolar 3 markets reporting, tomato only. The
+  live feed alone is too sparse for advice on most days, so ingest should also pull the last few
+  days from the history resource (open item).
+- Village lookup replayed on this list: Mulbagal, Kolar, Bangarapet, Tayalur resolve; Hosahalli
+  (4 in Kolar) asks again, and resolves with taluk Malur; Mulbagilu + district → Mulbagal.
 
 ## Cost constant validation
 

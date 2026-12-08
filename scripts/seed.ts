@@ -15,6 +15,8 @@ import { chunk } from "../lib/ingest/clean"
  */
 
 export interface SeedVillage {
+  /** Stable id from the source (census2011:<code>, soi:<id>, hq:..., manual:...). Migration 0007. */
+  source_id?: string
   name: string
   name_kn?: string
   taluk?: string
@@ -122,12 +124,10 @@ export async function seedReferenceData({
     return count
   }
 
-  const villageRows = dedupeBy(
-    villages,
-    (v) => `${v.name}|${v.district}`,
-    "village",
-    log
-  ).map((v) => ({
+  // Names repeat inside a district, so the key is the source id (migration 0007).
+  const villageKey = (v: SeedVillage) => v.source_id ?? `manual:${v.district.toLowerCase()}:${v.name.toLowerCase()}`
+  const villageRows = dedupeBy(villages, villageKey, "village", log).map((v) => ({
+    source_id: villageKey(v),
     name: v.name,
     name_kn: v.name_kn ?? null,
     taluk: v.taluk ?? null,
@@ -136,7 +136,7 @@ export async function seedReferenceData({
     fpo_id: fpoId,
   }))
   const villageCount = await batchUpsert("villages", villageRows, (b) =>
-    supabase.from("villages").upsert(b, { onConflict: "name,district" })
+    supabase.from("villages").upsert(b, { onConflict: "source_id" })
   )
 
   const mandiRows = dedupeBy(mandis, (m) => `${m.name}|${m.district}`, "mandi", log).map(
