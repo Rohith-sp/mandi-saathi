@@ -8,6 +8,7 @@ Target: 70–90% (actual price inside P10–P90). Below 70% means ranges are too
 
 | Date | Pairs tested | Coverage % | Notes |
 |---|---|---|---|
+| 2026-12-08 | 1,128 (held-out 2026) | 94.0% | Rerun after Kolar village seed; 1,060 of 1,128 inside P10–P90. 66 test samples had no band. Same tomato-only scope. |
 | 2026-12-03 | 1,117 (held-out 2026) | 93.9% | Kolar area, data.gov.in history backfill (35,553 rows). Tomato only: 7 mandis, 19–25 years each; ragi/tur too thin for any forecast. 66 test samples had no band. Slightly above target: bands a bit wide (cautious). |
 
 ## Data gaps

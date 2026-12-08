@@ -50,16 +50,14 @@ npm run geocode      # geocode mandis
 
 - `npm run check` passes: lint, typecheck, and 174 tests (2026-12-08).
 - `next build` passes.
-- Forecast backtest (2026-12-03): **93.9%** of 1,117 held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato only, 7 Kolar-area mandis; ragi and tur history is too thin to forecast. Details in [data-notes.md](docs/data-notes.md).
+- Forecast backtest (2026-12-08): **94.0%** (1,060 of 1,128) held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato only, 7 Kolar-area mandis; ragi and tur history is too thin to forecast. Details in [data-notes.md](docs/data-notes.md).
 - Voice test pass: see [test-log.md](docs/test-log.md).
 
 ## Pending (needs real credentials and data)
 
-- Apply migration 0008 (advisor fixes).
-- Seed Kolar villages (`npm run places -- villages --districts Kolar`, then `npm run seed`) and real warehouses. No invented data.
+- Seed real warehouses (none yet). Kolar villages (2,638) and mandis are seeded. No invented data.
 - Set Vercel and GitHub Actions secrets; set `INGEST_DISTRICTS`.
 - Configure Supabase auth redirect and operator users.
-- Rerun forecasts; record backtest coverage.
 - Bolna setup and voice tests (see [VOICE_AGENT.md](docs/VOICE_AGENT.md)).
 
 ## Documentation
