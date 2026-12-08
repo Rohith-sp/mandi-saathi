@@ -1,12 +1,7 @@
-import { Inter, Noto_Sans_Kannada, Space_Grotesk } from "next/font/google"
+import Link from "next/link"
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--lp-inter", display: "swap" })
-const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--lp-sg", display: "swap" })
-const kannada = Noto_Sans_Kannada({ subsets: ["kannada", "latin"], weight: ["500", "600"], variable: "--lp-kn", display: "swap" })
-
-const SG = "font-[family-name:var(--lp-sg)]"
-const KN = "font-[family-name:var(--lp-kn)]"
-const WRAP = "mx-auto max-w-[1200px] px-6"
+const WRAP = "mx-auto max-w-6xl px-6"
+const SECTION_Y = "py-16 md:py-20"
 
 const steps = [
   ["01", "Call and speak Kannada", "Crop, quantity, village, one question at a time. Bags are converted after asking the bag weight."],
@@ -16,9 +11,9 @@ const steps = [
 ]
 
 const options = [
-  ["Shared truck to far mandi", "Confidence: medium", "[₹ net]"],
-  ["Sell locally", "Confidence: high", "[₹ net]"],
-  ["Store + warehouse loan", "Range P10–P90 · low", "[₹ range]"],
+  ["Shared truck to far mandi", "Confidence: medium", "₹ net"],
+  ["Sell locally", "Confidence: high", "₹ net"],
+  ["Store + warehouse loan", "Range P10–P90 · low", "₹ range"],
 ]
 
 const pains = [
@@ -26,15 +21,15 @@ const pains = [
     <><rect x="1" y="7" width="15" height="10" rx="1" /><path d="M16 10h4l3 3v4h-7z" /><circle cx="6" cy="18" r="2" /><circle cx="19" cy="18" r="2" /></>],
   ["Storage credit has a floor", "Pledge loans against e-NWR receipts exist, but the minimum loan is ₹1 lakh. One small lot rarely reaches it.",
     <><path d="M3 21h18" /><path d="M5 21V8l7-5 7 5v13" /><path d="M9 21v-6h6v6" /></>],
-  ["Debt ties the farmer to the trader", "Input credit decides where he sells. The call shows what each option leaves after the debt.",
+  ["Debt ties the farmer to the trader", "Input credit decides where they sell. The call shows what each option leaves after the debt.",
     <><path d="M12 1v22" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></>],
-]
+] as const
 
 const stats = [
-  ["15 km", "Same crop, same week, within this radius", "text-[#166534]"],
-  ["50 qtl", "One truck’s capacity, shared by members", "text-[#166534]"],
-  ["60%", "Fill at which a truck pool is proposed", "text-[#166534]"],
-  ["75%", "Loan-to-value on e-NWR warehouse receipts", "text-[#B45309]"],
+  ["15 km", "Same crop, same week, within this radius", "text-primary"],
+  ["50 qtl", "One truck’s capacity, shared by members", "text-primary"],
+  ["60%", "Fill at which a truck pool is proposed", "text-primary"],
+  ["75%", "Loan-to-value on e-NWR warehouse receipts", "text-accent"],
 ]
 
 const crops = [
@@ -57,141 +52,158 @@ const fpoCards = [
   ["Map", "Requests near your FPO"],
 ]
 
-const navLink = "inline-flex min-h-[44px] items-center text-[#374151] no-underline hover:text-[#14532D]"
-const h2 = `m-0 ${SG} font-bold tracking-[-0.01em]`
+const navLink = "inline-flex min-h-11 items-center text-muted no-underline transition-colors hover:text-primary-hover"
+const btn = "inline-flex min-h-12 items-center justify-center rounded-lg px-6 text-base font-semibold no-underline transition-colors"
+const h2 = "m-0 font-heading text-3xl font-bold tracking-tight sm:text-4xl"
+const lead = "m-0 text-lg leading-relaxed"
+const card = "rounded-card border border-line p-5"
 
 export function Landing() {
   return (
-    <div className={`${inter.variable} ${grotesk.variable} ${kannada.variable} min-h-screen bg-white font-[family-name:var(--lp-inter)] text-[#0F1F17]`}>
-      <header className="border-b border-[#E5E7EB] bg-white">
-        <div className={`${WRAP} flex flex-wrap items-center justify-between gap-4 py-4`}>
-          <div className="flex items-center gap-[10px]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#166534]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22V12" /><path d="M12 12C12 7 8 4 4 4c0 5 3 8 8 8z" /><path d="M12 12c0-4 3-7 8-7 0 4-3 7-8 7z" /></svg>
-            </div>
-            <span className={`${SG} text-xl font-bold`}>Mandi Saathi</span>
-            <span className={`${KN} text-sm text-[#4B5563]`}>ಮಂಡಿ ಸಾಥಿ</span>
-          </div>
-          <nav aria-label="Primary" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]">
-            <a href="#how" className={navLink}>How it works</a>
-            <a href="#pooling" className={navLink}>Pooling</a>
-            <a href="#fpo" className={navLink}>For FPOs</a>
-            <a href="/login" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#0F1F17] px-4 py-[10px] font-medium text-white no-underline hover:text-white">Operator login</a>
+    <div className="min-h-screen bg-surface text-ink">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
+        <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3`}>
+          <Link href="/" className="flex items-center gap-2.5 text-ink no-underline">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white" aria-hidden="true"><path d="M12 22V12" /><path d="M12 12C12 7 8 4 4 4c0 5 3 8 8 8z" /><path d="M12 12c0-4 3-7 8-7 0 4-3 7-8 7z" /></svg>
+            </span>
+            <span className="font-heading text-xl font-bold">Mandi Saathi</span>
+            <span lang="kn" className="hidden font-kn text-sm text-muted-2 sm:inline">ಮಂಡಿ ಸಾಥಿ</span>
+          </Link>
+          <nav aria-label="Primary" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm sm:text-base">
+            <a href="#how" className={`${navLink} hidden sm:inline-flex`}>How it works</a>
+            <a href="#pooling" className={`${navLink} hidden sm:inline-flex`}>Pooling</a>
+            <a href="#fpo" className={`${navLink} hidden sm:inline-flex`}>For FPOs</a>
+            <a href="/login" className="inline-flex min-h-11 items-center rounded-lg bg-ink px-4 font-medium text-white no-underline transition-colors hover:bg-ink-2">Operator login</a>
           </nav>
         </div>
       </header>
 
-      <section className={`${WRAP} flex flex-wrap items-center gap-12 pb-16 pt-[72px]`}>
-        <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-          <span className="self-start rounded-full bg-[#ECFDF3] px-3 py-[6px] text-[13px] font-semibold uppercase tracking-[0.04em] text-[#166534]">Kannada voice advice for small farmers</span>
-          <h1 className={`m-0 ${SG} text-[40px] font-bold leading-[1.05] tracking-[-0.02em] sm:text-[56px]`}>Know what each sale leaves in your hand.</h1>
-          <p className="m-0 max-w-[560px] text-[19px] leading-[1.6] text-[#374151]">A farmer calls from any phone and speaks in Kannada. Mandi Saathi compares selling locally, at a farther mandi, in a shared truck, or storing with a warehouse loan, after commission, transport, spoilage and interest. The decision stays with the farmer.</p>
-          <div className="flex flex-wrap gap-3">
-            <a href="#how" className="rounded-[10px] bg-[#166534] px-[22px] py-[14px] text-base font-semibold text-white no-underline hover:text-white">See how a call works</a>
-            <a href="/requests" className="rounded-[10px] border border-[#D1D5DB] px-[22px] py-[14px] text-base font-semibold text-[#0F1F17] no-underline hover:text-[#0F1F17]">View FPO dashboard</a>
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-[1_1_380px] justify-center">
-          <div className="box-border flex w-full max-w-[400px] flex-col gap-4 rounded-3xl bg-[#0F1F17] p-6 text-[#F9FAFB] shadow-[0_24px_48px_rgba(15,31,23,0.18)]">
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] text-[#A7B3AC]">Advice call · 15 qtl ragi</span>
-              <span className="rounded-full bg-[#1F3A2B] px-[10px] py-1 text-xs text-[#86EFAC]">Live</span>
+      <main>
+        <section className={`${WRAP} flex flex-wrap items-center gap-12 pb-16 pt-12 md:pt-20`}>
+          <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
+            <span className="self-start rounded-full bg-primary-tint px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary">Kannada voice advice for small farmers</span>
+            <h1 className="m-0 font-heading text-4xl font-bold leading-tight tracking-tight text-balance sm:text-6xl sm:leading-[1.05]">Know what each sale leaves in your hand.</h1>
+            <p className={`${lead} max-w-xl text-muted`}>A farmer calls from any phone and speaks in Kannada. Mandi Saathi compares selling locally, at a farther mandi, in a shared truck, or storing with a warehouse loan, after commission, transport, spoilage and interest. The decision stays with the farmer.</p>
+            <div className="flex flex-wrap gap-3">
+              <a href="#how" className={`${btn} bg-primary text-white hover:bg-primary-hover hover:text-white`}>See how a call works</a>
+              <a href="/requests" className={`${btn} border border-input-line text-ink hover:bg-section hover:text-ink`}>Open FPO dashboard</a>
             </div>
-            <p className={`m-0 ${KN} text-[17px] leading-[1.6]`}>ನಿಮ್ಮ ಕೈಗೆ ಬರುವ ಹಣ, ಮೂರು ಆಯ್ಕೆಗಳು:</p>
-            <div className="flex flex-col gap-[10px]">
-              {options.map(([t, c, v]) => (
-                <div key={t} className="flex justify-between gap-3 rounded-[14px] bg-[#1A2E23] px-4 py-[14px]">
-                  <div className="flex flex-col gap-1"><span className="font-semibold">{t}</span><span className="text-[13px] text-[#A7B3AC]">{c}</span></div>
-                  <span className={`${SG} font-semibold`}>{v}</span>
-                </div>
-              ))}
-            </div>
-            <p className="m-0 text-[13px] text-[#A7B3AC]">“The decision is yours.” Same numbers arrive by SMS.</p>
           </div>
-        </div>
-      </section>
+          <div className="flex min-w-0 flex-[1_1_340px] justify-center">
+            <figure aria-label="Example of what a farmer hears on a call" className="m-0 flex w-full max-w-md flex-col gap-4 rounded-3xl bg-ink p-6 text-on-dark shadow-xl shadow-ink/20">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-on-dark-faint">Advice call · 15 qtl ragi</span>
+                <span className="rounded-full bg-ink-active px-2.5 py-1 text-xs text-on-dark-muted">Example</span>
+              </div>
+              <p lang="kn" className="m-0 font-kn text-lg leading-relaxed">ನಿಮ್ಮ ಕೈಗೆ ಬರುವ ಹಣ, ಮೂರು ಆಯ್ಕೆಗಳು:</p>
+              <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+                {options.map(([t, c, v], i) => (
+                  <li key={t} className="flex items-center justify-between gap-3 rounded-card bg-ink-2 px-4 py-3.5">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="font-heading text-sm font-semibold text-on-dark-faint">{i + 1}</span>
+                      <div className="flex min-w-0 flex-col gap-1"><span className="font-semibold">{t}</span><span className="text-sm text-on-dark-faint">{c}</span></div>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-dashed border-line-dark px-2 py-1 font-heading text-sm text-on-dark-muted">{v}</span>
+                  </li>
+                ))}
+              </ol>
+              <figcaption className="text-sm text-on-dark-faint">“The decision is yours.” Same numbers arrive by SMS.</figcaption>
+            </figure>
+          </div>
+        </section>
 
-      <section id="how" className="border-y border-[#E5E7EB] bg-[#F6F8F7]">
-        <div className={`${WRAP} flex flex-col gap-10 py-[72px]`}>
-          <div className="flex max-w-[640px] flex-col gap-3">
-            <h2 className={`${h2} text-[28px] sm:text-4xl`}>One phone call. No app, no typing.</h2>
-            <p className="m-0 text-[17px] leading-[1.6] text-[#4B5563]">The voice agent only listens and speaks. Every amount comes from our calculation engine, never from the language model.</p>
+        <section id="how" className="scroll-mt-16 border-y border-line bg-section">
+          <div className={`${WRAP} ${SECTION_Y} flex flex-col gap-10`}>
+            <div className="flex max-w-2xl flex-col gap-3">
+              <h2 className={h2}>One phone call. No app, no typing.</h2>
+              <p className={`${lead} text-muted-2`}>The voice agent only listens and speaks. Every amount comes from our calculation engine, never from the language model.</p>
+            </div>
+            <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5 p-0">
+              {steps.map(([n, t, d]) => (
+                <li key={n} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-6">
+                  <span className="font-heading text-sm font-semibold text-primary">{n}</span>
+                  <h3 className="m-0 text-xl">{t}</h3>
+                  <p className="m-0 leading-relaxed text-muted-2">{d}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5">
-            {steps.map(([n, t, d]) => (
-              <div key={n} className="flex flex-col gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-6">
-                <span className={`${SG} text-sm font-semibold text-[#166534]`}>{n}</span>
-                <h3 className="m-0 text-[19px]">{t}</h3>
-                <p className="m-0 leading-[1.6] text-[#4B5563]">{d}</p>
+        </section>
+
+        <section id="pooling" className={`${WRAP} ${SECTION_Y} flex scroll-mt-16 flex-wrap items-start gap-12`}>
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
+            <h2 className={h2}>Why price apps aren’t enough</h2>
+            <p className={`${lead} text-muted-2`}>Small farmers with 10–20 quintals usually sell to the local trader at that day’s quote. They can see better prices elsewhere and still can’t reach them.</p>
+            <div className="mt-2 grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
+              <div className="flex flex-col gap-1.5 rounded-card bg-accent-tint p-5"><span className="font-heading text-3xl font-bold text-accent-ink">₹5k–20k</span><span className="text-sm leading-normal text-accent-ink">lost per selling cycle</span></div>
+              <div className="flex flex-col gap-1.5 rounded-card bg-primary-tint p-5"><span className="font-heading text-3xl font-bold text-primary">20–30%</span><span className="text-sm leading-normal text-primary-hover">post-harvest loss from storage and timing</span></div>
+            </div>
+            <span className="text-sm text-muted-2">Source: Tech4Bharat GAVS 2026 problem statement 6.1</span>
+          </div>
+          <ul className="m-0 flex min-w-0 flex-[1_1_480px] list-none flex-col gap-4 p-0">
+            {pains.map(([t, d, icon]) => (
+              <li key={t} className={`flex gap-4 ${card}`}>
+                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-accent-tint">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent" aria-hidden="true">{icon}</svg>
+                </span>
+                <div className="flex flex-col gap-1.5"><strong>{t}</strong><span className="leading-relaxed text-muted-2">{d}</span></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={`${WRAP} flex flex-col gap-6 pb-16 md:pb-20`}>
+          <h2 className={h2}>How pooling works</h2>
+          <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+            {stats.map(([v, d, c]) => (
+              <div key={v} className={`flex flex-col-reverse gap-1.5 ${card}`}>
+                <dt className="leading-normal text-muted-2">{d}</dt>
+                <dd className={`m-0 font-heading text-3xl font-bold tabular-nums ${c}`}>{v}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="pooling" className={`${WRAP} flex flex-wrap items-start gap-12 py-[72px]`}>
-        <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-          <h2 className={`${h2} text-[28px] sm:text-4xl`}>Why price apps aren’t enough</h2>
-          <p className="m-0 text-[17px] leading-[1.6] text-[#4B5563]">Small farmers with 10–20 quintals usually sell to the local trader at that day’s quote. They can see better prices elsewhere and still can’t reach them.</p>
-          <div className="mt-2 grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-[6px] rounded-[14px] bg-[#FEF3C7] p-5"><span className={`${SG} text-[28px] font-bold text-[#92400E]`}>₹5k–20k</span><span className="text-sm leading-[1.5] text-[#78350F]">lost per selling cycle</span></div>
-            <div className="flex flex-col gap-[6px] rounded-[14px] bg-[#ECFDF3] p-5"><span className={`${SG} text-[28px] font-bold text-[#166534]`}>20–30%</span><span className="text-sm leading-[1.5] text-[#14532D]">post-harvest loss from storage and timing</span></div>
-          </div>
-          <span className="text-[13px] text-[#4B5563]">Source: Tech4Bharat GAVS 2026 problem statement 6.1</span>
-        </div>
-        <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-4">
-          {pains.map(([t, d, icon], i) => (
-            <div key={i} className="flex gap-4 rounded-[14px] border border-[#E5E7EB] p-5">
-              <svg className="flex-none" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B45309" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>
-              <div className="flex flex-col gap-[6px]"><strong>{t as string}</strong><span className="leading-[1.6] text-[#4B5563]">{d as string}</span></div>
+          </dl>
+          <div className="flex flex-wrap items-stretch gap-6">
+            <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 rounded-2xl bg-section p-6">
+              <h3 className="m-0 text-lg">Crops in the pilot</h3>
+              <ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">
+                {crops.map(([en, kn, k]) => (
+                  <li key={en} className="rounded-full border border-line bg-surface px-3.5 py-2 text-sm">{en} <span lang="kn" className="font-kn text-muted-2">{kn}</span> · {k}</li>
+                ))}
+              </ul>
+              <span className="text-sm text-muted-2">Prices: data.gov.in daily mandi feed, AGMARKNET history.</span>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section className={`${WRAP} flex flex-col gap-6 pb-[72px]`}>
-        <h2 className={`${h2} text-[28px]`}>How pooling works</h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
-          {stats.map(([v, d, c]) => (
-            <div key={v} className="flex flex-col gap-[6px] rounded-[14px] border border-[#E5E7EB] p-5">
-              <span className={`${SG} text-[30px] font-bold ${c}`}>{v}</span>
-              <span className="leading-[1.5] text-[#4B5563]">{d}</span>
+            <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-3 rounded-2xl bg-section p-6">
+              <h3 className="m-0 text-lg">Guardrails on every call</h3>
+              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+                {never.map((n) => (
+                  <li key={n} className="flex gap-2.5 text-muted">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 flex-none text-primary" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    {n}
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-stretch gap-6">
-          <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-[14px] rounded-2xl bg-[#F6F8F7] p-6">
-            <strong className="text-[17px]">Crops in the pilot</strong>
-            <div className="flex flex-wrap gap-[10px]">
-              {crops.map(([en, kn, k]) => (
-                <span key={en} className="rounded-full border border-[#E5E7EB] bg-white px-[14px] py-2">{en} <span className={`${KN} text-[#4B5563]`}>{kn}</span> · {k}</span>
+          </div>
+        </section>
+
+        <section id="fpo" className="scroll-mt-16 bg-ink text-on-dark">
+          <div className={`${WRAP} ${SECTION_Y} flex flex-wrap items-center gap-10`}>
+            <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
+              <h2 className={h2}>For FPO operators</h2>
+              <p className={`${lead} text-on-dark-muted`}>See your farmers’ sale requests, review proposed pools within 15 km, set pickup details and confirm. Members get a call and an SMS.</p>
+              <a href="/requests" className={`${btn} self-start bg-surface text-ink hover:bg-primary-tint hover:text-ink`}>Open dashboard</a>
+            </div>
+            <ul className="m-0 grid min-w-0 flex-[1_1_420px] list-none grid-cols-1 gap-4 p-0 min-[400px]:grid-cols-2">
+              {fpoCards.map(([t, d]) => (
+                <li key={t} className="flex flex-col gap-1.5 rounded-card border border-line-dark p-5"><strong>{t}</strong><span className="text-sm text-on-dark-muted">{d}</span></li>
               ))}
-            </div>
-            <span className="text-sm text-[#4B5563]">Prices: data.gov.in daily mandi feed, AGMARKNET history.</span>
+            </ul>
           </div>
-          <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3 rounded-2xl bg-[#F6F8F7] p-6">
-            <strong className="text-[17px]">What the agent never does</strong>
-            {never.map((n) => <span key={n} className="text-[#374151]">✓ {n}</span>)}
-          </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <section id="fpo" className="bg-[#0F1F17] text-[#F9FAFB]">
-        <div className={`${WRAP} flex flex-wrap items-center gap-10 py-[72px]`}>
-          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-            <h2 className={`${h2} text-[28px] sm:text-4xl`}>For FPO operators</h2>
-            <p className="m-0 text-[17px] leading-[1.6] text-[#C9D3CD]">See your farmers’ sale requests, review proposed pools within 15 km, set pickup details and confirm. Members get a call and an SMS.</p>
-            <a href="/requests" className="self-start rounded-[10px] bg-white px-[22px] py-[14px] font-semibold text-[#0F1F17] no-underline hover:text-[#0F1F17]">Open dashboard</a>
-          </div>
-          <div className="grid min-w-0 flex-[1_1_420px] grid-cols-2 gap-4">
-            {fpoCards.map(([t, d]) => (
-              <div key={t} className="flex flex-col gap-[6px] rounded-[14px] border border-[#2B4436] p-5"><strong>{t}</strong><span className="text-sm text-[#C9D3CD]">{d}</span></div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <footer className={`${WRAP} flex flex-wrap justify-between gap-3 py-8 text-sm text-[#4B5563]`}>
+      <footer className={`${WRAP} flex flex-wrap justify-between gap-3 py-8 text-sm text-muted-2`}>
         <span>Mandi Saathi · Team Quantum Pickles · Tech4Bharat (GAVS 2026), Problem 6.1</span>
         <span>Built on Bolna · Sarvam · Next.js · Supabase · Twilio</span>
         <span>Distress? Tele-MANAS 14416</span>
