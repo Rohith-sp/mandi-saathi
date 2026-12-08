@@ -7,6 +7,8 @@ A voice agent that tells small farmers what each selling option leaves in their 
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1.
 
+![Architecture: phone call through Bolna to the Next.js API, calc engine and Supabase; dashboard for FPO operators](docs/architecture.png)
+
 ## Stack
 
 Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Twilio · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 20+, npm.
@@ -23,7 +25,7 @@ Env groups (see `.env.example`): Supabase, Bolna, Twilio, data.gov.in, cron/app 
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`0000` to `0006`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
+Migrations live in `supabase/migrations/` (`0000` to `0008`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
 
 After applying, run `npm run db:types` to regenerate `lib/supabase/types.ts`. Do not hand-edit that file.
 
@@ -46,14 +48,15 @@ npm run geocode      # geocode mandis
 
 ## Test status
 
-- `npm run check` passes: lint, typecheck, and 107+ tests.
+- `npm run check` passes: lint, typecheck, and 174 tests (2026-12-08).
 - `next build` passes.
-- Backtest coverage: TBD after real data.
+- Forecast backtest (2026-12-03): **93.9%** of 1,117 held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato only, 7 Kolar-area mandis; ragi and tur history is too thin to forecast. Details in [data-notes.md](docs/data-notes.md).
+- Voice test pass: see [test-log.md](docs/test-log.md).
 
 ## Pending (needs real credentials and data)
 
-- Apply migrations 0004–0006, then `npm run db:types`.
-- Seed real Kolar mandis, villages and warehouses. No invented data.
+- Apply migration 0008 (advisor fixes).
+- Seed Kolar villages (`npm run places -- villages --districts Kolar`, then `npm run seed`) and real warehouses. No invented data.
 - Set Vercel and GitHub Actions secrets; set `INGEST_DISTRICTS`.
 - Configure Supabase auth redirect and operator users.
 - Rerun forecasts; record backtest coverage.
