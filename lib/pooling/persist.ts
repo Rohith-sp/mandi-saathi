@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Db } from "@/lib/supabase/service"
 import type { ProposedPool } from "./group"
 import { rpcCreatePoolAtomic } from "./db"
 
@@ -15,7 +15,7 @@ export async function persistPools({
   supabase,
   pools,
 }: {
-  supabase: SupabaseClient
+  supabase: Db
   pools: ProposedPool[]
 }): Promise<{ created: number; skipped: number; failed: number }> {
   let created = 0

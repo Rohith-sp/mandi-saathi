@@ -1,14 +1,16 @@
 import "server-only"
 
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Db } from "@/lib/supabase/service"
+import type { Database } from "@/lib/supabase/types"
 import type { PoolingMandiPrice, PoolingRequest, PoolingWarehouse } from "./group"
 
 /**
  * Typed wrappers for the SQL functions and columns added in
- * supabase/migrations/0004_pooling_atomic.sql. Each call casts its untyped
- * result to a narrow row type.
- * TODO: regenerate types after applying 0004 (npm run db:types) and drop the casts.
+ * supabase/migrations/0004_pooling_atomic.sql. Row types come from the
+ * generated lib/supabase/types.ts; these map them to camelCase domain types.
  */
+
+type CreatePoolArgs = Database["public"]["Functions"]["create_pool_atomic"]["Args"]
 
 interface DbError {
   message: string
@@ -19,43 +21,13 @@ interface DbResult<T> {
   error: DbError | null
 }
 
-interface CandidateRow {
-  id: string
-  fpo_id: string | null
-  crop_id: string
-  quantity_qtl: number | string
-  lat: number
-  lng: number
-  sale_week: string
-  pool_interest: boolean | null
-}
 
-interface MandiPriceRow {
-  mandi_id: string
-  mandi_name: string
-  crop_id: string
-  lat: number
-  lng: number
-  modal_price: number | string
-  price_date: string
-  price_age_days: number
-  commission_pct: number | string | null
-}
 
-interface WarehouseRow {
-  id: string
-  name: string
-  lat: number
-  lng: number
-  wdra_registered: boolean
-  charge_per_qtl_month: number | string | null
-}
 
-// TODO: regenerate types after applying 0004
 export async function rpcPoolingCandidates(
-  supabase: SupabaseClient
+  supabase: Db
 ): Promise<DbResult<PoolingRequest[]>> {
-  const res = (await supabase.rpc("pooling_candidates")) as unknown as DbResult<CandidateRow[]>
+  const res = await supabase.rpc("pooling_candidates")
   if (res.error) return { data: null, error: res.error }
   return {
     data: (res.data ?? []).map((r) => ({
@@ -72,16 +44,15 @@ export async function rpcPoolingCandidates(
   }
 }
 
-// TODO: regenerate types after applying 0004
 export async function rpcPoolingMandiPrices(
-  supabase: SupabaseClient,
+  supabase: Db,
   cropIds: string[],
   staleDays: number
 ): Promise<DbResult<PoolingMandiPrice[]>> {
-  const res = (await supabase.rpc("pooling_mandi_prices", {
+  const res = await supabase.rpc("pooling_mandi_prices", {
     p_crop_ids: cropIds,
     p_stale_days: staleDays,
-  })) as unknown as DbResult<MandiPriceRow[]>
+  })
   if (res.error) return { data: null, error: res.error }
   return {
     data: (res.data ?? []).map((r) => ({
@@ -98,11 +69,10 @@ export async function rpcPoolingMandiPrices(
   }
 }
 
-// TODO: regenerate types after applying 0004
 export async function rpcPoolingWarehouses(
-  supabase: SupabaseClient
+  supabase: Db
 ): Promise<DbResult<PoolingWarehouse[]>> {
-  const res = (await supabase.rpc("pooling_warehouses")) as unknown as DbResult<WarehouseRow[]>
+  const res = await supabase.rpc("pooling_warehouses")
   if (res.error) return { data: null, error: res.error }
   return {
     data: (res.data ?? []).map((w) => ({
@@ -118,9 +88,8 @@ export async function rpcPoolingWarehouses(
   }
 }
 
-// TODO: regenerate types after applying 0004
 export async function rpcCreatePoolAtomic(
-  supabase: SupabaseClient,
+  supabase: Db,
   args: {
     p_fpo_id: string | null
     p_crop_id: string
@@ -133,30 +102,28 @@ export async function rpcCreatePoolAtomic(
   }
 ): Promise<DbResult<string>> {
   // Returns the new pool id, or null when the pool was skipped.
-  return (await supabase.rpc("create_pool_atomic", args)) as unknown as DbResult<string>
+  // The type generator marks every argument without a SQL default as non-null,
+  // but create_pool_atomic accepts null for p_fpo_id and the target ids
+  // (pools.fpo_id is nullable). Only the argument type is widened here.
+  return await supabase.rpc("create_pool_atomic", args as CreatePoolArgs)
 }
 
-// TODO: regenerate types after applying 0004
 export async function updateMemberCall(
-  supabase: SupabaseClient,
+  supabase: Db,
   memberId: string,
   fields: { bolna_call_id: string | null; call_status: "started" | "failed" }
 ): Promise<DbError | null> {
-  const res = (await supabase
-    .from("pool_members")
-    .update(fields)
-    .eq("id", memberId)) as unknown as DbResult<null>
+  const res = await supabase.from("pool_members").update(fields).eq("id", memberId)
   return res.error
 }
 
-// TODO: regenerate types after applying 0004
 export async function findMemberByCallId(
-  supabase: SupabaseClient,
+  supabase: Db,
   bolnaCallId: string
 ): Promise<DbResult<{ id: string }>> {
-  return (await supabase
+  return await supabase
     .from("pool_members")
     .select("id")
     .eq("bolna_call_id", bolnaCallId)
-    .maybeSingle()) as unknown as DbResult<{ id: string }>
+    .maybeSingle()
 }

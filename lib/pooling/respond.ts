@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Db } from "@/lib/supabase/service"
 import { nextPoolStatus, requestIdsToReopen, type FinalPoolStatus, type MemberResponse } from "./transition"
 
 /**
@@ -57,7 +57,7 @@ interface MemberRow {
 }
 
 export async function recordMemberResponse(
-  supabase: SupabaseClient,
+  supabase: Db,
   memberId: string,
   answer: Exclude<MemberResponse, "pending">
 ): Promise<RecordResult> {

@@ -19,6 +19,7 @@ export type Database = {
           alias: string
           crop_id: string
         }
+        ComputedFields: never
         Insert: {
           alias: string
           crop_id: string
@@ -46,6 +47,7 @@ export type Database = {
           storage_loss_pct_per_month: number
           transit_loss_pct: number
         }
+        ComputedFields: never
         Insert: {
           id: string
           name_en: string
@@ -72,6 +74,7 @@ export type Database = {
           phone: string
           village_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fpo_id?: string | null
@@ -115,6 +118,7 @@ export type Database = {
           r90: number
           years_of_data: number
         }
+        ComputedFields: never
         Insert: {
           computed_at?: string
           crop_id: string
@@ -161,6 +165,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           district: string
@@ -183,6 +188,7 @@ export type Database = {
           location: unknown
           name: string
         }
+        ComputedFields: never
         Insert: {
           commission_pct?: number | null
           district: string
@@ -205,6 +211,7 @@ export type Database = {
           name: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           fpo_id: string
           name?: string | null
@@ -227,13 +234,18 @@ export type Database = {
       }
       pool_members: {
         Row: {
+          bolna_call_id: string | null
+          call_status: string | null
           id: string
           pool_id: string
           responded_at: string | null
           response: string
           sale_request_id: string
         }
+        ComputedFields: never
         Insert: {
+          bolna_call_id?: string | null
+          call_status?: string | null
           id?: string
           pool_id: string
           responded_at?: string | null
@@ -241,6 +253,8 @@ export type Database = {
           sale_request_id: string
         }
         Update: {
+          bolna_call_id?: string | null
+          call_status?: string | null
           id?: string
           pool_id?: string
           responded_at?: string | null
@@ -280,6 +294,7 @@ export type Database = {
           type: string
           vehicle_note: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crop_id: string
@@ -351,6 +366,7 @@ export type Database = {
           price_date: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           crop_id: string
           mandi_id: string
@@ -397,12 +413,13 @@ export type Database = {
           fpo_id: string | null
           id: string
           location: unknown
-          options: Json
+          options: NonNullable<Json>
           pool_interest: boolean | null
           quantity_qtl: number
           sale_week: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           call_duration_s?: number | null
           call_id?: string | null
@@ -413,7 +430,7 @@ export type Database = {
           fpo_id?: string | null
           id?: string
           location: unknown
-          options: Json
+          options: NonNullable<Json>
           pool_interest?: boolean | null
           quantity_qtl: number
           sale_week: string
@@ -429,7 +446,7 @@ export type Database = {
           fpo_id?: string | null
           id?: string
           location?: unknown
-          options?: Json
+          options?: NonNullable<Json>
           pool_interest?: boolean | null
           quantity_qtl?: number
           sale_week?: string
@@ -469,6 +486,7 @@ export type Database = {
           provider_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -505,8 +523,10 @@ export type Database = {
           location: unknown
           name: string
           name_kn: string | null
+          source_id: string
           taluk: string | null
         }
+        ComputedFields: never
         Insert: {
           district: string
           fpo_id?: string | null
@@ -514,6 +534,7 @@ export type Database = {
           location: unknown
           name: string
           name_kn?: string | null
+          source_id: string
           taluk?: string | null
         }
         Update: {
@@ -523,6 +544,7 @@ export type Database = {
           location?: unknown
           name?: string
           name_kn?: string | null
+          source_id?: string
           taluk?: string | null
         }
         Relationships: [
@@ -544,6 +566,7 @@ export type Database = {
           name: string
           wdra_registered: boolean
         }
+        ComputedFields: never
         Insert: {
           capacity_qtl?: number | null
           charge_per_qtl_month?: number | null
@@ -564,10 +587,51 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      latest_prices: {
+        Row: {
+          crop_id: string | null
+          crop_name_en: string | null
+          crop_name_kn: string | null
+          district: string | null
+          mandi_id: string | null
+          mandi_name: string | null
+          modal_price: number | null
+          price_date: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prices_mandi_id_fkey"
+            columns: ["mandi_id"]
+            isOneToOne: false
+            referencedRelation: "mandis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
-      current_fpo: { Args: never; Returns: string }
+      create_pool_atomic: {
+        Args: {
+          p_crop_id: string
+          p_fpo_id: string
+          p_member_ids: string[]
+          p_sale_week: string
+          p_target_mandi_id: string
+          p_target_warehouse_id: string
+          p_total_qtl: number
+          p_type: string
+        }
+        Returns: string
+      }
+      current_fpo: { Args: Record<PropertyKey, never>; Returns: string }
       mandi_prices_near: {
         Args: {
           p_crop_id: string
@@ -586,6 +650,118 @@ export type Database = {
           modal_price: number
           price_age_days: number
           price_date: string
+        }[]
+      }
+      mandi_prices_with_forecast: {
+        Args: {
+          p_crop_id: string
+          p_horizon_weeks: number
+          p_iso_week: number
+          p_lat: number
+          p_lng: number
+          p_max_km: number
+          p_stale_days: number
+        }
+        Returns: {
+          commission_pct: number
+          crop_id: string
+          distance_km: number
+          district: string
+          mandi_id: string
+          mandi_name: string
+          modal_price: number
+          price_age_days: number
+          price_date: string
+          r10: number
+          r50: number
+          r90: number
+          years_of_data: number
+        }[]
+      }
+      open_requests_near: {
+        Args: {
+          p_crop_id: string
+          p_exclude_call_id?: string
+          p_lat: number
+          p_lng: number
+          p_radius_km: number
+          p_sale_week: string
+        }
+        Returns: {
+          id: string
+          lat: number
+          lng: number
+          quantity_qtl: number
+          sale_week: string
+        }[]
+      }
+      pooling_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          crop_id: string
+          fpo_id: string
+          id: string
+          lat: number
+          lng: number
+          pool_interest: boolean
+          quantity_qtl: number
+          sale_week: string
+        }[]
+      }
+      pooling_mandi_prices: {
+        Args: { p_crop_ids: string[]; p_stale_days?: number }
+        Returns: {
+          commission_pct: number
+          crop_id: string
+          lat: number
+          lng: number
+          mandi_id: string
+          mandi_name: string
+          modal_price: number
+          price_age_days: number
+          price_date: string
+        }[]
+      }
+      pooling_warehouses: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          charge_per_qtl_month: number
+          id: string
+          lat: number
+          lng: number
+          name: string
+          wdra_registered: boolean
+        }[]
+      }
+      resolve_village: {
+        Args: { p_name: string }
+        Returns: {
+          district: string
+          fpo_id: string
+          id: string
+          lat: number
+          lng: number
+          name: string
+        }[]
+      }
+      village_candidates: {
+        Args: {
+          p_district?: string
+          p_limit?: number
+          p_min_score?: number
+          p_name: string
+          p_taluk?: string
+        }
+        Returns: {
+          district: string
+          fpo_id: string
+          id: string
+          lat: number
+          lng: number
+          name: string
+          score: number
+          source_id: string
+          taluk: string
         }[]
       }
     }

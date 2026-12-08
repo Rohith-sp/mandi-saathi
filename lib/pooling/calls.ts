@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Db } from "@/lib/supabase/service"
 import { bolnaOutboundCall } from "../bolna/client"
 import { maskPhone } from "../data/mask"
 import { updateMemberCall } from "./db"
@@ -22,7 +22,7 @@ export interface ConfirmationMember {
  * still reach confirmed/cancelled.
  */
 export async function startConfirmationCalls(inputs: {
-  supabase: SupabaseClient
+  supabase: Db
   agentId: string
   poolId: string
   cropId: string

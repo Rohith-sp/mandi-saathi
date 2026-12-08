@@ -110,6 +110,7 @@ export interface DashboardPoolDetail {
 }
 
 export interface DashboardPrice {
+  mandi_id: string
   mandi_name: string
   district: string
   crop_id: string
@@ -333,7 +334,6 @@ interface LatestPriceRow {
  */
 export async function listLatestPrices(): Promise<DashboardPrice[]> {
   const supabase = await getRequestClient()
-  // TODO: regenerate types after applying 0006 (latest_prices is not in lib/supabase/types.ts yet).
   const { data, error } = await supabase
     .from("latest_prices")
     .select(
@@ -350,6 +350,7 @@ export async function listLatestPrices(): Promise<DashboardPrice[]> {
     const priceUtc = Date.parse(`${row.price_date}T00:00:00Z`)
     const ageDays = Math.max(0, Math.round((todayUtc - priceUtc) / MS_PER_DAY))
     return {
+      mandi_id: row.mandi_id,
       mandi_name: row.mandi_name ?? "",
       district: row.district ?? "",
       crop_id: row.crop_id,

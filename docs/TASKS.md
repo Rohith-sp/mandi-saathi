@@ -10,8 +10,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done. Update this file in the s
 
 - [x] **T0.1 Scaffold repo.** Next.js (App Router, TypeScript strict), Tailwind, zod, vitest, eslint, prettier, `@supabase/supabase-js`, `@supabase/ssr`, `twilio`. Add `.env.example`, `npm run` scripts from AGENTS.md, GitHub Actions `ci.yml` (lint, typecheck, test).
   - Done when: `npm run check` passes on a clean clone; CI green.
-- [ ] **T0.2 Supabase project + migration.** Create project, enable PostGIS, apply `supabase/migrations/0001_init.sql`, generate types to `lib/supabase/types.ts`.
-  - Status: BLOCKED. Needs human: create Supabase project, apply migrations 0001–0006, run `npm run db:types`.
+- [x] **T0.2 Supabase project + migration.** Create project, enable PostGIS, apply `supabase/migrations/0001_init.sql`, generate types to `lib/supabase/types.ts`.
+  - Status: DONE 2026-12-08. Migrations 0000–0007 applied to project `mandi-saathi`; types regenerated; clients typed with `Database`.
   - Done when: tables exist; `npm run db:types` regenerates types without diff.
 - [~] **T0.3 Seed reference data.** `scripts/seed.ts` inserts one FPO, 5–6 mandis, ~30 villages, 2–3 warehouses for the demo district. Look up real coordinates (OpenStreetMap / Google Maps); mandi names must match data.gov.in `market` strings exactly. Store the source data in `supabase/seed/*.csv`.
   - Status: seed code done; real Kolar mandi/village/warehouse data pending (human).

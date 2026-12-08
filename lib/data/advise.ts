@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { createServiceClient } from "../supabase/server"
+import type { Json } from "../supabase/types"
 import { haversineKm, placeScore, sameTalukName } from "../geo/places"
 
 /**
@@ -55,8 +56,7 @@ export interface PricesWithForecast {
 }
 
 // ---------------------------------------------------------------------------
-// Raw RPC row shapes (migration 0005; not yet in generated types)
-// TODO: regenerate types after applying 0005
+// RPC row shapes (migrations 0005 and 0007)
 // ---------------------------------------------------------------------------
 
 // village_candidates (migration 0007)
@@ -144,12 +144,11 @@ export async function resolveVillage({
 }): Promise<VillageRow | null> {
   const { data, error } = await supabase.rpc("village_candidates", {
     p_name: villageName,
-    p_district: district ?? null,
+    p_district: district,
     p_limit: VILLAGE_CANDIDATE_LIMIT,
     ...(taluk ? { p_taluk: taluk } : {}),
   })
   if (error) throw error
-  // TODO: regenerate types after applying 0007
   const fetched = (data ?? []) as VillageCandidateRpcRow[]
   // The SQL taluk filter is loose; keep rows whose taluk really matches the spelling.
   const all = (taluk ? fetched.filter((r) => sameTalukName(taluk, r.taluk ?? r.name)) : fetched).map(
@@ -232,7 +231,6 @@ export async function loadPricesWithForecast({
     p_horizon_weeks: horizonWeeks,
   })
   if (error) throw error
-  // TODO: regenerate types after applying 0005
   const rows = (data ?? []) as PricesWithForecastRpcRow[]
   const prices: MandiPriceRow[] = rows
     .map((row) => ({
@@ -295,10 +293,9 @@ export async function loadOpenRequestsForPool({
     p_lat: lat,
     p_lng: lng,
     p_radius_km: radiusKm,
-    p_exclude_call_id: excludeCallId ?? null,
+    p_exclude_call_id: excludeCallId ?? undefined,
   })
   if (error) throw error
-  // TODO: regenerate types after applying 0005
   return ((data ?? []) as OpenRequestsNearRpcRow[]).map((row) => ({
     id: row.id,
     quantity_qtl: Number(row.quantity_qtl),
@@ -348,7 +345,9 @@ export async function saveSaleRequest({
     debt_rupees: debtRupees,
     location: point(lat, lng),
     sale_week: saleWeek,
-    options,
+    // The advise response is plain JSON-serialisable data; TS interfaces lack
+    // the index signature the generated Json type needs.
+    options: options as NonNullable<Json>,
     pool_interest: null,
     status: "open",
   }

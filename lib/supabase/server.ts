@@ -1,10 +1,12 @@
 import "server-only"
 
 import { cache } from "react"
-import { type SupabaseClient, type User } from "@supabase/supabase-js"
+import { type User } from "@supabase/supabase-js"
+import type { Database } from "./types"
+import type { Db } from "./service"
 import { createServerClient as createSsrServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
-export { createServiceClient } from "./service"
+export { createServiceClient, type Db } from "./service"
 
 /**
  * Supabase clients.
@@ -16,10 +18,10 @@ export { createServiceClient } from "./service"
  *   for dashboard data reads that should respect per-FPO RLS.
  */
 
-export async function createServerClient(): Promise<SupabaseClient> {
+export async function createServerClient(): Promise<Db> {
   const cookieStore = await cookies()
 
-  return createSsrServerClient(
+  return createSsrServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {

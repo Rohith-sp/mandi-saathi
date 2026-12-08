@@ -38,7 +38,7 @@ function BandBar({ price, band }: { price: number; band: ForecastBand }) {
 export default async function PricesPage() {
   const [prices, forecasts] = await Promise.all([listLatestPrices(), listCurrentForecasts()])
   const staleCount = prices.filter((p) => p.is_stale).length
-  const withForecast = prices.filter((p) => forecasts.has(`${p.mandi_name}|${p.crop_id}`)).length
+  const withForecast = prices.filter((p) => forecasts.has(`${p.mandi_id}|${p.crop_id}`)).length
 
   return (
     <div className="space-y-6">
@@ -75,9 +75,9 @@ export default async function PricesPage() {
               </TableRow>
             ) : (
               prices.map((p) => {
-                const band = forecasts.get(`${p.mandi_name}|${p.crop_id}`)
+                const band = forecasts.get(`${p.mandi_id}|${p.crop_id}`)
                 return (
-                  <TableRow key={`${p.mandi_name}|${p.crop_id}`}>
+                  <TableRow key={`${p.mandi_id}|${p.crop_id}`}>
                     <TableCell className="font-medium text-ink">{p.mandi_name}</TableCell>
                     <TableCell className="text-sm text-muted-2">{p.district}</TableCell>
                     <TableCell className="text-center text-sm">
