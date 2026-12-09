@@ -6,6 +6,19 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done. Update this file in the s
 
 ---
 
+## Round 2 demo plan
+
+Use **Srinivaspur, Kolar → Bangarpet APMC** for the shared-truck demo. The [recording script](demo-script.md) contains the rehearsed inputs, price snapshot, and backup recording.
+
+| Order | Remaining work | Done when |
+|---|---|---|
+| 1 | Publish the current build to Vercel preview. Configure Supabase operator login, Bolna inbound and pool-confirm agents, Twilio sender and two test numbers, and the pooling cron secret. | Preview health works and an operator can sign in and see their FPO’s requests. |
+| 2 | Configure the data.gov.in and GitHub Actions settings from [Hosted acceptance](TESTING.md#hosted-acceptance). Refresh the two mandis’ tomato prices and rehearse two 15-quintal calls from Srinivaspur. | The callers hear the current API amounts, receive matching SMS messages, and both requests appear under the same FPO and sale week with pooling consent. |
+| 3 | Run pooling against the rehearsal requests and confirm pickup as the operator. | A 30-quintal pool targets Bangarpet APMC, both test numbers receive confirmation calls, and a member who accepts receives the pickup SMS. |
+| 4 | Finish hosted voice checks, capture farmer or FPO feedback, and record the walkthrough. | Results are in the [test log](test-log.md), and the deck and video are ready for submission. If hosted services are still pending, capture the labeled API and pooling rehearsal for the prototype review. |
+
+Keep warehouse eligibility, whole-tur price ingestion, and forecast validation as follow-up work. Bangarpet is the first local warehouse lead. Confirm the site’s current WDRA registration and whole-tur receipt issuance before adding a storage-loan segment. [Warehouse and pilot coverage](data-notes.md#warehouse-and-pilot-coverage)
+
 ## M0 — Setup (26–27 Nov)
 
 - [x] **T0.1 Scaffold repo.** Next.js (App Router, TypeScript strict), Tailwind, zod, vitest, eslint, prettier, `@supabase/supabase-js`, `@supabase/ssr`, `twilio`. Add `.env.example`, `npm run` scripts from AGENTS.md, GitHub Actions `ci.yml` (lint, typecheck, test).
@@ -67,7 +80,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done. Update this file in the s
 - [ ] **T3.5 Submit by 12 Dec.** 13 Dec is buffer.
 
 ## Cut order if late
-1. T2.5 forecasts → store option uses recent 4-week trend ±10% band, confidence low
-2. T2.4 outbound calls → confirmation by SMS only
-3. T2.6 map → table only
-4. Never cut T1.1–T1.6.
+
+1. Leave storage-loan advice for the follow-up pilot.
+2. Omit map and forecast screens from the recording if time is tight.
+3. Capture any verified phone and dashboard steps. Use the labeled API and pooling rehearsal for hosted steps that are still blocked.

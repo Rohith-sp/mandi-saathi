@@ -6,8 +6,8 @@ See [Build Tasks](docs/TASKS.md) for the current milestone checklist.
 
 - The landing page, advice API, price ingestion, pooling and dashboard are implemented. The local gate passed 179 tests, and the production build passed with Webpack.
 - The linked Supabase ledger includes migration `0008`. The latest backtest reproduced 94.0% coverage on the 2026 tomato sample.
-- Kolar has fresh tomato prices in the linked database. A storage-loan pilot depends on a verified warehouse and usable tur or ragi history. [Warehouse and pilot coverage](docs/data-notes.md#warehouse-and-pilot-coverage)
-- Hosted integration, field calls, recording and submission are pending. [Hosted acceptance](docs/TESTING.md#hosted-acceptance)
+- The Round 2 demo uses Srinivaspur tomato sales. A read-only run returned live-data advice, and two 15-quintal test requests produced a 30-quintal truck pool to Bangarpet APMC in memory. [Verified scenario](docs/demo-script.md#round-2-scenario)
+- Next, configure hosted access, check the two test phones, rehearse the operator handoff, and record. A storage-loan pilot depends on a verified warehouse and usable tur or ragi history. [Remaining Round 2 work](docs/TASKS.md#round-2-demo-plan)
 
 ## Archive (28 Nov 2026)
 
