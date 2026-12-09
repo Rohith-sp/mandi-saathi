@@ -69,10 +69,28 @@ Sources and licences:
   mandi), tur 442 rows over 6, ragi 214 over 3 (2025–26 only). Tomato forecasts are well
   supported; ragi and tur will mostly show "no forecast".
 - Today's live feed (3 Dec): 380 Karnataka rows; Kolar 3 markets reporting, tomato only. The
-  live feed alone is too sparse for advice on most days, so ingest should also pull the last few
-  days from the history resource (open item).
+  live feed alone is too sparse for advice on most days. Ingestion now checks the history resource
+  across the seven-day staleness window and inserts missing rows. A live ingest run still needs the data.gov.in key.
 - Village lookup replayed on this list: Mulbagal, Kolar, Bangarapet, Tayalur resolve; Hosahalli
   (4 in Kolar) asks again, and resolves with taluk Malur; Mulbagilu + district → Mulbagal.
+
+## Warehouse and pilot coverage
+
+Linked Supabase snapshot on 9 Dec 2026, using the seven-day staleness rule. These counts are for markets whose stored district is Kolar or Kalaburagi, excluding neighbouring districts.
+
+| District | Crop | Seeded markets with history | Fresh markets | Latest price | Forecast rows |
+|---|---|---:|---:|---|---:|
+| Kolar | Tomato | 5 | 4 | 8 Dec | 245 |
+| Kolar | Ragi | 2 | 0 | 30 Nov | 0 |
+| Kolar | Tur | 4 | 0 | 31 Oct | 0 |
+| Kalaburagi | Tur | 0 | 0 | — | 0 |
+
+There are no WDRA-marked warehouses in the linked database. Public reports for Kalaburagi identify a pilot candidate, and still need to be ingested from the source before the app can use them.
+
+- Kolar has documented KSWC facilities in Bangarpet, Mulbagal and Malur. A 6 Nov 2026 registry snapshot showed no active WDRA registration in Kolar. [NABARD Kolar district plan](https://www.nabard.org/auth/writereaddata/tender/pub_0701261147302048.pdf) · [November registry snapshot analysis](https://mapsnitch.app/investigations/truck-traffic-districts-without-warehouses/)
+- CWC Bengaluru-I is a nearby out-of-district lead. CWC lists its Yeshwanthpur facility at `13.023113, 77.546225`. The 2019 register lists code `2170014` through 22 March 2023. Current registration and crop eligibility are unverified. [CWC coordinates](https://cewacor.nic.in/Document/2024/July/Tender_Documents/Applicant_Recno1/EOIlforGradingsortingfacility_42befd9f-8969-4d22-b3ff-c9c79e515010.pdf#page=3) · [Registry archive](https://static.investindia.gov.in/s3fs-public/2019-11/Warehouse%20List%2020190919.pdf#page=17)
+- **Kalaburagi is the fallback for a whole-tur pilot.** Public AGMARKNET mirrors show recent December whole-tur rows at Kalaburagi, Sedam and Chincholi. ReMS also lists tur trading at Gulbarga, Jewargi, Chittapur and Sedam. Per-mandi forecast sample coverage still needs checking against a source backfill. [ReMS](https://www.remsl.in/ka/index.php/gulbarga-division/gulbarga-market-details) · [Recent price observations](https://rozbhav.in/mandi/karnataka/kalaburagi/red-gram-arhar-tur-whole/)
+- **CWC Sedam** is the first warehouse to confirm. The 2025 CWC tender marks a WDRA license at Chincholi Road, Sedam 585222 (`17.183880, 77.282140`). The historical register lists `1001809` and 3,000 MT at this address. The published CWC contact is `9405190780` or `cwsedam.cwc@cewacor.nic.in`. Confirm the certificate number, expiry, current capacity, whole-tur e-NWR eligibility and tariff with the facility before enabling it in the seed. [Tender](https://cewacor.nic.in/Document/2025/September/Tender_Documents/Applicant_Recno1/EOIfor3PL_05263f69-2473-4908-ae36-0615b69abf9d.pdf#page=5) · [Registry archive](https://static.investindia.gov.in/s3fs-public/2019-11/Warehouse%20List%2020190919.pdf#page=18) · [CWC directory](https://cewacor.nic.in/Docs/finalcalendercompiled_pagenumberuplode.pdf#page=30)
 
 ## Cost constant validation
 

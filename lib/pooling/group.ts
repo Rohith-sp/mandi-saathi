@@ -178,6 +178,7 @@ export function groupPools(inputs: GroupingInputs): {
         totalQtls * local.priceRsPerQtl * CALC_CONFIG.LOAN_LTV >= CALC_CONFIG.LOAN_MIN
       ) {
         const targetWarehouse = selectWarehouseTarget(warehouses, seed.lat, seed.lng)
+        if (!targetWarehouse) continue
         pools.push({
           type: "warehouse",
           fpoId,
@@ -185,7 +186,7 @@ export function groupPools(inputs: GroupingInputs): {
           saleWeek,
           memberIds,
           totalQtls,
-          targetWarehouseId: targetWarehouse?.id,
+          targetWarehouseId: targetWarehouse.id,
         })
         for (const id of memberIds) assigned.add(id)
       }
@@ -256,17 +257,14 @@ export function selectTruckTarget(inputs: {
   return best
 }
 
-function selectWarehouseTarget(
+export function selectWarehouseTarget(
   warehouses: PoolingWarehouse[],
   lat: number,
   lng: number
-): PoolingWarehouse | undefined {
-  const wd = warehouses.filter((w) => w.wdraRegistered)
-  const candidates = wd.length ? wd : warehouses
-  if (!candidates.length) return undefined
-  return [...candidates].sort(
-    (a, b) =>
-      haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  )[0]
+): (PoolingWarehouse & { distanceKm: number }) | undefined {
+  return warehouses
+    .filter((warehouse) => warehouse.wdraRegistered)
+    .map((warehouse) => ({ ...warehouse, distanceKm: roadKm(lat, lng, warehouse.lat, warehouse.lng) }))
+    .filter((warehouse) => warehouse.distanceKm <= CALC_CONFIG.WAREHOUSE_MAX_KM)
+    .sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id))[0]
 }

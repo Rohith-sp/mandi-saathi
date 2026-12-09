@@ -6,9 +6,17 @@ import { maskPhone } from "@/lib/data/mask"
 import { findMemberByCallId } from "@/lib/pooling/db"
 import { recordMemberResponse } from "@/lib/pooling/respond"
 
+const executionId = z.string().trim().min(1).max(200)
+const duration = z.coerce.number().min(0).transform(Math.round).nullish()
+const terminalStatuses = new Set([
+  "completed", "canceled", "failed", "stopped", "error", "balance-low", "busy", "no-answer",
+])
+
 const callCompleteSchema = z.object({
-  execution_id: z.string().min(1).max(200),
+  execution_id: executionId.optional(),
+  id: z.union([executionId, z.number().int().nonnegative().transform(String)]).optional(),
   status: z.string().max(100).optional(),
+  conversation_duration: duration,
   extracted_data: z
     .object({
       pool_interest: z.enum(["yes", "no", "not_asked"]).optional(),
@@ -19,10 +27,10 @@ const callCompleteSchema = z.object({
     .object({
       to_number: z.string().max(32).optional(),
       from_number: z.string().max(32).optional(),
-      duration: z.coerce.number().min(0).transform(Math.round).optional(),
+      duration,
     })
     .nullish(),
-})
+}).refine((body) => body.execution_id !== undefined || body.id !== undefined)
 
 export const runtime = "nodejs"
 
@@ -40,11 +48,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 })
   }
 
-  const { execution_id, extracted_data, telephony_data } = body
+  if (body.status && !terminalStatuses.has(body.status)) {
+    return NextResponse.json({ ok: true })
+  }
+  const callId = body.execution_id ?? body.id!
+  const { extracted_data, telephony_data } = body
   const supabase = createServiceClient()
 
   // 1. Pool-confirmation call: a member still pending becomes no_answer.
-  const { data: member, error: memberError } = await findMemberByCallId(supabase, execution_id)
+  const { data: member, error: memberError } = await findMemberByCallId(supabase, callId)
   if (memberError) {
     return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
   }
@@ -60,7 +72,7 @@ export async function POST(req: Request) {
   const { data: existing, error: findError } = await supabase
     .from("sale_requests")
     .select("id")
-    .eq("call_id", execution_id)
+    .eq("call_id", callId)
     .maybeSingle()
   if (findError) {
     return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
@@ -79,8 +91,9 @@ export async function POST(req: Request) {
     const pi = extracted_data.pool_interest
     updates.pool_interest = pi === "yes" ? true : pi === "no" ? false : null
   }
-  if (telephony_data?.duration !== undefined) {
-    updates.call_duration_s = telephony_data.duration
+  const durationSeconds = body.conversation_duration ?? telephony_data?.duration
+  if (durationSeconds != null) {
+    updates.call_duration_s = durationSeconds
   }
 
   if (Object.keys(updates).length > 0) {

@@ -17,3 +17,11 @@ Rules:
 - A change to `lib/calc` without a test change is a smell. If a formula changes, CALC_SPEC changes in the same PR and the golden numbers are recomputed and justified in the PR description.
 - Tests never hit real Supabase, Twilio or Bolna. Integration happens on Vercel preview with real services.
 - Before any demo: run voice tests 1–7, 9, 10 on the demo phone, on the demo network.
+
+## Hosted acceptance
+
+1. Configure the Vercel preview environment from `.env.example`, then add its auth callback URL in Supabase and create two operator test users in different FPOs. Check `GET /api/health`, sign in, and confirm each account sees only its FPO.
+2. Set `DATA_GOV_API_KEY`, `DATA_GOV_RESOURCE_ID`, `INGEST_STATE`, `INGEST_DISTRICTS`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for GitHub ingestion. Set `APP_URL` and `CRON_SECRET` for pooling. The observed [ingest run](https://github.com/Rohith-sp/mandi-saathi/actions/runs/48190361242) and [pooling run](https://github.com/Rohith-sp/mandi-saathi/actions/runs/48273891994) were missing configuration. Dispatch ingestion, forecasts, then pooling and inspect their logs.
+3. Configure the two [Bolna agents](VOICE_AGENT.md), set Twilio credentials, and verify the team test numbers. Make an inbound advice call on a crop with fresh prices. Match the spoken amounts to the API response and confirm the same options arrive by SMS. Confirm the call outcome lands on the request with the same execution ID.
+4. Create two nearby test requests for the same crop and week with enough combined quantity and a viable mandi. Run the pooling job, confirm the pool as the operator, and check both outbound calls, their recorded answers, and the confirmation SMS.
+5. Record three consecutive passing runs of the required voice scenarios in [the test log](test-log.md). Capture field feedback and record the [demo video](demo-script.md) after the hosted checks pass.

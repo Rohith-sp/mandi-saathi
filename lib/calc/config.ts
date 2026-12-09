@@ -31,6 +31,7 @@ export const CALC_CONFIG = {
   // Warehouse storage.
   // ASSUMPTION. Overridden by warehouses.charge_per_qtl_month.
   WAREHOUSE_COST_PER_QTL_MONTH: 10,
+  WAREHOUSE_MAX_KM: 80, // estimated road distance, same service area as mandi advice
 
   // Pledge loan (KCC).
   LOAN_RATE_PA: 0.07,

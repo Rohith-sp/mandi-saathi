@@ -55,6 +55,7 @@ Data the engine reads:
 - `farMandi` = among other non-stale mandis within `FAR_MANDI_MAX_KM`, the one with the highest **pooled** net for this farmer. Distance `d` = road distance if stored, else straight-line × 1.3.
 - `poolQty` = this request's `q` + sum of `q` of other open requests (same crop, same sale week, `pool_interest` not false, within `POOL_RADIUS_KM` of `home`), capped at `TRUCK_CAPACITY_QTL`. If `poolQty < TRUCK_CAPACITY_QTL * POOL_MIN_FILL`, use `TRUCK_CAPACITY_QTL * POOL_MIN_FILL` as the assumed pool size and set `pool_basis = "assumed"`, else `"observed"`.
 - Forecast `r10, r50, r90` = fractional price change over 4 weeks for (`localMandi`, `crop`, ISO week of today) from `forecasts`.
+- Warehouse = nearest WDRA-marked facility within `WAREHOUSE_MAX_KM` (80 km estimated by straight-line distance × `ROAD_FACTOR`). Use its configured storage charge when present.
 
 ## 4. Options
 
@@ -81,15 +82,18 @@ net   = gross - COMMISSION_PCT*gross - share
 ```
 
 ### 4.4 store_loan (storable crops only)
+Requires both a forecast and a warehouse within reach.
 ```
 V        = q * P_local                       // today's value
 loan     = LOAN_LTV * V
 interest = loan * LOAN_RATE_PA * STORE_MONTHS / 12
+transport = 2 * (LOCAL_TRIP_COST + TRUCK_COST_PER_KM * warehouse_road_km) * trips(q)
 for r in (r10, r50, r90):
   g   = V * (1 + r) * (1 - storage_loss_pct_per_month * STORE_MONTHS)
   g  -= COMMISSION_PCT * g
-  net = g - WAREHOUSE_COST_PER_QTL_MONTH*q*STORE_MONTHS - interest - 2*LOCAL_TRIP_COST*trips(q)
+  net = g - storage_charge_per_qtl_month*q*STORE_MONTHS - interest - transport
 ```
+Transport is an estimate for separate delivery and collection trips, using the village-to-warehouse route as the proxy for both. Case A uses a warehouse at the village (zero distance) and the default storage charge.
 The loan amount is paid out today; the net above is the total the farmer ends up with after repaying principal and interest.
 
 Flags:

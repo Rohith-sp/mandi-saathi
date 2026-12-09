@@ -23,6 +23,7 @@ export interface AdviceInputs {
   localMandi: MandiPriceRow
   farCandidates: MandiPriceRow[]
   forecast: ForecastRow | null
+  warehouse?: { name: string; distanceKm: number; chargePerQtPerMonth?: number }
   openRequests: OpenRequest[]
   today: Date
 }
@@ -39,7 +40,7 @@ export interface AdviceResult {
 }
 
 export function buildAdvice(inputs: AdviceInputs): AdviceResult {
-  const { crop, qtl, debt, localMandi, farCandidates, forecast, openRequests, today } = inputs
+  const { crop, qtl, debt, localMandi, farCandidates, forecast, warehouse, openRequests, today } = inputs
   const cropInfo = CROPS[crop]
   const commissionLocal = localMandi.commission_pct ?? CALC_CONFIG.COMMISSION_PCT
 
@@ -109,9 +110,9 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
     }
   }
 
-  // store_loan (storable crops only, requires forecast)
+  // store_loan requires a forecast and a verified warehouse within reach.
   let storeLoanOpt: StoreLoanOutput | undefined
-  if (cropInfo.storable && forecast) {
+  if (cropInfo.storable && forecast && warehouse) {
     storeLoanOpt = storeLoan({
       qtl,
       priceRsPerQtl: localMandi.modal_price,
@@ -122,6 +123,9 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
       yearsOfData: forecast.years_of_data,
       commissionPct: commissionLocal,
       storageLossPctPerMonth: cropInfo.storageLossPctPerMonth,
+      warehouseName: warehouse.name,
+      warehouseDistanceKm: warehouse.distanceKm,
+      warehouseChargeRsPerQtlMonth: warehouse.chargePerQtPerMonth,
     })
   }
 
@@ -174,6 +178,7 @@ export interface ApiOption {
   spoken: boolean
   net_range?: { p10: number; p50: number; p90: number }
   loan_rupees?: number
+  warehouse?: string
   loan_eligible_alone?: boolean
   requires_pool?: boolean
 }
@@ -198,6 +203,8 @@ export function toApiOption(o: SellLocalOutput | SellFarAloneOutput | SellFarPoo
 
   if (o.id === "store_loan") {
     const s = o as StoreLoanOutput
+    base.warehouse = s.warehouseName
+    base.distance_km = s.warehouseDistanceKm
     base.net_range = s.netRange
     base.loan_rupees = s.loanRs
     base.loan_eligible_alone = s.loanEligibleAlone

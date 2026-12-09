@@ -135,6 +135,16 @@ describe("pooling grouping engine", () => {
     expect(result.unassigned).toEqual(["a", "b"])
   })
 
+  it("leaves eligible requests open without a reachable registered warehouse", () => {
+    const result = groupPools({
+      requests: [req("a", 15), req("b", 13)],
+      mandiPrices: [price("m1", "Kolar", 13.13, 78.13, 5000)],
+      warehouses: [warehouses[0], { ...warehouses[1], lat: 17.18, lng: 77.28 }],
+    })
+    expect(result.pools).toEqual([])
+    expect(result.unassigned).toEqual(["a", "b"])
+  })
+
   it("non-storable crop (tomato) never gets warehouse pool", () => {
     const tomatoPrices = [
       price("m1", "Kolar", 13.13, 78.13, 9000, "tomato"),

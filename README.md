@@ -7,6 +7,8 @@ A voice agent that tells small farmers what each selling option leaves in their 
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1.
 
+[Demo deck (PowerPoint)](docs/mandi-saathi-demo.pptx) · [Recording script](docs/demo-script.md)
+
 ![Architecture: phone call through Bolna to the Next.js API, calc engine and Supabase; dashboard for FPO operators](docs/architecture.png)
 
 ## Stack
@@ -48,17 +50,17 @@ npm run geocode      # geocode mandis
 
 ## Test status
 
-- `npm run check` passes: lint, typecheck, and 174 tests (2026-12-08).
-- `next build` passes.
+- Lint, typecheck, and 179 tests pass (2026-12-09).
+- Production build passes with `npm run build -- --webpack`.
 - Forecast backtest (2026-12-08): **94.0%** (1,060 of 1,128) held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato only, 7 Kolar-area mandis; ragi and tur history is too thin to forecast. Details in [data-notes.md](docs/data-notes.md).
 - Voice test pass: see [test-log.md](docs/test-log.md).
 
 ## Pending (needs real credentials and data)
 
-- Seed real warehouses (none yet). Kolar villages (2,638) and mandis are seeded. No invented data.
+- Verify and seed a warehouse that issues receipts for the pilot crop. Kolar villages and mandis are seeded. CWC Sedam is the Kalaburagi lead. See [warehouse and pilot coverage](docs/data-notes.md#warehouse-and-pilot-coverage).
 - Set Vercel and GitHub Actions secrets; set `INGEST_DISTRICTS`.
 - Configure Supabase auth redirect and operator users.
-- Bolna setup and voice tests (see [VOICE_AGENT.md](docs/VOICE_AGENT.md)).
+- Configure Bolna and Twilio and run the [hosted acceptance checks](docs/TESTING.md#hosted-acceptance).
 
 ## Documentation
 

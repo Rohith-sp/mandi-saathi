@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname } from "node:path"
 import { z } from "zod"
 import { CALC_CONFIG } from "../lib/calc/config"
+import { DATA_GOV_HISTORY_RESOURCE_ID } from "../lib/ingest/source"
 import {
   centroid,
   geometryContains,
@@ -77,7 +78,7 @@ const DATA_GOV_PAGE = 100
 const DATA_GOV_TRIES = 4
 // "Variety-wise Daily Market Prices Data of Commodity": history back to ~2010,
 // updated daily, same key. Field names are capitalised (Market, District, ...).
-const HISTORY_RESOURCE_ID = process.env.DATA_GOV_HISTORY_RESOURCE_ID ?? "35985678-0d79-46b4-9ed6-6f13308a1d24"
+const HISTORY_RESOURCE_ID = process.env.DATA_GOV_HISTORY_RESOURCE_ID || DATA_GOV_HISTORY_RESOURCE_ID
 
 interface Feature<P> {
   properties: P

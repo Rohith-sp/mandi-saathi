@@ -62,6 +62,9 @@ export interface StoreLoanInput {
   r90: number
   yearsOfData: number
   commissionPct?: number
+  warehouseName?: string
+  warehouseDistanceKm?: number
+  warehouseChargeRsPerQtlMonth?: number
   /** Fractional storage loss per month for this crop (from crop table). */
   storageLossPctPerMonth: number
 }
@@ -109,6 +112,8 @@ export interface SellFarPooledOutput extends BaseOption {
 
 export interface StoreLoanOutput extends BaseOption {
   id: "store_loan"
+  warehouseName?: string
+  warehouseDistanceKm?: number
   label: string
   netRange: { p10: number; p50: number; p90: number } // whole rupees each
   sayAmountRs: number // from p50
@@ -247,7 +252,7 @@ export function sellFarPooled(input: SellFarPooledInput): SellFarPooledOutput {
 // for r in (r10, r50, r90):
 //   g   = V * (1 + r) * (1 - storage_loss_pct_per_month * STORE_MONTHS)
 //   g  -= COMMISSION_PCT * g
-//   net = g - WAREHOUSE_COST_PER_QTL_MONTH * q * STORE_MONTHS - interest - 2 * LOCAL_TRIP_COST * trips(q)
+//   net = g - storage charge - interest - estimated delivery and collection transport
 
 export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
   const {
@@ -259,6 +264,9 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
     r90,
     yearsOfData,
     commissionPct = CALC_CONFIG.COMMISSION_PCT,
+    warehouseName,
+    warehouseDistanceKm,
+    warehouseChargeRsPerQtlMonth = CALC_CONFIG.WAREHOUSE_COST_PER_QTL_MONTH,
     storageLossPctPerMonth,
   } = input
 
@@ -266,8 +274,10 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
   const loan = CALC_CONFIG.LOAN_LTV * V
   const interest = (loan * CALC_CONFIG.LOAN_RATE_PA * CALC_CONFIG.STORE_MONTHS) / 12
   const storageLoss = storageLossPctPerMonth * CALC_CONFIG.STORE_MONTHS
-  const warehouseCost = CALC_CONFIG.WAREHOUSE_COST_PER_QTL_MONTH * qtl * CALC_CONFIG.STORE_MONTHS
-  const tripCost = 2 * CALC_CONFIG.LOCAL_TRIP_COST * trips(qtl)
+  const warehouseCost = warehouseChargeRsPerQtlMonth * qtl * CALC_CONFIG.STORE_MONTHS
+  const tripCostPerLoad = CALC_CONFIG.LOCAL_TRIP_COST +
+    CALC_CONFIG.TRUCK_COST_PER_KM * (warehouseDistanceKm ?? 0)
+  const tripCost = 2 * tripCostPerLoad * trips(qtl)
 
   const netFor = (r: number): number => {
     let g = V * (1 + r) * (1 - storageLoss)
@@ -289,7 +299,11 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
 
   return {
     id: "store_loan",
-    label: "Store in FPO warehouse, take loan, sell in about a month",
+    label: warehouseName
+      ? `Store at ${warehouseName}, take loan, sell in about a month`
+      : "Store in FPO warehouse, take loan, sell in about a month",
+    warehouseName,
+    warehouseDistanceKm,
     netRs: net50, // ranking uses P50
     sayAmountRs: sayAmount(net50),
     confidence,

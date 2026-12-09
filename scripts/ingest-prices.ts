@@ -1,6 +1,9 @@
 import { createServiceClient } from "../lib/supabase/service"
-import { UPSERT_CHUNK_SIZE } from "../lib/calc/config"
-import { chunk, cleanPriceFields, dedupePriceRows } from "../lib/ingest/clean"
+import { CALC_CONFIG, UPSERT_CHUNK_SIZE } from "../lib/calc/config"
+import { kolkataDate, MS_PER_DAY } from "../lib/calc/time"
+import { normalizeName } from "../lib/geo/places"
+import { chunk, cleanPriceFields, dedupePriceRows, type RawPriceFields } from "../lib/ingest/clean"
+import { DATA_GOV_HISTORY_RESOURCE_ID } from "../lib/ingest/source"
 
 /**
  * Daily mandi price ingestion from data.gov.in.
@@ -13,17 +16,18 @@ import { chunk, cleanPriceFields, dedupePriceRows } from "../lib/ingest/clean"
 
 const DATA_GOV_BASE = "https://api.data.gov.in/resource"
 
-interface DataGovRow {
-  state: string
-  district: string
+interface DataGovRow extends RawPriceFields {
   market: string
   commodity: string
-  variety: string
-  grade: string
-  arrival_date: string // dd/mm/yyyy
-  min_price: string | number
-  max_price: string | number
-  modal_price: string | number
+}
+
+interface HistoryRow {
+  Market: string
+  Commodity: string
+  Arrival_Date: string
+  Min_Price: string | number
+  Max_Price: string | number
+  Modal_Price: string | number
 }
 
 const FETCH_TIMEOUT_MS = 30_000
@@ -45,11 +49,11 @@ type PriceUpsert = {
  * Throws after the last retry so the workflow fails visibly.
  * The URL carries the API key, so it is never logged.
  */
-async function fetchJsonWithRetry(
+async function fetchJsonWithRetry<Row>(
   url: string,
   label: string,
   log: (msg: string) => void
-): Promise<{ records?: DataGovRow[] }> {
+): Promise<{ records?: Row[] }> {
   let lastErr: unknown
   for (let attempt = 0; attempt <= FETCH_RETRIES; attempt++) {
     if (attempt > 0) {
@@ -64,10 +68,10 @@ async function fetchJsonWithRetry(
         log(`data.gov.in fetch failed for ${label}: ${res.status}`)
         continue
       }
-      return (await res.json()) as { records?: DataGovRow[] }
-    } catch (err) {
-      lastErr = err
-      log(`data.gov.in fetch error for ${label}: ${(err as Error).message}`)
+      return (await res.json()) as { records?: Row[] }
+    } catch {
+      lastErr = new Error("network or JSON error")
+      log(`data.gov.in fetch error for ${label}`)
     }
   }
   throw new Error(
@@ -78,16 +82,20 @@ async function fetchJsonWithRetry(
 export async function ingestPrices({
   apiKey,
   resourceId,
+  historyResourceId = DATA_GOV_HISTORY_RESOURCE_ID,
   state,
   districts,
   supabase,
+  today = new Date(),
   log = console.log,
 }: {
   apiKey: string
   resourceId: string
+  historyResourceId?: string
   state: string
   districts: string[]
   supabase: ReturnType<typeof createServiceClient>
+  today?: Date
   log?: (msg: string) => void
 }): Promise<{
   upserted: number
@@ -99,6 +107,8 @@ export async function ingestPrices({
   let skipped = 0
   let fetched = 0
   const pending: PriceUpsert[] = []
+  const history: PriceUpsert[] = []
+  const failures: string[] = []
   const unknownMarkets: string[] = []
   const unknownCommodities: string[] = []
 
@@ -117,12 +127,13 @@ export async function ingestPrices({
     .from("mandis")
     .select("id, name, district")
   if (mandiError) throw mandiError
-  const mandiMap = new Map<string, { id: string; district: string }>()
+  const mandiMap = new Map<string, string>()
+  const normalizedMandis = new Map<string, string | null>()
   for (const m of mandis ?? []) {
-    mandiMap.set(`${m.name.toLowerCase()}|${m.district.toLowerCase()}`, {
-      id: m.id,
-      district: m.district,
-    })
+    const district = m.district.toLowerCase()
+    mandiMap.set(`${m.name.toLowerCase()}|${district}`, m.id)
+    const normalized = `${normalizeName(m.name)}|${district}`
+    normalizedMandis.set(normalized, normalizedMandis.has(normalized) ? null : m.id)
   }
   if (mandiMap.size === 0) {
     log(
@@ -131,94 +142,132 @@ export async function ingestPrices({
     )
   }
 
+  const newestDate = kolkataDate(today)
+  const oldestDate = kolkataDate(new Date(today.getTime() - CALC_CONFIG.PRICE_STALE_DAYS * MS_PER_DAY))
+
+  function collect(rows: DataGovRow[], district: string, historical: boolean) {
+    fetched += rows.length
+    for (const row of rows) {
+      const cropId = aliasMap.get(row.commodity.trim().toLowerCase())
+      if (!cropId) {
+        // Commodity not mapped in crop_aliases; data.gov.in spellings differ
+        // (e.g. "Ragi(Finger Millet)"), so report them instead of dropping silently.
+        if (!unknownCommodities.includes(row.commodity)) {
+          unknownCommodities.push(row.commodity)
+          log(`Unmapped commodity (not in crop_aliases): ${row.commodity}`)
+        }
+        continue
+      }
+
+      const mandiKey = `${row.market.trim().toLowerCase()}|${district.toLowerCase()}`
+      const normalizedKey = `${normalizeName(row.market)}|${district.toLowerCase()}`
+      const mandiId = mandiMap.get(mandiKey) ?? (historical ? normalizedMandis.get(normalizedKey) : undefined)
+      if (!mandiId) {
+        if (!unknownMarkets.includes(row.market)) {
+          unknownMarkets.push(row.market)
+          log(`Unknown market (not in mandis table): ${row.market} (${district})`)
+        }
+        continue
+      }
+
+      const clean = cleanPriceFields(row)
+      if (!clean.ok) {
+        log(`Dropped ${row.market} ${row.commodity} ${row.arrival_date}: ${clean.reason}`)
+        skipped++
+        continue
+      }
+
+      if (historical && (clean.priceDate < oldestDate || clean.priceDate > newestDate)) {
+        skipped++
+        continue
+      }
+
+      const destination = historical ? history : pending
+      destination.push({
+        mandi_id: mandiId,
+        crop_id: cropId,
+        price_date: clean.priceDate,
+        min_price: clean.minPriceRsPerQtl,
+        max_price: clean.maxPriceRsPerQtl,
+        modal_price: clean.modalPriceRsPerQtl,
+        source: historical ? "data.gov.in/history" : "data.gov.in",
+      })
+    }
+  }
+
+  async function fetchPages<Row>(
+    id: string,
+    filters: Record<string, string>,
+    label: string,
+    limit: number,
+    collectPage: (rows: Row[]) => void
+  ) {
+    const url = new URL(`${DATA_GOV_BASE}/${id}`)
+    url.searchParams.set("api-key", apiKey)
+    url.searchParams.set("format", "json")
+    url.searchParams.set("limit", String(limit))
+    for (const [field, value] of Object.entries(filters)) {
+      url.searchParams.set(`filters[${field}]`, value)
+    }
+    try {
+      for (let offset = 0; ; offset += limit) {
+        url.searchParams.set("offset", String(offset))
+        const { records = [] } = await fetchJsonWithRetry<Row>(url.toString(), `${label} offset ${offset}`, log)
+        collectPage(records)
+        if (records.length < limit) break
+      }
+    } catch {
+      failures.push(label)
+    }
+  }
+
   for (const district of districts) {
-    let offset = 0
-    const limit = 1000
-    let hasMore = true
+    await fetchPages<DataGovRow>(resourceId, { state, district }, `daily ${district}`, 100,
+      (rows) => collect(rows, district, false))
 
-    while (hasMore) {
-      const url = new URL(`${DATA_GOV_BASE}/${resourceId}`)
-      url.searchParams.set("api-key", apiKey)
-      url.searchParams.set("format", "json")
-      url.searchParams.set("limit", String(limit))
-      url.searchParams.set("offset", String(offset))
-      url.searchParams.set("filters[state]", state)
-      url.searchParams.set("filters[district]", district)
-
-      const json = await fetchJsonWithRetry(url.toString(), `${district} offset ${offset}`, log)
-      const rows: DataGovRow[] = json.records ?? []
-      if (!rows.length) {
-        hasMore = false
-        break
-      }
-
-      fetched += rows.length
-      for (const row of rows) {
-        const cropId = aliasMap.get(row.commodity.toLowerCase())
-        if (!cropId) {
-          // Commodity not mapped in crop_aliases; data.gov.in spellings differ
-          // (e.g. "Ragi(Finger Millet)"), so report them instead of dropping silently.
-          if (!unknownCommodities.includes(row.commodity)) {
-            unknownCommodities.push(row.commodity)
-            log(`Unmapped commodity (not in crop_aliases): ${row.commodity}`)
-          }
-          continue
-        }
-
-        const mandiKey = `${row.market.toLowerCase()}|${district.toLowerCase()}`
-        const mandi = mandiMap.get(mandiKey)
-        if (!mandi) {
-          if (!unknownMarkets.includes(row.market)) {
-            unknownMarkets.push(row.market)
-            log(`Unknown market (not in mandis table): ${row.market} (${district})`)
-          }
-          continue
-        }
-
-        const clean = cleanPriceFields(row)
-        if (!clean.ok) {
-          log(`Dropped ${row.market} ${row.commodity} ${row.arrival_date}: ${clean.reason}`)
-          skipped++
-          continue
-        }
-
-        pending.push({
-          mandi_id: mandi.id,
-          crop_id: cropId,
-          price_date: clean.priceDate,
-          min_price: clean.minPriceRsPerQtl,
-          max_price: clean.maxPriceRsPerQtl,
-          modal_price: clean.modalPriceRsPerQtl,
-          source: "data.gov.in",
-        })
-      }
-
-      offset += limit
-      if (rows.length < limit) hasMore = false
+    for (let daysAgo = 0; daysAgo <= CALC_CONFIG.PRICE_STALE_DAYS; daysAgo++) {
+      const isoDate = kolkataDate(new Date(today.getTime() - daysAgo * MS_PER_DAY))
+      const [year, month, day] = isoDate.split("-")
+      const date = `${day}/${month}/${year}`
+      await fetchPages<HistoryRow>(historyResourceId, { State: state, District: district, Arrival_Date: date },
+        `history ${district} ${date}`, 100, (rows) => collect(rows.map((row) => ({
+          market: row.Market,
+          commodity: row.Commodity,
+          arrival_date: row.Arrival_Date,
+          min_price: row.Min_Price,
+          max_price: row.Max_Price,
+          modal_price: row.Modal_Price,
+        })), district, true))
     }
   }
 
   // One row per (mandi, crop, date). data.gov.in gives no arrivals field,
   // so the first seen row wins (docs/API.md cleaning rules).
-  const rowsToUpsert = dedupePriceRows(pending)
-  skipped += pending.length - rowsToUpsert.length
-  for (const batch of chunk(rowsToUpsert, UPSERT_CHUNK_SIZE)) {
-    const { error } = await supabase
-      .from("prices")
-      .upsert(batch, { onConflict: "mandi_id,crop_id,price_date" })
-    if (error) {
-      log(`Price batch upsert failed (${batch.length} rows): ${error.message}`)
-      skipped += batch.length
-      continue
+  async function upsertRows(rows: PriceUpsert[], historical: boolean) {
+    const unique = dedupePriceRows(rows)
+    skipped += rows.length - unique.length
+    for (const batch of chunk(unique, UPSERT_CHUNK_SIZE)) {
+      const { error, count } = await supabase
+        .from("prices")
+        .upsert(batch, { onConflict: "mandi_id,crop_id,price_date", ignoreDuplicates: historical, count: "exact" })
+      if (error) {
+        log(`Price batch upsert failed (${batch.length} rows): ${error.message}`)
+        skipped += batch.length
+        failures.push(historical ? "history write" : "daily write")
+        continue
+      }
+      upserted += count ?? batch.length
     }
-    upserted += batch.length
   }
+  await upsertRows(pending, false)
+  await upsertRows(history, true)
 
   log(
     `Ingestion complete: fetched=${fetched} upserted=${upserted} skipped=${skipped} ` +
       `unknownMarkets=${unknownMarkets.length} unmappedCommodities=${unknownCommodities.length}`
   )
-  if (fetched > 0 && upserted === 0) {
+  if (failures.length) throw new Error(`Incomplete ingestion: ${[...new Set(failures)].join(", ")}`)
+  if (fetched > 0 && pending.length + history.length === 0) {
     throw new Error(`all ${fetched} fetched rows were dropped or failed to upsert`)
   }
   return { upserted, skipped, unknownMarkets, unknownCommodities }
@@ -238,7 +287,8 @@ if (require.main === module) {
   const districts = districtsRaw.split(",").map((d) => d.trim())
   const supabase = createServiceClient()
 
-  ingestPrices({ apiKey, resourceId, state, districts, supabase }).catch((err) => {
+  const historyResourceId = process.env.DATA_GOV_HISTORY_RESOURCE_ID || undefined
+  ingestPrices({ apiKey, resourceId, historyResourceId, state, districts, supabase }).catch((err) => {
     console.error("Ingestion failed:", err.message)
     process.exit(1)
   })

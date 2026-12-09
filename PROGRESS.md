@@ -1,8 +1,17 @@
 # Mandi Saathi — Progress Tracker
 
-> Single source of truth for what is done, what remains, and the order we build in. Update this file in the same PR as any code change. Status key: `[ ]` todo · `[~]` in progress · `[x]` done.
+See [Build Tasks](docs/TASKS.md) for the current milestone checklist.
 
-## Current state (Sat Nov 28 2026)
+## Current state (9 Dec 2026)
+
+- The landing page, advice API, price ingestion, pooling and dashboard are implemented. The local gate passed 179 tests, and the production build passed with Webpack.
+- The linked Supabase ledger includes migration `0008`. The latest backtest reproduced 94.0% coverage on the 2026 tomato sample.
+- Kolar has fresh tomato prices in the linked database. A storage-loan pilot depends on a verified warehouse and usable tur or ragi history. [Warehouse and pilot coverage](docs/data-notes.md#warehouse-and-pilot-coverage)
+- Hosted integration, field calls, recording and submission are pending. [Hosted acceptance](docs/TESTING.md#hosted-acceptance)
+
+## Archive (28 Nov 2026)
+
+The following entries capture the original setup plan and historical progress.
 
 | Item | Value |
 |---|---|

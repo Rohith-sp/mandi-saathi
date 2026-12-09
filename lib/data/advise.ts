@@ -3,6 +3,8 @@ import "server-only"
 import type { createServiceClient } from "../supabase/server"
 import type { Json } from "../supabase/types"
 import { haversineKm, placeScore, sameTalukName } from "../geo/places"
+import { rpcPoolingWarehouses } from "../pooling/db"
+import { selectWarehouseTarget } from "../pooling/group"
 
 /**
  * Data access for /api/advise. Reads only our own Supabase database.
@@ -13,6 +15,16 @@ import { haversineKm, placeScore, sameTalukName } from "../geo/places"
  */
 
 type Db = ReturnType<typeof createServiceClient>
+
+export async function loadWarehouseForAdvice({ supabase, lat, lng }: {
+  supabase: Db
+  lat: number
+  lng: number
+}) {
+  const { data, error } = await rpcPoolingWarehouses(supabase)
+  if (error) console.error("advise warehouse lookup failed", error.code)
+  return selectWarehouseTarget(data ?? [], lat, lng)
+}
 
 export interface VillageRow {
   id: string

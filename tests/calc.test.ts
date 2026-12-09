@@ -110,6 +110,23 @@ describe("Case A — ragi, 15 qtl (golden)", () => {
     storageLossPctPerMonth: 0.005,
   })
 
+  it("charges the warehouse tariff and estimated delivery and collection costs", () => {
+    const fartherStore = storeLoan({
+      qtl,
+      priceRsPerQtl: priceLocal,
+      priceAgeDays,
+      r10: -0.03,
+      r50: 0.06,
+      r90: 0.12,
+      yearsOfData: 3,
+      storageLossPctPerMonth: 0.005,
+      warehouseName: "Test Warehouse",
+      warehouseDistanceKm: 20,
+      warehouseChargeRsPerQtlMonth: 12,
+    })
+    expect(fartherStore.netRs).toBe(28497) // 29,727 less ₹1,200 transport and ₹30 storage.
+  })
+
   it("sell_local net = 28,900, say = 28,900, high", () => {
     expect(local.netRs).toBe(28900)
     expect(local.sayAmountRs).toBe(28900)

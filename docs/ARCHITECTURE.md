@@ -90,7 +90,7 @@ Algorithm (greedy, deterministic):
 1. Load open requests with `pool_interest is not false`, not already in an active pool, grouped by (crop, sale_week).
 2. Within a group, sort by quantity desc. Take the first unassigned request as seed; walk the remaining unassigned requests within `POOL_RADIUS_KM` of the seed (nearest first) and add each one only if the total stays ≤ `TRUCK_CAPACITY_QTL`.
 3. If total ≥ `TRUCK_CAPACITY_QTL × POOL_MIN_FILL` → create `truck` pool, target = far mandi with highest average pooled net for the members.
-4. Else if crop is storable and total × local price × LTV ≥ `LOAN_MIN` → create `warehouse` pool, target = nearest WDRA-registered warehouse.
+4. Else if crop is storable and total × local price × LTV ≥ `LOAN_MIN` → create a `warehouse` pool only when a WDRA-marked warehouse is within the configured road distance of the seed village.
 5. Repeat with the next unassigned seed.
 6. Mark members' requests `status = pooled`.
 

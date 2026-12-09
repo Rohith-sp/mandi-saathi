@@ -7,8 +7,9 @@ import {
   resolveVillage,
   loadPricesWithForecast,
   loadOpenRequestsForPool,
+  loadWarehouseForAdvice,
 } from "@/lib/data/advise"
-import { CALC_CONFIG, FORECAST_CONFIG, SUPPORTED_CROPS } from "@/lib/calc/config"
+import { CALC_CONFIG, CROPS, FORECAST_CONFIG, SUPPORTED_CROPS } from "@/lib/calc/config"
 import { buildAdvice, toApiOption, type ApiOption } from "@/lib/advise/build-advice"
 import { persistAdvice } from "@/lib/advise/persist"
 import { adviseRequestId } from "@/lib/advise/request-id"
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
   // 5. Load data, own DB only (round trip 2, parallel)
   const today = new Date()
   const saleWeek = kolkataSaleWeek(today)
-  const [{ prices, localForecast }, openRequests] = await Promise.all([
+  const [{ prices, localForecast }, openRequests, warehouse] = await Promise.all([
     loadPricesWithForecast({
       supabase,
       cropId: crop,
@@ -98,6 +99,7 @@ export async function POST(req: Request) {
       radiusKm: CALC_CONFIG.POOL_RADIUS_KM,
       excludeCallId: callId,
     }),
+    CROPS[crop].storable ? loadWarehouseForAdvice({ supabase, lat, lng }) : undefined,
   ])
   if (prices.length === 0) return NextResponse.json({ status: "no_price" })
 
@@ -111,6 +113,7 @@ export async function POST(req: Request) {
     localMandi,
     farCandidates,
     forecast: localForecast,
+    warehouse,
     openRequests,
     today,
   })

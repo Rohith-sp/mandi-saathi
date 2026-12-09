@@ -84,6 +84,8 @@ Other statuses (still HTTP 200 so the agent can speak them):
 
 Side effects: upsert `farmers` by phone, insert `sale_requests` (inputs + full options JSON), send SMS after building the response (failure logged, never thrown).
 
+`store_loan` is available for storable crops with a forecast and a reachable WDRA-marked warehouse. Its `warehouse` and `distance_km` identify the facility and the estimated one-way road distance.
+
 Latency budget: p95 < 1.5 s. No calls to data.gov.in or Open-Meteo here.
 
 ---
@@ -93,16 +95,17 @@ Bolna post-call webhook. Carries the extraction results.
 
 Auth: Bolna secret (configure as custom header on the webhook if Bolna supports it; otherwise a `?token=` query param checked against the same secret).
 
-Request (shape depends on Bolna; map these fields):
+Native execution webhook (legacy `execution_id` and `telephony_data.duration` also accepted):
 ```json
 {
-  "execution_id": "bolna-execution-id",
+  "id": 12345,
   "status": "completed",
+  "conversation_duration": 142,
   "extracted_data": { "pool_interest": "yes" },
   "telephony_data": { "to_number": "...", "from_number": "...", "duration": 142 }
 }
 ```
-Behaviour: find `sale_requests` by `call_id = execution_id`, set `pool_interest` (`yes`→true, `no`→false, else null), store `call_duration_s`. Unknown execution id → 200 and log (Bolna retries are harmless).
+Behaviour: acknowledge intermediate statuses without updating records. At a terminal status, find `sale_requests` by `call_id` equal to the execution ID, set `pool_interest` (`yes`→true, `no`→false, `not_asked`→null), and store the duration if provided. Unknown execution ID returns 200.
 
 Response: `200 {"ok":true}`.
 
@@ -172,5 +175,7 @@ GET https://api.data.gov.in/resource/<id>?api-key=$DATA_GOV_API_KEY&format=json&
 Fields: state, district, market, commodity, variety, grade, arrival_date (dd/mm/yyyy), min_price, max_price, modal_price. This endpoint gives only the current day.
 
 History: the "Variety-wise Daily Market Prices Data of Commodity" resource (`35985678-0d79-46b4-9ed6-6f13308a1d24`, same key) has every day back to ~2010 and is updated daily; fields are capitalised (`Arrival_Date`, `Market`, ...). `npm run places -- history` turns it into `data/backfill/*.csv` for `npm run backfill`. Ask for small pages (`limit` ≤ 100): 500+ can hang for minutes.
+
+Daily ingestion also checks the history feed for each IST date within the advice staleness window. History fills missing mandi/crop/date keys, and the daily feed takes precedence on duplicates. History accepts a unique normalized market name within the same district when an exact match is missing. A partial fetch or write failure is reported after writing the successful batches.
 
 Cleaning rules: map commodity names to crop ids (`crop_aliases` table); parse dates as IST; drop rows where modal is outside [min, max] or any price ≤ 0; one row per (mandi, crop, date) keeping the highest arrivals or the first seen.

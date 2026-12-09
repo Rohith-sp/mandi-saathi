@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   resolveVillage: vi.fn(),
   loadPricesWithForecast: vi.fn(),
   loadOpenRequestsForPool: vi.fn(),
+  loadWarehouseForAdvice: vi.fn(),
   upsertFarmer: vi.fn(),
   saveSaleRequest: vi.fn(),
   sendSms: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("../lib/data/advise", () => ({
   resolveVillage: mocks.resolveVillage,
   loadPricesWithForecast: mocks.loadPricesWithForecast,
   loadOpenRequestsForPool: mocks.loadOpenRequestsForPool,
+  loadWarehouseForAdvice: mocks.loadWarehouseForAdvice,
   upsertFarmer: mocks.upsertFarmer,
   saveSaleRequest: mocks.saveSaleRequest,
 }))
@@ -89,6 +91,7 @@ describe("buildAdvice + toApiOption", () => {
     expect(pooled?.net_rupees).toBe(33015)
     expect(local?.price_date).toBe("2026-11-27")
     expect(local?.net_rupees).toBe(28900)
+    expect(advice.ranked.all.some((option) => option.id === "store_loan")).toBe(false)
     expect(advice.debtNote?.gapPerQtls).toBe(274)
   })
 })
@@ -171,6 +174,7 @@ describe("POST /api/advise", () => {
   })
 
   it("returns 200 ok with golden Case A numbers and snake_case debt_note", async () => {
+    mocks.loadWarehouseForAdvice.mockResolvedValue({ name: "Test Warehouse", distanceKm: 0 })
     mocks.resolveVillage.mockResolvedValue({
       id: "v1",
       name: "Mulbagal",

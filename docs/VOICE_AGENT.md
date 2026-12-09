@@ -37,7 +37,9 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
       "village": { "type": "string", "description": "Village or town name as the farmer said it, in English letters" },
       "taluk": { "type": "string", "description": "Taluk the farmer named, in English letters. Leave empty if he did not say one" },
       "district": { "type": "string", "description": "District, only if the farmer said it. Leave empty otherwise; never guess it" },
-      "debt_rupees": { "type": "number", "description": "Amount owed to the trader in rupees, 0 if not given" }
+      "debt_rupees": { "type": "number", "description": "Amount owed to the trader in rupees, 0 if not given" },
+      "caller_phone": { "type": "string", "description": "Copy user_number from Bolna call context when present. Never ask the caller." },
+      "call_id": { "type": "string", "description": "Copy execution_id from Bolna call context verbatim when present." }
     },
     "required": ["crop", "quantity_quintals", "village"]
   },
@@ -54,14 +56,14 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
       "taluk": "%(taluk)s",
       "district": "%(district)s",
       "debt_rupees": "%(debt_rupees)s",
-      "caller_phone": "<CALLER_NUMBER_VARIABLE>",
-      "call_id": "<EXECUTION_ID_VARIABLE>"
+      "caller_phone": "%(caller_phone)s",
+      "call_id": "%(call_id)s"
     }
   }
 }
 ```
 
-TODO (verify in Bolna docs, then fill in): the auto-injected context variables for the caller's number and the execution id. Until then, the route falls back to `TEST_PHONE` for SMS when `caller_phone` is missing, and logs a warning.
+Bolna's open-source runtime supplies `user_number` and `execution_id` in the system prompt for calls with context. Verify that the hosted agent sends both arguments on a real call and that the webhook's execution ID matches `call_id`. Direct SMS delivery from `/api/advise` requires a caller number. [Bolna call context](https://github.com/bolna-ai/bolna/blob/master/bolna/helpers/utils.py#L1324-L1342)
 
 Village names repeat (Kolar alone has four Hosahallis), so the route accepts a near-miss spelling only when it also has a taluk or district, and returns `needs_clarification` / `village` for a name that exists in several places. Empty `taluk` / `district` values (`""`, `None`) are ignored.
 
@@ -77,6 +79,8 @@ Extractions tab → add:
 | `call_outcome` | enum: options_given / no_price / dropped / distress | What happened on the call? |
 
 Post-call webhook URL: `https://<your-app>.vercel.app/api/bolna/call-complete?token=<BOLNA_TOOL_SECRET>`
+
+Enable the execution webhook for both agents. The route accepts native Bolna payloads and waits for a terminal status before processing them. [Bolna webhook setup](https://github.com/bolna-ai/skills/blob/main/setup-webhook/SKILL.md)
 
 `call_outcome = distress` must never be stored with any detail beyond the label and must not be shown on the dashboard.
 
