@@ -1,8 +1,15 @@
 /**
  * SMS message templates in Kannada + numerals.
- * All templates kept under 3 UCS-2 segments (≤ 210 chars, ~70 chars/segment).
- * UCS-2 encoding: each Kannada character counts as ~1-2 bytes; segment limit is 70 chars.
+ * All templates kept within 3 UCS-2 segments. A single UCS-2 SMS holds 70
+ * characters; a multi-part one holds 67 per part, so 3 parts = 201 characters.
  */
+
+const MAX_CHARS = 3 * 67
+
+/** Number of UCS-2 SMS parts for a body of this length. */
+export function ucs2Segments(length: number): number {
+  return length <= 70 ? 1 : Math.ceil(length / 67)
+}
 
 export interface SmsTemplate {
   kind: "advice" | "pool_confirm"
@@ -11,35 +18,72 @@ export interface SmsTemplate {
   segments: number
 }
 
+const CROP_KN: Record<string, string> = { ragi: "ರಾಗಿ", tomato: "ಟೊಮೇಟೊ", tur: "ತೊಗರಿ" }
+const CONFIDENCE_KN: Record<string, string> = {
+  high: "ಹೆಚ್ಚು ಖಚಿತ",
+  medium: "ಸ್ವಲ್ಪ ಖಚಿತ",
+  low: "ಅಷ್ಟು ಖಚಿತ ಇಲ್ಲ",
+}
+
+export interface AdviceSmsOption {
+  id: string
+  mandi?: string
+  sayAmountRs: number
+  confidence: string
+}
+
+/** Kannada label for an option. Mandi names stay as stored (data.gov.in spelling). */
+function optionLabelKn(o: AdviceSmsOption): string {
+  switch (o.id) {
+    case "sell_local":
+      return `${o.mandi} ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟ`
+    case "sell_far_alone":
+      return `${o.mandi} ಮಂಡಿ (ಒಬ್ಬರೇ)`
+    case "sell_far_pooled":
+      return `${o.mandi}ಗೆ ಹಂಚಿಕೆ ಲಾರಿ`
+    case "store_loan":
+      return "ಗೋದಾಮು + ಸಾಲ, ಸುಮಾರು 1 ತಿಂಗಳು"
+    default:
+      return o.mandi ?? o.id
+  }
+}
+
 /**
- * Advice SMS: summarizes the top spoken options.
- * body must be ≤ 210 chars for ≤ 3 UCS-2 segments.
+ * Advice SMS, all in Kannada: crop, quantity, the spoken options with amount
+ * and confidence, the pool note and the no-recommendation closing.
+ * Fits 3 UCS-2 parts (201 chars): drops the lowest options first, never the closing.
  */
 export function adviceSmsTemplate(inputs: {
   to: string
   crop: string
   quantityQtls: number
-  options: Array<{ label: string; sayAmountRs: number; confidence: string }>
+  options: AdviceSmsOption[]
   poolAvailable: boolean
 }): SmsTemplate {
   const { to, crop, quantityQtls, options, poolAvailable } = inputs
 
-  const top = options.slice(0, 3)
-  const lines = top.map((o) => `${o.label}: ₹${o.sayAmountRs.toLocaleString("en-IN")} (${o.confidence})`)
-  const poolLine = poolAvailable ? "\nShared truck available - FPO will call." : ""
+  const head = `ಮಂಡಿ ಸಾಥಿ: ${CROP_KN[crop] ?? crop} ${quantityQtls} ಕ್ವಿಂಟಾಲ್\n`
+  // The pool line and the no-recommendation closing are never cut.
+  const tail = `${poolAvailable ? "\nಹಂಚಿಕೆ ಲಾರಿ ಸಾಧ್ಯ, FPO ಕರೆ ಮಾಡುತ್ತೆ." : ""}\nನಿರ್ಧಾರ ನಿಮ್ಮದು.`
+  const lines = options
+    .slice(0, 3)
+    .map(
+      (o) =>
+        `${optionLabelKn(o)}: ₹${o.sayAmountRs.toLocaleString("en-IN")} (${CONFIDENCE_KN[o.confidence] ?? o.confidence})`,
+    )
 
-  let body = `ಮಂಡಿ ಸಾಥಿ: ${crop} ${quantityQtls} ಕ್ವಿಂಟಾಲ್\n${lines.join("\n")}${poolLine}\nನಿರ್ಧಾರ ನಿಮ್ಮದು.`
+  // Drop the lowest-ranked options until the message fits in 3 parts.
+  while (lines.length > 1 && (head + lines.join("\n") + tail).length > MAX_CHARS) lines.pop()
+  let middle = lines.join("\n")
+  const room = MAX_CHARS - head.length - tail.length
+  if (middle.length > room) middle = middle.slice(0, Math.max(0, room - 1)) + "…"
 
-  // Ensure ≤ 3 UCS-2 segments (≤ 210 chars)
-  if (body.length > 210) {
-    body = body.slice(0, 207) + "..."
-  }
-
+  const body = head + middle + tail
   return {
     kind: "advice",
     to,
     body,
-    segments: Math.ceil(body.length / 70),
+    segments: ucs2Segments(body.length),
   }
 }
 
@@ -69,15 +113,15 @@ export function poolConfirmSmsTemplate(inputs: {
 
   let body = lines.join("\n")
 
-  if (body.length > 210) {
-    body = body.slice(0, 207) + "..."
+  if (body.length > MAX_CHARS) {
+    body = body.slice(0, MAX_CHARS - 1) + "…"
   }
 
   return {
     kind: "pool_confirm",
     to,
     body,
-    segments: Math.ceil(body.length / 70),
+    segments: ucs2Segments(body.length),
   }
 }
 

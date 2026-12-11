@@ -9,8 +9,8 @@ describe("SMS templates", () => {
       crop: "ragi",
       quantityQtls: 15,
       options: [
-        { label: "Sell at Kolar", sayAmountRs: 28900, confidence: "high" },
-        { label: "Shared truck to Chintamani", sayAmountRs: 33000, confidence: "high" },
+        { id: "sell_local", mandi: "Kolar", sayAmountRs: 28900, confidence: "high" },
+        { id: "sell_far_pooled", mandi: "Chintamani", sayAmountRs: 33000, confidence: "high" },
       ],
       poolAvailable: true,
     })
@@ -31,6 +31,42 @@ describe("SMS templates", () => {
 
     it("body length is ≤ 210 characters", () => {
       expect(template.body.length).toBeLessThanOrEqual(210)
+    })
+  })
+
+  describe("adviceSmsTemplate fitting", () => {
+    it("keeps the pool line and closing when the real Bangarpet options overflow", () => {
+      const t = adviceSmsTemplate({
+        to: "+919999999999",
+        crop: "tomato",
+        quantityQtls: 15,
+        options: [
+          { id: "sell_far_pooled", mandi: "Bangarpet APMC", sayAmountRs: 20100, confidence: "medium" },
+          { id: "sell_far_alone", mandi: "Bangarpet APMC", sayAmountRs: 18900, confidence: "medium" },
+          { id: "sell_local", mandi: "Srinivasapur APMC", sayAmountRs: 13200, confidence: "medium" },
+        ],
+        poolAvailable: true,
+      })
+      expect(t.body.length).toBeLessThanOrEqual(201)
+      expect(t.segments).toBeLessThanOrEqual(3)
+      expect(t.body).toContain("ಹಂಚಿಕೆ ಲಾರಿ ಸಾಧ್ಯ, FPO ಕರೆ ಮಾಡುತ್ತೆ.")
+      expect(t.body.startsWith("ಮಂಡಿ ಸಾಥಿ: ಟೊಮೇಟೊ 15 ಕ್ವಿಂಟಾಲ್")).toBe(true)
+      expect(t.body).not.toMatch(/Sell|Shared|medium/)
+      expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
+      expect(t.body).toContain("Bangarpet APMCಗೆ ಹಂಚಿಕೆ ಲಾರಿ: ₹20,100 (ಸ್ವಲ್ಪ ಖಚಿತ)")
+      expect(t.body).not.toContain("...")
+    })
+
+    it("truncates a single very long option but still keeps the closing", () => {
+      const t = adviceSmsTemplate({
+        to: "",
+        crop: "ragi",
+        quantityQtls: 5,
+        options: [{ id: "sell_local", mandi: "x".repeat(300), sayAmountRs: 1000, confidence: "low" }],
+        poolAvailable: false,
+      })
+      expect(t.body.length).toBeLessThanOrEqual(201)
+      expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
     })
   })
 

@@ -70,7 +70,8 @@ export async function persistAdvice({
         crop,
         quantityQtls: qtl,
         options: advice.ranked.spoken.map((o) => ({
-          label: o.label,
+          id: o.id,
+          mandi: o.id === "store_loan" ? undefined : o.mandi,
           sayAmountRs: o.sayAmountRs,
           confidence: o.confidence,
         })),
