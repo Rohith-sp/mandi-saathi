@@ -9,6 +9,9 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
+  // Dev only: let the page work when opened through a Cloudflare quick tunnel
+  // (used to test Bolna against a local server). No effect in production.
+  allowedDevOrigins: ["*.trycloudflare.com"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]
   },
