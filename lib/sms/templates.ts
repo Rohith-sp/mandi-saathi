@@ -5,6 +5,8 @@
  */
 
 const MAX_CHARS = 3 * 67
+// The Kannada advice SMS may use a 4th part so all three spoken options fit.
+const ADVICE_KN_MAX_CHARS = 4 * 67
 
 /** Number of UCS-2 SMS parts for a body of this length. */
 export function ucs2Segments(length: number): number {
@@ -19,10 +21,30 @@ export interface SmsTemplate {
 }
 
 const CROP_KN: Record<string, string> = { ragi: "ರಾಗಿ", tomato: "ಟೊಮೇಟೊ", tur: "ತೊಗರಿ" }
+const CROP_EN: Record<string, string> = { ragi: "Ragi", tomato: "Tomato", tur: "Tur" }
 const CONFIDENCE_KN: Record<string, string> = {
   high: "ಹೆಚ್ಚು ಖಚಿತ",
   medium: "ಸ್ವಲ್ಪ ಖಚಿತ",
   low: "ಅಷ್ಟು ಖಚಿತ ಇಲ್ಲ",
+}
+
+/**
+ * Kannada spelling of each seeded mandi's town, keyed by `mandis.name`
+ * (data.gov.in spelling). Unknown names fall back to the stored name.
+ * TODO: move to a `mandis.name_kn` column and have a native speaker check it.
+ */
+const MANDI_KN: Record<string, string> = {
+  "APMC Hubballi": "ಹುಬ್ಬಳ್ಳಿ",
+  "Bangarpet APMC": "ಬಂಗಾರಪೇಟೆ",
+  "Bengaluru APMC": "ಬೆಂಗಳೂರು",
+  "Chickkaballapura APMC": "ಚಿಕ್ಕಬಳ್ಳಾಪುರ",
+  "Chintamani APMC": "ಚಿಂತಾಮಣಿ",
+  "Doddaballapur APMC": "ದೊಡ್ಡಬಳ್ಳಾಪುರ",
+  "Hoskote APMC": "ಹೊಸಕೋಟೆ",
+  "Kolar APMC": "ಕೋಲಾರ",
+  "Malur APMC": "ಮಾಲೂರು",
+  "Mulbagal APMC": "ಮುಳಬಾಗಿಲು",
+  "Srinivasapur APMC": "ಶ್ರೀನಿವಾಸಪುರ",
 }
 
 export interface AdviceSmsOption {
@@ -32,59 +54,95 @@ export interface AdviceSmsOption {
   confidence: string
 }
 
-/** Kannada label for an option. Mandi names stay as stored (data.gov.in spelling). */
-function optionLabelKn(o: AdviceSmsOption): string {
-  switch (o.id) {
-    case "sell_local":
-      return `${o.mandi} ಮಂಡಿಯಲ್ಲಿ ಮಾರಾಟ`
-    case "sell_far_alone":
-      return `${o.mandi} ಮಂಡಿ (ಒಬ್ಬರೇ)`
-    case "sell_far_pooled":
-      return `${o.mandi}ಗೆ ಹಂಚಿಕೆ ಲಾರಿ`
-    case "store_loan":
-      return "ಗೋದಾಮು + ಸಾಲ, ಸುಮಾರು 1 ತಿಂಗಳು"
-    default:
-      return o.mandi ?? o.id
-  }
-}
-
-/**
- * Advice SMS, all in Kannada: crop, quantity, the spoken options with amount
- * and confidence, the pool note and the no-recommendation closing.
- * Fits 3 UCS-2 parts (201 chars): drops the lowest options first, never the closing.
- */
-export function adviceSmsTemplate(inputs: {
+interface AdviceSmsInputs {
   to: string
   crop: string
   quantityQtls: number
   options: AdviceSmsOption[]
   poolAvailable: boolean
-}): SmsTemplate {
-  const { to, crop, quantityQtls, options, poolAvailable } = inputs
+}
 
+function optionLabelKn(o: AdviceSmsOption): string {
+  const town = o.mandi ? (MANDI_KN[o.mandi] ?? o.mandi) : ""
+  switch (o.id) {
+    case "sell_local":
+      return `${town} ಮಂಡಿಯಲ್ಲಿ`
+    case "sell_far_alone":
+      return `${town} ಮಂಡಿ, ನೀವೊಬ್ಬರೇ`
+    case "sell_far_pooled":
+      return `${town}ಗೆ ಹಂಚಿಕೆ ಲಾರಿ`
+    case "store_loan":
+      return "ಗೋದಾಮು, ಸಾಲ, 1 ತಿಂಗಳ ನಂತರ ಮಾರಾಟ"
+    default:
+      return town
+  }
+}
+
+function optionLabelEn(o: AdviceSmsOption): string {
+  const town = (o.mandi ?? "").replace(/\s*APMC\s*/g, " ").trim()
+  switch (o.id) {
+    case "sell_local":
+      return `Sell at ${town} mandi`
+    case "sell_far_alone":
+      return `Sell at ${town} mandi, alone`
+    case "sell_far_pooled":
+      return `Shared truck to ${town} mandi`
+    case "store_loan":
+      return "Store in warehouse, take loan, sell in about a month"
+    default:
+      return town
+  }
+}
+
+/**
+ * Numbered option lines between a fixed head and tail. Drops the lowest
+ * options until the body fits; the tail (pool note + "decision is yours")
+ * is never cut.
+ */
+function fitBody(head: string, lines: string[], tail: string, maxChars: number, ellipsis: string): string {
+  const numbered = () => lines.map((l, i) => `${i + 1}. ${l}`).join("\n")
+  while (lines.length > 1 && (head + numbered() + tail).length > maxChars) lines.pop()
+  let middle = numbered()
+  const room = maxChars - head.length - tail.length
+  if (middle.length > room) middle = middle.slice(0, Math.max(0, room - ellipsis.length)) + ellipsis
+  return head + middle + tail
+}
+
+/**
+ * Advice SMS in Kannada only (Unicode, ≤ 4 parts = 268 chars, so all three
+ * spoken options fit): crop, quantity,
+ * the spoken options with amount and confidence, the pool note and the
+ * no-recommendation closing.
+ */
+export function adviceSmsTemplate(inputs: AdviceSmsInputs): SmsTemplate {
+  const { to, crop, quantityQtls, options, poolAvailable } = inputs
   const head = `ಮಂಡಿ ಸಾಥಿ: ${CROP_KN[crop] ?? crop} ${quantityQtls} ಕ್ವಿಂಟಾಲ್\n`
-  // The pool line and the no-recommendation closing are never cut.
-  const tail = `${poolAvailable ? "\nಹಂಚಿಕೆ ಲಾರಿ ಸಾಧ್ಯ, FPO ಕರೆ ಮಾಡುತ್ತೆ." : ""}\nನಿರ್ಧಾರ ನಿಮ್ಮದು.`
+  const tail = `${poolAvailable ? "\nಹಂಚಿಕೆ ಲಾರಿಗೆ ರೈತ ಸಂಘ ಕರೆ ಮಾಡುತ್ತೆ." : ""}\nನಿರ್ಧಾರ ನಿಮ್ಮದು.`
   const lines = options
     .slice(0, 3)
-    .map(
-      (o) =>
-        `${optionLabelKn(o)}: ₹${o.sayAmountRs.toLocaleString("en-IN")} (${CONFIDENCE_KN[o.confidence] ?? o.confidence})`,
-    )
+    .map((o) => `${optionLabelKn(o)} ₹${o.sayAmountRs.toLocaleString("en-IN")} (${CONFIDENCE_KN[o.confidence] ?? o.confidence})`)
+  const body = fitBody(head, lines, tail, ADVICE_KN_MAX_CHARS, "…")
+  return { kind: "advice", to, body, segments: ucs2Segments(body.length) }
+}
 
-  // Drop the lowest-ranked options until the message fits in 3 parts.
-  while (lines.length > 1 && (head + lines.join("\n") + tail).length > MAX_CHARS) lines.pop()
-  let middle = lines.join("\n")
-  const room = MAX_CHARS - head.length - tail.length
-  if (middle.length > room) middle = middle.slice(0, Math.max(0, room - 1)) + "…"
+/** GSM-7 parts: 160 chars single, 153 per part when split. */
+export function gsm7Segments(length: number): number {
+  return length <= 160 ? 1 : Math.ceil(length / 153)
+}
 
-  const body = head + middle + tail
-  return {
-    kind: "advice",
-    to,
-    body,
-    segments: ucs2Segments(body.length),
-  }
+/**
+ * The same advice in English, plain GSM-7 text only ("Rs", no ₹) so it stays
+ * cheap: ≤ 3 parts = 459 chars. Sent right after the Kannada SMS.
+ */
+export function adviceSmsTemplateEn(inputs: AdviceSmsInputs): SmsTemplate {
+  const { to, crop, quantityQtls, options, poolAvailable } = inputs
+  const head = `Mandi Saathi: ${CROP_EN[crop] ?? crop}, ${quantityQtls} quintal\n`
+  const tail = `${poolAvailable ? "\nShared truck possible. Your FPO will call you." : ""}\nThese are estimates. The decision is yours.`
+  const lines = options
+    .slice(0, 3)
+    .map((o) => `${optionLabelEn(o)}: Rs ${o.sayAmountRs.toLocaleString("en-IN")} (${o.confidence} confidence)`)
+  const body = fitBody(head, lines, tail, 3 * 153, "...")
+  return { kind: "advice", to, body, segments: gsm7Segments(body.length) }
 }
 
 /**
@@ -126,8 +184,9 @@ export function poolConfirmSmsTemplate(inputs: {
 }
 
 /**
- * Validate that a template fits within 3 UCS-2 segments.
+ * Validate segment count: advice SMS up to 4 parts, others up to 3.
  */
 export function validateTemplate(template: SmsTemplate): { ok: boolean; segments: number } {
-  return { ok: template.segments <= 3, segments: template.segments }
+  const limit = template.kind === "advice" ? 4 : 3
+  return { ok: template.segments <= limit, segments: template.segments }
 }

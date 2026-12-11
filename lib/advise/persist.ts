@@ -3,7 +3,7 @@ import "server-only"
 import type { createServiceClient } from "../supabase/server"
 import { saveSaleRequest, upsertFarmer } from "../data/advise"
 import { sendSms } from "../sms/client"
-import { adviceSmsTemplate } from "../sms/templates"
+import { adviceSmsTemplate, adviceSmsTemplateEn } from "../sms/templates"
 import type { AdviceResult } from "./build-advice"
 
 /**
@@ -62,25 +62,23 @@ export async function persistAdvice({
     console.error("advise persist failed:", err instanceof Error ? err.message : "unknown")
   }
 
+  const smsInputs = {
+    to: callerPhone,
+    crop,
+    quantityQtls: qtl,
+    options: advice.ranked.spoken.map((o) => ({
+      id: o.id,
+      mandi: o.id === "store_loan" ? undefined : o.mandi,
+      sayAmountRs: o.sayAmountRs,
+      confidence: o.confidence,
+    })),
+    poolAvailable: advice.ranked.poolAvailable,
+  }
   try {
-    await sendSms({
-      to: callerPhone,
-      body: adviceSmsTemplate({
-        to: callerPhone,
-        crop,
-        quantityQtls: qtl,
-        options: advice.ranked.spoken.map((o) => ({
-          id: o.id,
-          mandi: o.id === "store_loan" ? undefined : o.mandi,
-          sayAmountRs: o.sayAmountRs,
-          confidence: o.confidence,
-        })),
-        poolAvailable: advice.ranked.poolAvailable,
-      }).body,
-      kind: "advice",
-      farmerId,
-      supabase,
-    })
+    // Two SMS per call: the full advice in Kannada, then the same in English.
+    for (const template of [adviceSmsTemplate(smsInputs), adviceSmsTemplateEn(smsInputs)]) {
+      await sendSms({ to: callerPhone, body: template.body, kind: "advice", farmerId, supabase })
+    }
   } catch (err) {
     console.error("advise sms failed:", err instanceof Error ? err.message : "unknown")
   }

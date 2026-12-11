@@ -258,7 +258,7 @@ describe("POST /api/advise", () => {
     expect(mocks.saveSaleRequest).toHaveBeenCalledWith(
       expect.objectContaining({ id: json.request_id, callId: "call-1", farmerId: "farmer-1" })
     )
-    expect(mocks.sendSms).toHaveBeenCalledTimes(1)
+    expect(mocks.sendSms).toHaveBeenCalledTimes(2) // Kannada + English
   })
 
   it("normalizes crop case, defers nothing without caller_phone, sms_queued=false", async () => {

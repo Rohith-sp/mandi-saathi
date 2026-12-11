@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from "vitest"
-import { adviceSmsTemplate, poolConfirmSmsTemplate, validateTemplate } from "../lib/sms/templates"
+import { adviceSmsTemplate, adviceSmsTemplateEn, poolConfirmSmsTemplate, validateTemplate } from "../lib/sms/templates"
 import { gatewayErrorCode, sendSms, toE164India } from "../lib/sms/client"
 
 describe("SMS templates", () => {
@@ -23,49 +23,55 @@ describe("SMS templates", () => {
       expect(template.body.length).toBeGreaterThan(0)
     })
 
-    it("segment count is ≤ 3 UCS-2 segments", () => {
+    it("fits 4 UCS-2 parts", () => {
       const result = validateTemplate(template)
       expect(result.ok).toBe(true)
-      expect(result.segments).toBeLessThanOrEqual(3)
-    })
-
-    it("body length is ≤ 210 characters", () => {
-      expect(template.body.length).toBeLessThanOrEqual(210)
+      expect(template.body.length).toBeLessThanOrEqual(268)
     })
   })
 
-  describe("adviceSmsTemplate fitting", () => {
-    it("keeps the pool line and closing when the real Bangarpet options overflow", () => {
-      const t = adviceSmsTemplate({
-        to: "+919999999999",
-        crop: "tomato",
-        quantityQtls: 15,
-        options: [
-          { id: "sell_far_pooled", mandi: "Bangarpet APMC", sayAmountRs: 20100, confidence: "medium" },
-          { id: "sell_far_alone", mandi: "Bangarpet APMC", sayAmountRs: 18900, confidence: "medium" },
-          { id: "sell_local", mandi: "Srinivasapur APMC", sayAmountRs: 13200, confidence: "medium" },
-        ],
-        poolAvailable: true,
-      })
-      expect(t.body.length).toBeLessThanOrEqual(201)
-      expect(t.segments).toBeLessThanOrEqual(3)
-      expect(t.body).toContain("ಹಂಚಿಕೆ ಲಾರಿ ಸಾಧ್ಯ, FPO ಕರೆ ಮಾಡುತ್ತೆ.")
-      expect(t.body.startsWith("ಮಂಡಿ ಸಾಥಿ: ಟೊಮೇಟೊ 15 ಕ್ವಿಂಟಾಲ್")).toBe(true)
-      expect(t.body).not.toMatch(/Sell|Shared|medium/)
-      expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
-      expect(t.body).toContain("Bangarpet APMCಗೆ ಹಂಚಿಕೆ ಲಾರಿ: ₹20,100 (ಸ್ವಲ್ಪ ಖಚಿತ)")
-      expect(t.body).not.toContain("...")
+  describe("advice SMS pair (Kannada + English)", () => {
+    const demo = {
+      to: "+919999999999",
+      crop: "tomato",
+      quantityQtls: 15,
+      options: [
+        { id: "sell_far_pooled", mandi: "Bangarpet APMC", sayAmountRs: 20100, confidence: "medium" },
+        { id: "sell_far_alone", mandi: "Bangarpet APMC", sayAmountRs: 18900, confidence: "medium" },
+        { id: "sell_local", mandi: "Srinivasapur APMC", sayAmountRs: 13200, confidence: "medium" },
+      ],
+      poolAvailable: true,
+    }
+
+    it("Kannada SMS has no English words except the rupee digits and keeps all three options", () => {
+      const t = adviceSmsTemplate(demo)
+      expect(t.body).toBe(
+        "ಮಂಡಿ ಸಾಥಿ: ಟೊಮೇಟೊ 15 ಕ್ವಿಂಟಾಲ್\n" +
+          "1. ಬಂಗಾರಪೇಟೆಗೆ ಹಂಚಿಕೆ ಲಾರಿ ₹20,100 (ಸ್ವಲ್ಪ ಖಚಿತ)\n" +
+          "2. ಬಂಗಾರಪೇಟೆ ಮಂಡಿ, ನೀವೊಬ್ಬರೇ ₹18,900 (ಸ್ವಲ್ಪ ಖಚಿತ)\n" +
+          "3. ಶ್ರೀನಿವಾಸಪುರ ಮಂಡಿಯಲ್ಲಿ ₹13,200 (ಸ್ವಲ್ಪ ಖಚಿತ)\n" +
+          "ಹಂಚಿಕೆ ಲಾರಿಗೆ ರೈತ ಸಂಘ ಕರೆ ಮಾಡುತ್ತೆ.\n" +
+          "ನಿರ್ಧಾರ ನಿಮ್ಮದು.",
+      )
+      expect(t.body).not.toMatch(/[A-Za-z]/)
+      expect(validateTemplate(t).ok).toBe(true)
     })
 
-    it("truncates a single very long option but still keeps the closing", () => {
+    it("English SMS is plain GSM-7 text with all three options and the closing", () => {
+      const t = adviceSmsTemplateEn(demo)
+      expect(t.body).toContain("1. Shared truck to Bangarpet mandi: Rs 20,100 (medium confidence)")
+      expect(t.body).toContain("3. Sell at Srinivasapur mandi: Rs 13,200 (medium confidence)")
+      expect(t.body.endsWith("The decision is yours.")).toBe(true)
+      expect(t.body).not.toMatch(/[^\x20-\x7E\n]/)
+      expect(t.segments).toBeLessThanOrEqual(3)
+    })
+
+    it("drops lowest options first and never cuts the closing", () => {
       const t = adviceSmsTemplate({
-        to: "",
-        crop: "ragi",
-        quantityQtls: 5,
+        ...demo,
         options: [{ id: "sell_local", mandi: "x".repeat(300), sayAmountRs: 1000, confidence: "low" }],
-        poolAvailable: false,
       })
-      expect(t.body.length).toBeLessThanOrEqual(201)
+      expect(t.body.length).toBeLessThanOrEqual(268)
       expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
     })
   })
@@ -235,8 +241,10 @@ describe("SMS templates", () => {
       expect(validateTemplate({ kind: "advice", to: "", body: "hello", segments: 1 }).ok).toBe(true)
     })
 
-    it("rejects templates with > 3 segments", () => {
-      expect(validateTemplate({ kind: "advice", to: "", body: "", segments: 4 }).ok).toBe(false)
+    it("rejects advice over 4 parts and pool_confirm over 3", () => {
+      expect(validateTemplate({ kind: "advice", to: "", body: "", segments: 4 }).ok).toBe(true)
+      expect(validateTemplate({ kind: "advice", to: "", body: "", segments: 5 }).ok).toBe(false)
+      expect(validateTemplate({ kind: "pool_confirm", to: "", body: "", segments: 4 }).ok).toBe(false)
     })
   })
 })
