@@ -46,8 +46,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
   - Done when: route tests with mocked data return golden case A; curl against preview returns real options in < 1.5 s.
 - [x] **T1.5 SMS module.** `lib/sms` with templates (advice, pool confirm) in Kannada + numerals, ≤ 3 UCS-2 segments; `sms_log` writes. Fallback to `TEST_PHONE` when caller phone missing.
   - Done when: unit test asserts template length; real SMS received on a verified number.
-- [~] **T1.6 Connect Bolna tool.** Replace TEST MODE step with the tool per VOICE_AGENT.md §2; update prompt from `docs/bolna-prompts.md`; find caller-number variable.
-  - Status (2026-12-12): tool wired; a real phone call reached `/api/advise` via a local tunnel and saved the request with Bolna's execution ID as `call_id` and the caller number (so `user_number` / `execution_id` do arrive). Post-call webhook test returned 200; extractions `pool_interest` / `call_outcome` added. Remaining: SMS to the caller (needs T1.8) and one call to confirm `pool_interest` is stored.
+- [x] **T1.6 Connect Bolna tool.** Replace TEST MODE step with the tool per VOICE_AGENT.md §2; update prompt from `docs/bolna-prompts.md`; find caller-number variable.
+  - Status (2026-12-12): tool wired; a real phone call reached `/api/advise` via a local tunnel and saved the request with Bolna's execution ID as `call_id` and the caller number (so `user_number` / `execution_id` do arrive). Post-call webhook test returned 200; extractions `pool_interest` / `call_outcome` added. Done 2026-12-12: phone call (tomato, 15 qtl, Srinivaspur) stored `pool_interest = true`, duration 117 s, and the caller received the advice SMS.
   - Done when: test script 1 passes on a phone call with real numbers and SMS to the caller.
 - [x] **T1.7 Dashboard skeleton.** Login page (Supabase email magic link), layout, `/requests` table (crop, qty, village, created, pool_interest, status). Mobile-friendly.
   - Done when: operator sees only own FPO rows (test with a second FPO user).
@@ -71,8 +71,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [ ] **T2.7 Voice test pass.** Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
   - Status: BLOCKED. Needs human: voice test pass on real phone calls.
 
-- [~] **T1.8 Local SMS gateway.** Per `docs/PLAN_B.md` "SMS": replace Twilio in `lib/sms/client.ts` with the Android gateway, remove the `twilio` dependency, tests in `tests/sms.test.ts`. Done when an advice SMS reaches an unverified Indian number from the gateway phone. Used by Plans A and B.
-  - Status (2026-12-12): code done. `lib/sms/client.ts` sends via SMS Gate cloud (`POST {SMS_GATEWAY_URL}/messages`, Basic auth, E.164 +91), `twilio` removed, tests pass. Pending: gateway phone set up and one live SMS.
+- [x] **T1.8 Local SMS gateway.** Per `docs/PLAN_B.md` "SMS": replace Twilio in `lib/sms/client.ts` with the Android gateway, remove the `twilio` dependency, tests in `tests/sms.test.ts`. Done when an advice SMS reaches an unverified Indian number from the gateway phone. Used by Plans A and B.
+  - Done 2026-12-12: SMS Gate cloud mode live; advice SMS delivered to unverified Indian numbers. Each call sends two SMS: Kannada (≤ 4 parts) then English (GSM-7, ≤ 3 parts).
 - [ ] **T2.8 Plan B: browser voice fallback.** Per `docs/PLAN_B.md`. Gates first (Lyzr Kannada test, mid-call tool test against webhook.site, per-session variables), then OTP routes, `/api/voice/session`, `/talk` page, `LYZR_TOOL_SECRET` in `lib/auth.ts`. Done when a verified phone completes a browser call and receives the advice SMS.
 
 ## M3 — Prove and package (9–13 Dec)
