@@ -8,6 +8,42 @@ import { recordMemberResponse } from "@/lib/pooling/respond"
 
 const executionId = z.string().trim().min(1).max(200)
 const duration = z.coerce.number().min(0).transform(Math.round).nullish()
+// LLM extractions are free text ("Yes", "no.", "not asked"). Normalise them, and drop
+// anything unrecognised instead of rejecting the webhook and losing the duration.
+const poolInterest = z.preprocess((value) => {
+  if (typeof value !== "string") return undefined
+  const word = value.toLowerCase().replace(/[^a-z_ ]/g, "").trim().replace(/\s+/g, "_")
+  return ["yes", "no", "not_asked"].includes(word) ? word : undefined
+}, z.enum(["yes", "no", "not_asked"]).optional())
+const callOutcome = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim().toLowerCase().slice(0, 100) : undefined),
+  z.string().optional(),
+)
+// Bolna nests extractions by category, each value an object with the chosen answer
+// in `objective` (or `subjective` for free text):
+//   { all_result: { pool_interest: { objective: "yes", ... } } }
+// Flatten that to { pool_interest: "yes" }. A flat { pool_interest: "yes" } also works.
+const EXTRACTION_KEYS = ["pool_interest", "call_outcome"] as const
+function answerOf(value: unknown): unknown {
+  if (value && typeof value === "object") {
+    const v = value as { objective?: unknown; subjective?: unknown }
+    return v.objective ?? v.subjective
+  }
+  return value
+}
+function flattenExtractions(data: unknown): unknown {
+  if (!data || typeof data !== "object") return data
+  const source = data as Record<string, unknown>
+  const groups = [source, ...Object.values(source).filter(
+    (v): v is Record<string, unknown> => !!v && typeof v === "object",
+  )]
+  const flat: Record<string, unknown> = {}
+  for (const key of EXTRACTION_KEYS) {
+    const group = groups.find((g) => key in g)
+    if (group) flat[key] = answerOf(group[key])
+  }
+  return flat
+}
 const terminalStatuses = new Set([
   "completed", "canceled", "failed", "stopped", "error", "balance-low", "busy", "no-answer",
 ])
@@ -17,12 +53,10 @@ const callCompleteSchema = z.object({
   id: z.union([executionId, z.number().int().nonnegative().transform(String)]).optional(),
   status: z.string().max(100).optional(),
   conversation_duration: duration,
-  extracted_data: z
-    .object({
-      pool_interest: z.enum(["yes", "no", "not_asked"]).optional(),
-      call_outcome: z.string().max(100).optional(),
-    })
-    .nullish(),
+  extracted_data: z.preprocess(
+    flattenExtractions,
+    z.object({ pool_interest: poolInterest, call_outcome: callOutcome }).nullish(),
+  ),
   telephony_data: z
     .object({
       to_number: z.string().max(32).optional(),

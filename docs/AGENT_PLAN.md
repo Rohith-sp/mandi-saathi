@@ -1,97 +1,128 @@
-# Agent plan: from here to submission (as of 2026-12-01)
+# Plan: from here to submission (as of 2026-12-11)
 
-The deadline is to submit by **Dec 12**, with Dec 13 as buffer. Feature freeze is **Dec 10**.
+Single plan for the remaining work. `docs/TASKS.md` stays the checklist; `docs/PLAN_B.md` holds the Plan B design. The previous version of this file (dated 2026-12-01) is in git history.
 
-Each agent owns a fixed set of files, so several agents can run at the same time without editing the same file. Humans (H) do the steps that need accounts, phones or the field.
+Owners: **Me** = the coding agent in this repo. **Team** = teammates on Bolna and telephony. **User** = Rohith (accounts, phones, decisions).
 
-## Done so far
+## Where we are
 
-- All backend code paths from T0.1 to T2.6 exist. A hardening pass fixed:
-  - **Advise:** the village coordinates bug, inserts that failed, and the ISO week calculation.
-  - **Security:** RLS, the PKCE login flow, and pooling race conditions.
-  - **Latency:** `/api/advise` now makes 2 database round trips instead of 8–11.
-  - **Scripts:** pagination and held-out backtests.
-- `npm run check` (real ESLint, typecheck, 107 tests) and `next build` both pass. All of this is pushed to `main`.
-- The design is approved: see [DESIGN.md](DESIGN.md) and the mockup linked there.
+- Done and tested: advice API, calc, price ingestion, forecasts, pooling, dashboard, landing page. `npm run check` passes: 179 tests. Migrations 0000–0008 applied; 2,638 villages and 11 mandis seeded; 0 warehouses.
+- Not done: nothing is deployed; no voice agent is wired to the live API; SMS code still uses Twilio, which is being removed (T1.8).
+- Decided on 2026-12-11:
+  - Plan A: phone call (Bolna).
+  - Plan B: browser voice (Lyzr) on a self-serve link with OTP.
+  - SMS for both plans: local Android gateway only. Twilio is removed from the project.
+  - Phone calling: Bolna. Backup if Bolna fails: Edesy trial (Indian, Kannada advertised) or Lyzr telephony via Plivo/Telnyx; decide after the Lyzr checks (P3).
+  - Storage loan: stays deferred, per the Round 2 section of TASKS. No warehouse is seeded.
 
-## Rules for every agent
+## Step 1: fix-ups now (Me, no blockers)
 
-- Read `AGENTS.md` and the doc that governs your area before editing.
-- Edit only the files you own. If you need a change elsewhere, write it down for the owning agent.
-- Run `npm run check` before calling a task done. Make small commits, one task each, with no co-author trailer.
-- Never apply migrations, use real secrets, or invent data. Leave those for a human step.
-- Mark the task's checkbox in `docs/TASKS.md` in the same commit.
+1. **SMS gateway choice: SMS Gate for Android (sms-gate.app).**
+   - Why: Apache-2.0, free cloud relay, HTTP Basic auth. The env names already in `.env.example` (`SMS_GATEWAY_URL/USER/PASSWORD`) match it.
+   - Rejected: textbee. Its free tier is 50 SMS/day and its licence is AGPL.
+2. **`PROGRESS.md` credentials table:** SMS row changes from Twilio to the gateway.
+3. **`docs/TASKS.md`:** T0.3 note says warehouses are deferred.
+4. **`INSTRUCTIONS.md`** is untracked. User decides whether it is committed.
 
-## Phase A: make it run on real data (Dec 1–4)
+## Step 2: blocked on people (exact asks)
 
-| ID | Owner | Task | Files | Done when |
-|---|---|---|---|---|
-| A1 | H | Apply migrations 0004, 0005 and 0006 (`supabase migration repair` for 0001 first if needed), then `npm run db:types` | Supabase | Types regenerate without diff |
-| A2 | **Agent: data** | Remove the `TODO: regenerate types` casts once A1 is done | `lib/pooling/db.ts`, `lib/data/*`, `lib/advise/*` | `npm run check` passes with no casts |
-| A3 | H | Collect real Kolar-area mandis (exact data.gov.in `market` strings), villages and warehouses with coordinates | `supabase/seed/reference.json` | At least 3 mandis within 80 km of Mulbagal |
-| A4 | **Agent: data** | Run seed, ingest, backfill, forecasts and backtest. Record held-out coverage | `docs/data-notes.md` | Coverage number recorded; demo pairs have forecasts |
-| A5 | H | Set `INGEST_DISTRICTS` to districts that have data; add secrets in Vercel and GitHub Actions; link the Vercel project | Vercel, GitHub | Preview deploy is live |
-| A6 | H | Supabase Auth: add `<site>/auth/callback` to the redirect URLs; create operator users and `operators` rows | Supabase | Operator logs in and sees only their FPO |
-| A7 | **Agent: data** | Write `tests/clean.test.ts` (it was blocked by permissions earlier) | `tests/clean.test.ts` | Test passes |
-
-## Phase B: frontend build (Dec 2–8), following DESIGN.md
-
-| ID | Owner | Task | Files | Done when |
-|---|---|---|---|---|
-| B1 | **Agent: ui-shell** | Tailwind theme tokens and fonts; shadcn setup (only the needed components); sidebar layout | `tailwind.config.js`, `app/globals.css`, `app/layout.tsx`, `app/(dashboard)/layout.tsx`, `components/ui/*` | Matches the mockup; works at 360 px |
-| B2 | **Agent: ui-shell** | Login screen (split panel, password and email-link tabs) | `app/login/*` | Both sign-in modes work |
-| B3 | **Agent: ui-pages** | Requests data table (filters, pagination, masked phone numbers, Kannada names) | `app/(dashboard)/requests/*` | Server-paginated, filters validated |
-| B4 | **Agent: ui-pages** | Pools list and detail pages, plus the confirm form | `app/(dashboard)/pools/*` | Confirm works; 409 shown clearly |
-| B5 | **Agent: ui-pages** | Prices page with charts (latest price and staleness, P10/P50/P90 band) | `app/(dashboard)/prices/*` | Uses `latest_prices`; no full-history fetch |
-| B6 | **Agent: ui-pages** | Map page (Leaflet + OSM), T2.6 | `app/(dashboard)/map/*` | Requests plotted; no phone numbers on the map |
-| B7 | **Agent: ui-landing** | Public landing page at `/` from the mockup; signed-in operators redirect to `/requests` | `app/page.tsx`, `app/(marketing)/*` | Matches the mockup; no invented numbers |
-
-B1 must finish before B3–B7 start. After B1, B3–B7 can run in parallel because they touch different folders.
-
-## Phase C: voice (Dec 4–9)
-
-| ID | Owner | Task | Files | Done when |
-|---|---|---|---|---|
-| C1 | H | Configure the Bolna advice tool and prompt from `docs/bolna-prompts.md`; find the caller-number and execution-id variables | Bolna UI | Test script 1 works on a real phone |
-| C2 | H | Bolna pool-confirm agent; post-call webhook to `/api/bolna/call-complete?token=…` | Bolna UI | `no_answer` is recorded |
-| C3 | **Agent: voice** | Update code and docs for the verified Bolna field names | `app/api/bolna/*`, `docs/VOICE_AGENT.md` | Webhook tests use the real payload shape |
-| C4 | H + **Agent: voice** | Run all 10 voice scripts (T2.7); the agent fixes prompt text and logs results | `docs/bolna-prompts.md`, `docs/test-log.md` | All 10 logged as pass or with a known issue |
-| C5 | H + **Agent: voice** | Lyzr L1 (voice trial vs Bolna) and L3 (simulated farmer for C4) | `docs/test-log.md` | Decision recorded: Bolna or Lyzr |
-
-## Phase D: polish and submit (Dec 9–12)
-
-| ID | Owner | Task | Done when |
+| # | Ask | Owner | Unblocks |
 |---|---|---|---|
-| D1 | **Agent: review** | Read-only review of the full diff since the hardening pass (correctness, security, AGENTS.md rules) | Findings fixed by the owning agents |
-| D2 | H | Field validation: 2–3 calls with farmers or an FPO person (T3.2) | Reactions noted; real cost numbers put in `lib/calc/config.ts` |
-| D3 | **Agent: docs** | Sync `docs/TASKS.md`, fix `PROGRESS.md` (T0.2, T0.4 and T2.7 were blocked, not done), rewrite `README.md` with how to run, test results and backtest coverage (T3.4) | Docs match reality |
-| D4 | H | Feature freeze Dec 10; record the demo video, 2–3 min split screen (T3.3) | Video recorded |
-| D5 | H | Submit (T3.5) | Submitted by Dec 12 |
+| P1 | Vercel project linked to the repo; env vars from `.env.example` set in Vercel and GitHub Actions secrets; Supabase auth redirect set to the Vercel URL | User | Everything hosted: Bolna and Lyzr tools need a public URL, plus cron and a real SMS test |
+| P2 | Spare Android phone with an SMS pack. Install SMS Gate and sign up for cloud mode. Give the username and password; I put them in `.env.local`, and the user puts them in Vercel. | User | T1.8 live test, OTP, demo SMS |
+| P3 | Lyzr checks: (a) Kannada Playground test; (b) a custom tool pointed at webhook.site fires mid-session, with headers and a session id; (c) dynamic variables can be set per session at `sessions/start` | User | Plan B build |
+| P4 | Telephony answers for the missed-call option: (a) is the number farmers dial Indian? (b) can Bolna outbound reach unverified numbers? (c) which Bolna variable carries the farmer's number on an outbound advice call, so `/api/advise` gets `caller_phone`? | Team | Missed-call build |
+| P5 | New submission date, now that the deadline is extended | User | Scheduling of step 4 |
 
-## Open decisions (team)
+## Step 3: build (Me)
 
-1. **Warehouse pools almost never form.** They need a price of at least about ₹4,445/qtl (50 qtl cap × 0.75 LTV vs the ₹1 lakh minimum). Decide whether to keep this, raise the cap for warehouse pools, or drop them from the demo.
-2. **LLM post-call summary** (Lyzr L4). This needs a written exception to the AGENTS.md "no LLM in backend" rule.
+### 3.1 T1.8 Local SMS gateway (buildable now, unit-tested with mocked `fetch`)
 
-## If we run late, cut in this order
+- Replace the Twilio sender in `lib/sms/client.ts` with the gateway sender. `sendSms` keeps its contract: it never throws, and failures go to `sms_log`. If the gateway env vars are missing, the existing `sms_not_configured` path applies.
+- Remove the `twilio` npm dependency and the `TWILIO_*` env vars (`.env.example`, Vercel). `TEST_PHONE` stays.
+- Android send: `POST {SMS_GATEWAY_URL}/3rdparty/v1/messages`, Basic auth, body `{ textMessage: { text }, phoneNumbers: [e164] }`, timeout of about 5 s. Store the returned message id in `sms_log.provider_id`.
+- Phone numbers are normalised to E.164 `+91…` in one helper.
+- `sms_log.kind` is free text in 0001, so the new `otp` kind needs no migration. `sms_log` never stores the message body, which keeps OTP codes out of the table.
+- Tests in `tests/sms.test.ts`:
+  - The request shape matches the gateway API.
+  - A non-2xx response or a timeout produces `queued:false` and a failed `sms_log` row.
+  - Missing env vars produce `sms_not_configured`.
+- Done when: `npm run check` passes, and after P2 one advice SMS reaches an unverified Indian number in Kannada, within 3 segments.
 
-1. B7 landing page: keep it minimal, just a link to login.
-2. B6 map: table only.
-3. C5 Lyzr trial.
-4. Forecasts: fall back to a 4-week trend ±10% with low confidence.
+### 3.2 Plan B: browser voice (after P1 and P3 pass)
 
-Do not cut A1–A6, B1–B4, C1, C2 or C4.
+Design in `docs/PLAN_B.md`. Build order:
 
-## Lyzr credits (120: 100 from the code plus 20 monthly)
+1. Migration `0009_voice_otp.sql`: table `voice_otps` (phone_hash, code_hash, expires_at, attempts, ip_hash, created_at). RLS on, no policies, so it is service role only.
+2. `lib/voice/otp.ts`, pure apart from the DB calls:
+   - Generate a 6-digit code with `crypto.randomInt`.
+   - Store the HMAC of the code, never the code itself.
+   - Compare in constant time.
+   - Each code: 5-minute expiry, at most 5 attempts, single use.
+   - Rate limits: 3 codes per phone per hour, plus a per-IP cap.
+3. `POST /api/voice/otp/start`:
+   - Send the code with `sendSms` kind `otp`.
+   - If `queued:false`, return `{ error: "otp_not_sent" }`.
+   - Never use the `TEST_PHONE` fallback for OTP.
+4. `POST /api/voice/otp/check`: on success, set an HttpOnly, Secure, SameSite=Strict cookie with the HMAC-signed `{ phone, exp }` (15 min), using `VOICE_COOKIE_SECRET`.
+5. `POST /api/voice/session`:
+   - Read the phone from the cookie only.
+   - Call Lyzr `sessions/start` with `agentId`, the `caller_phone` and `call_id` dynamic variables, and `roomName`.
+   - Return `{ url, token, roomName }`.
+6. `lib/auth.ts`: accept `LYZR_TOOL_SECRET` on `/api/advise` alongside the Bolna secret.
+7. `app/talk/page.tsx`, a public page, works at 360 px:
+   - Phone step, then OTP step, then a mic button with the live transcript.
+   - End screen: "details sent by SMS".
+   - Adds `livekit-client`. Reason: Lyzr exposes only LiveKit WebRTC.
+8. Lyzr agent prompt in `docs/lyzr-prompts.md`: copied from `docs/bolna-prompts.md`, plus "speak only `say_amount`". Turn off `OFFICE_AMBIENCE`.
+9. Tests:
+   - OTP: expiry, attempts, rate limits, constant-time check.
+   - Cookie: sign and verify, tamper rejection.
+   - Session route: rejects a request with no cookie.
 
-The credits pay only for Lyzr agent usage. Phone calls stay on Bolna; SMS goes through the local Android gateway (`docs/PLAN_B.md`).
+**Gap: pooling without Bolna.** Plan B covers advice and SMS. Pool consent and pool confirmation are Bolna calls today. If Bolna is out:
+- Add a question to the Lyzr prompt: "Would you join a shared truck?" The agent passes the answer as a `pool_interest` argument to a second tool, `record_pool_interest` (route updates `sale_requests` by `call_id`).
+- Add an operator yes/no control on the pool detail page, so the operator records confirmations heard by phone. The confirmation SMS still goes out.
 
-| ID | Item | Budget |
-|---|---|---|
-| L1 | Voice trial vs Bolna | ~10 |
-| L2 | Lyzr as Bolna's LLM, if supported | per call |
-| L3 | Simulated farmer caller | ~40 |
-| L4 | Post-call summary, after the exception | ~20 |
-| — | Reserve | ~30 |
+### 3.3 Missed-call callback for Plan A (optional, after P4)
 
-Lyzr agents never compute or speak amounts on their own; every amount comes from `/api/advise`. Never commit the credit code.
+Baseline stays direct inbound calling.
+
+1. If added: `POST /api/telephony/missed-call`, the missed-call webhook of whatever telephony provider the team uses with Bolna.
+   - Validate that provider's request signature.
+   - Reject or hang up so the caller pays nothing.
+   - Then call `bolnaOutboundCall` (`lib/bolna/client.ts`) with the advice agent and the caller's number.
+2. Limit to one callback per number per 10 minutes.
+3. Mask the phone in logs.
+
+### 3.4 Docs with each change
+
+`docs/API.md` (contracts once built), `.env.example`, `docs/TASKS.md` checkboxes, `docs/test-log.md`.
+
+## Step 4: prove and package
+
+Follows the Round 2 table in `docs/TASKS.md`:
+
+1. Deploy (P1).
+2. Rehearse two 15-quintal Srinivaspur tomato calls.
+3. Run pooling to Bangarpet APMC and confirm.
+4. Fill in the voice test log (T2.7).
+5. Field feedback (T3.2).
+6. Video (T3.3), with Plan A or Plan B, whichever works on the day.
+7. Deck: add the SMS production path, a DLT-registered sender via MSDG (C-DAC) or a registered provider.
+8. Submit (T3.5) by the date from P5.
+
+## Order of work
+
+1. Me: Step 1 and 3.1 now.
+2. User and team: P1–P5 in parallel.
+3. Me: 3.2 once P1 and P3 are done. 3.3 only if P4 says yes.
+4. Everyone: Step 4.
+
+## If late, cut in this order
+
+1. Missed-call callback.
+2. Plan B pooling tools: keep the operator yes/no control only.
+3. Plan B entirely: demo on Plan A, mention Plan B in the deck.
+
+Do not cut T1.8, deploy, or the rehearsal.

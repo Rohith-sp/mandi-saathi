@@ -58,8 +58,8 @@ OTP design:
 
 Decision (2026-12-11, owner): Plan A and Plan B both send SMS (advice, pool confirm, OTP) through a local Android SMS gateway: an Android phone with an Indian SIM running an open-source gateway app (e.g. SMS Gate / sms-gate.app or textbee.dev; pick after checking current docs) that exposes an HTTP API, via its cloud relay so Vercel can reach it.
 
-- Why: Twilio trial texts only verified numbers from an international sender; the gateway texts any Indian number from a normal +91 number, Kannada included, without DLT registration.
-- Code: `lib/sms/client.ts` gets an `SMS_PROVIDER=android|twilio` switch; `sendSms` keeps its contract (never throws, failures go to `sms_log`). Twilio stays as fallback.
+- Why: the gateway texts any Indian number from a normal +91 number, Kannada included, without DLT registration.
+- Code: the gateway sender replaces Twilio in `lib/sms/client.ts`; `sendSms` keeps its contract (never throws, failures go to `sms_log`). Twilio is removed from the project.
 - Limits: a personal SIM allows roughly 100 SMS a day and must not be used for bulk sending. Fine for demo and a small pilot.
 - Production: DLT-registered sender and templates via MSDG (C-DAC, through the state agriculture department) or a registered Indian provider.
 - Needs: one spare Android phone with an SMS pack, on and online during the demo.

@@ -4,7 +4,7 @@ Instructions for AI coding agents (Claude Code and others) working in this repo.
 
 ## What this is
 
-Mandi Saathi: a voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable. Farmer side is a phone call (Bolna + Sarvam) and SMS (local Android SMS gateway; Twilio fallback). Operator side is a Next.js dashboard. Data is Supabase Postgres + PostGIS.
+Mandi Saathi: a voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable. Farmer side is a phone call (Bolna + Sarvam) and SMS (local Android SMS gateway). Operator side is a Next.js dashboard. Data is Supabase Postgres + PostGIS.
 
 Before changing anything, read the doc that governs it:
 
@@ -19,9 +19,9 @@ Before changing anything, read the doc that governs it:
 
 ## Stack
 
-Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`) · PostGIS · Twilio · vitest · GitHub Actions for scheduled jobs. Node 20+. Package manager: npm.
+Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`) · PostGIS · Android SMS gateway · vitest · GitHub Actions for scheduled jobs. Node 20+. Package manager: npm.
 
-Check current library docs (Context7 or official docs) before using Next.js, Supabase or Twilio APIs; do not rely on memory for API shapes.
+Check current library docs (Context7 or official docs) before using Next.js, Supabase or SMS gateway APIs; do not rely on memory for API shapes.
 
 ## Commands
 

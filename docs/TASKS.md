@@ -29,8 +29,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [~] **T0.3 Seed reference data.** `scripts/seed.ts` inserts one FPO, 5–6 mandis, ~30 villages, 2–3 warehouses for the demo district. Look up real coordinates (OpenStreetMap / Google Maps); mandi names must match data.gov.in `market` strings exactly. Store the source data in `supabase/seed/*.csv`.
   - Status: Kolar villages and mandis seeded. Warehouse registration and crop eligibility are pending. See the CWC Sedam lead in [data notes](data-notes.md#warehouse-and-pilot-coverage).
   - Done when: seed is idempotent; a query for mandis within 80 km of Mulbagal returns ≥ 3.
-- [ ] **T0.4 Accounts and secrets.** Bolna, Android SMS gateway phone (Twilio trial as fallback), data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
-  - Status: BLOCKED. Needs human: create Bolna, Twilio, data.gov.in accounts; set Vercel and GitHub secrets.
+- [ ] **T0.4 Accounts and secrets.** Bolna, Android SMS gateway phone, data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
+  - Status: BLOCKED. Needs human: create Bolna and data.gov.in accounts, set up the SMS gateway phone; set Vercel and GitHub secrets.
 
 ## M1 — Real numbers on a real call (28 Nov – 1 Dec)
 
@@ -47,7 +47,7 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [x] **T1.5 SMS module.** `lib/sms` with templates (advice, pool confirm) in Kannada + numerals, ≤ 3 UCS-2 segments; `sms_log` writes. Fallback to `TEST_PHONE` when caller phone missing.
   - Done when: unit test asserts template length; real SMS received on a verified number.
 - [~] **T1.6 Connect Bolna tool.** Replace TEST MODE step with the tool per VOICE_AGENT.md §2; update prompt from `docs/bolna-prompts.md`; find caller-number variable.
-  - Status: code done; Bolna tool wiring and phone test pending (human, Bolna web UI).
+  - Status (2026-12-12): tool wired; a real phone call reached `/api/advise` via a local tunnel and saved the request with Bolna's execution ID as `call_id` and the caller number (so `user_number` / `execution_id` do arrive). Post-call webhook test returned 200; extractions `pool_interest` / `call_outcome` added. Remaining: SMS to the caller (needs T1.8) and one call to confirm `pool_interest` is stored.
   - Done when: test script 1 passes on a phone call with real numbers and SMS to the caller.
 - [x] **T1.7 Dashboard skeleton.** Login page (Supabase email magic link), layout, `/requests` table (crop, qty, village, created, pool_interest, status). Mobile-friendly.
   - Done when: operator sees only own FPO rows (test with a second FPO user).
@@ -71,7 +71,7 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [ ] **T2.7 Voice test pass.** Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
   - Status: BLOCKED. Needs human: voice test pass on real phone calls.
 
-- [ ] **T1.8 Local SMS gateway.** Per `docs/PLAN_B.md` "SMS": `SMS_PROVIDER` switch in `lib/sms/client.ts`, Android gateway provider, tests in `tests/sms.test.ts`. Done when an advice SMS reaches an unverified Indian number from the gateway phone. Used by Plans A and B.
+- [ ] **T1.8 Local SMS gateway.** Per `docs/PLAN_B.md` "SMS": replace Twilio in `lib/sms/client.ts` with the Android gateway, remove the `twilio` dependency, tests in `tests/sms.test.ts`. Done when an advice SMS reaches an unverified Indian number from the gateway phone. Used by Plans A and B.
 - [ ] **T2.8 Plan B: browser voice fallback.** Per `docs/PLAN_B.md`. Gates first (Lyzr Kannada test, mid-call tool test against webhook.site, per-session variables), then OTP routes, `/api/voice/session`, `/talk` page, `LYZR_TOOL_SECRET` in `lib/auth.ts`. Done when a verified phone completes a browser call and receives the advice SMS.
 
 ## M3 — Prove and package (9–13 Dec)

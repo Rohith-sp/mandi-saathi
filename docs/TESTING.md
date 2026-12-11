@@ -15,7 +15,7 @@ Data checks (manual, weekly):
 
 Rules:
 - A change to `lib/calc` without a test change is a smell. If a formula changes, CALC_SPEC changes in the same PR and the golden numbers are recomputed and justified in the PR description.
-- Tests never hit real Supabase, Twilio or Bolna. Integration happens on Vercel preview with real services.
+- Tests never hit real Supabase, the SMS gateway or Bolna. Integration happens on Vercel preview with real services.
 - Before any demo: run voice tests 1–7, 9, 10 on the demo phone, on the demo network.
 
 ## Hosted acceptance

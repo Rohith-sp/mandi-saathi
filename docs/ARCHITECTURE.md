@@ -48,7 +48,7 @@ mandi-saathi/
 │  ├─ calc/                   pure functions, no I/O (config.ts, options.ts, confidence.ts, rank.ts)
 │  ├─ data/                   Supabase queries (server-only)
 │  ├─ pooling/                grouping algorithm (pure) + persistence
-│  ├─ sms/                    SMS client (Android gateway, Twilio fallback) + templates
+│  ├─ sms/                    SMS client (Android gateway) + templates
 │  ├─ bolna/                  outbound call client, payload types
 │  ├─ auth.ts                 secret checks
 │  └─ supabase/               server and browser clients
@@ -59,7 +59,7 @@ mandi-saathi/
 └─ docs/
 ```
 
-`lib/calc` and the pure part of `lib/pooling` must not import Supabase, Twilio or `fetch`. That keeps them testable with the golden cases.
+`lib/calc` and the pure part of `lib/pooling` must not import Supabase or `fetch`. That keeps them testable with the golden cases.
 
 ## 3. Data flows
 

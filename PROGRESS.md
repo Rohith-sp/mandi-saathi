@@ -33,7 +33,7 @@ Get these accounts/keys first. None of them are committed — they go into `.env
 |---|---|---|---|---|---|
 | 1 | Supabase project | Postgres + PostGIS + Auth + RLS | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | `.env.local` + Vercel + GitHub secrets | Service role key is server-only; never in client code |
 | 2 | Bolna account | Voice agent (inbound advice + outbound pool confirm) | `BOLNA_TOOL_SECRET`, `BOLNA_API_KEY`, `BOLNA_POOL_AGENT_ID` | `.env.local` + Vercel + GitHub secrets | Verify caller-number + execution-id variable names in Bolna docs (open question PRD §11) |
-| 3 | Twilio trial | SMS (advice summary + pool confirm) | `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM`, `TEST_PHONE` | `.env.local` + Vercel + GitHub secrets | Trial sends only to verified numbers; verify team phones |
+| 3 | Android SMS gateway (SMS Gate) | SMS (advice, pool confirm, OTP) | `SMS_GATEWAY_URL`, `SMS_GATEWAY_USER`, `SMS_GATEWAY_PASSWORD`, `TEST_PHONE` | `.env.local` + Vercel + GitHub secrets | Spare Android phone with SMS pack, online during demo |
 | 4 | data.gov.in API key | Daily mandi prices | `DATA_GOV_API_KEY`, `DATA_GOV_RESOURCE_ID` | `.env.local` + GitHub secrets | Resource id `9ef84268-d588-465a-a308-a864a43d0070` (verify on dataset page) |
 | 5 | Vercel project | Hosting (Next.js on Vercel) | `APP_URL` | Vercel project settings | Link repo; preview per PR |
 | 6 | GitHub repo secrets | Scheduled jobs (CI, ingest, forecasts, pools) | `CRON_SECRET` + all of the above | GitHub Settings → Secrets and variables → Actions | `CRON_SECRET` protects `/api/cron/pools` |
@@ -58,7 +58,7 @@ Goal: a cloneable repo where `npm run check` passes and CI is green.
   - Done when: seed is idempotent; mandis within 80 km of Mulbagal ≥ 3.
   - Done (2026-11-28): `scripts/seed.ts` created with idempotent upsert helpers. No random data inserted — real CSVs to be supplied by user per T0.3.
 
-- [ ] (blocked: secrets not set yet) **T0.4 Accounts and secrets** — Bolna, Twilio trial (verify team numbers), data.gov.in key, Vercel project linked. Secrets in Vercel + GitHub Actions secrets.
+- [ ] (blocked: secrets not set yet) **T0.4 Accounts and secrets** — Bolna, Android SMS gateway phone, data.gov.in key, Vercel project linked. Secrets in Vercel + GitHub Actions secrets.
   - Done when: all six credentials above are in place.
   - Blocked: needs user to create accounts. `.env.example` lists all required vars.
 

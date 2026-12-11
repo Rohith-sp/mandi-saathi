@@ -2,7 +2,7 @@
 
 A voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable.
 
-- **Farmer side:** a phone call (Bolna + Sarvam, Kannada) and SMS (local Android SMS gateway; Twilio fallback). The agent reads ranked options with confidence levels. It never recommends one.
+- **Farmer side:** a phone call (Bolna + Sarvam, Kannada) and SMS (local Android SMS gateway). The agent reads ranked options with confidence levels. It never recommends one.
 - **Operator side:** a Next.js dashboard for FPO operators (requests, pools, pool confirmation, map, prices). Data lives in Supabase Postgres + PostGIS.
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1.
@@ -13,7 +13,7 @@ Prototype for Tech4Bharat (GAVS 2026), Problem 6.1.
 
 ## Stack
 
-Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Twilio · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 20+, npm.
+Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Android SMS gateway · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 20+, npm.
 
 ## Setup
 
@@ -23,7 +23,7 @@ cp .env.example .env.local   # fill in values; never commit .env* except .env.ex
 npm run dev
 ```
 
-Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, Twilio, data.gov.in, cron/app URL.
+Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, data.gov.in, cron/app URL.
 
 ## Database
 

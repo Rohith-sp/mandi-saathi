@@ -25,7 +25,7 @@ Shape: radius 8 (inputs and buttons), 14 (cards), 24 (phone mockup); all touch t
 
 - No invented numbers. Use only real data or figures from the docs and config (e.g. the problem statement, `lib/calc/config.ts`). Show anything unknown as a placeholder.
 - Every screen must work at 360 px: the sidebar stacks above the content and wide tables scroll horizontally.
-- Build with shadcn/ui components themed with the tokens above (see `docs/AGENT_PLAN.md`, frontend section).
+- Build with shadcn/ui components themed with the tokens above (see the 2026-12-01 version of `docs/AGENT_PLAN.md` in git history, frontend section).
 
 ## Build order
 

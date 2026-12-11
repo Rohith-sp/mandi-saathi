@@ -155,7 +155,7 @@ The farmer pays nothing. FPOs pay a monthly dashboard subscription. Banks and NB
 | data.gov.in daily API returns only current day, gaps on many days | Start daily ingestion immediately; backfill history from AGMARKNET exports; exclude stale mandis |
 | Bolna trial credits run out | Use web calls for dev testing, phone calls only for scripted tests and demo; check credits weekly |
 | Kannada STT mishears village names | Add district village list to agent prompt; confirm step; `needs_clarification` path |
-| Gateway phone offline or SIM hits its daily SMS cap | Keep the phone charged and online; OTP rate limits; Twilio fallback; DLT-registered sender for production |
+| Gateway phone offline or SIM hits its daily SMS cap | Keep the phone charged and online; OTP rate limits; DLT-registered sender for production |
 | Vercel Hobby crons run at most daily | Run pooling job from GitHub Actions on a schedule hitting a protected endpoint |
 | Cost constants (commission, truck rate) are assumptions | Keep in one config file; validate with 2–3 field calls; say so in the pitch |
 | Live demo network failure | Pre-recorded demo video as backup |
