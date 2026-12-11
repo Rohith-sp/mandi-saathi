@@ -84,7 +84,7 @@ Do not cut A1–A6, B1–B4, C1, C2 or C4.
 
 ## Lyzr credits (120: 100 from the code plus 20 monthly)
 
-The credits pay only for Lyzr agent usage. Phone calls and SMS stay on Twilio.
+The credits pay only for Lyzr agent usage. Phone calls stay on Bolna; SMS goes through the local Android gateway (`docs/PLAN_B.md`).
 
 | ID | Item | Budget |
 |---|---|---|

@@ -12,7 +12,7 @@ Use **Srinivaspur, Kolar → Bangarpet APMC** for the shared-truck demo. The [re
 
 | Order | Remaining work | Done when |
 |---|---|---|
-| 1 | Publish the current build to Vercel preview. Configure Supabase operator login, Bolna inbound and pool-confirm agents, Twilio sender and two test numbers, and the pooling cron secret. | Preview health works and an operator can sign in and see their FPO’s requests. |
+| 1 | Publish the current build to Vercel preview. Configure Supabase operator login, Bolna inbound and pool-confirm agents, the Android SMS gateway phone, and the pooling cron secret. | Preview health works and an operator can sign in and see their FPO’s requests. |
 | 2 | Configure the data.gov.in and GitHub Actions settings from [Hosted acceptance](TESTING.md#hosted-acceptance). Refresh the two mandis’ tomato prices and rehearse two 15-quintal calls from Srinivaspur. | The callers hear the current API amounts, receive matching SMS messages, and both requests appear under the same FPO and sale week with pooling consent. |
 | 3 | Run pooling against the rehearsal requests and confirm pickup as the operator. | A 30-quintal pool targets Bangarpet APMC, both test numbers receive confirmation calls, and a member who accepts receives the pickup SMS. |
 | 4 | Finish hosted voice checks, capture farmer or FPO feedback, and record the walkthrough. | Results are in the [test log](test-log.md), and the deck and video are ready for submission. If hosted services are still pending, capture the labeled API and pooling rehearsal for the prototype review. |
@@ -29,7 +29,7 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [~] **T0.3 Seed reference data.** `scripts/seed.ts` inserts one FPO, 5–6 mandis, ~30 villages, 2–3 warehouses for the demo district. Look up real coordinates (OpenStreetMap / Google Maps); mandi names must match data.gov.in `market` strings exactly. Store the source data in `supabase/seed/*.csv`.
   - Status: Kolar villages and mandis seeded. Warehouse registration and crop eligibility are pending. See the CWC Sedam lead in [data notes](data-notes.md#warehouse-and-pilot-coverage).
   - Done when: seed is idempotent; a query for mandis within 80 km of Mulbagal returns ≥ 3.
-- [ ] **T0.4 Accounts and secrets.** Bolna, Twilio trial (verify team numbers), data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
+- [ ] **T0.4 Accounts and secrets.** Bolna, Android SMS gateway phone (Twilio trial as fallback), data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
   - Status: BLOCKED. Needs human: create Bolna, Twilio, data.gov.in accounts; set Vercel and GitHub secrets.
 
 ## M1 — Real numbers on a real call (28 Nov – 1 Dec)
@@ -70,6 +70,9 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [x] **T2.6 Map + prices page.** Requests on a map (Leaflet + OSM tiles); latest prices table per mandi with date and staleness badge.
 - [ ] **T2.7 Voice test pass.** Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
   - Status: BLOCKED. Needs human: voice test pass on real phone calls.
+
+- [ ] **T1.8 Local SMS gateway.** Per `docs/PLAN_B.md` "SMS": `SMS_PROVIDER` switch in `lib/sms/client.ts`, Android gateway provider, tests in `tests/sms.test.ts`. Done when an advice SMS reaches an unverified Indian number from the gateway phone. Used by Plans A and B.
+- [ ] **T2.8 Plan B: browser voice fallback.** Per `docs/PLAN_B.md`. Gates first (Lyzr Kannada test, mid-call tool test against webhook.site, per-session variables), then OTP routes, `/api/voice/session`, `/talk` page, `LYZR_TOOL_SECRET` in `lib/auth.ts`. Done when a verified phone completes a browser call and receives the advice SMS.
 
 ## M3 — Prove and package (9–13 Dec)
 

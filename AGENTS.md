@@ -4,7 +4,7 @@ Instructions for AI coding agents (Claude Code and others) working in this repo.
 
 ## What this is
 
-Mandi Saathi: a voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable. Farmer side is a phone call (Bolna + Sarvam) and SMS (Twilio). Operator side is a Next.js dashboard. Data is Supabase Postgres + PostGIS.
+Mandi Saathi: a voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable. Farmer side is a phone call (Bolna + Sarvam) and SMS (local Android SMS gateway; Twilio fallback). Operator side is a Next.js dashboard. Data is Supabase Postgres + PostGIS.
 
 Before changing anything, read the doc that governs it:
 
@@ -74,7 +74,7 @@ If a script is missing, add it to `package.json` rather than running ad-hoc comm
 
 - Do not add an ORM, state library, or UI kit beyond Tailwind without a written reason in the PR.
 - Do not add ML models or LLM calls to the backend for the prototype.
-- Do not build a farmer-facing app or text input channel.
+- Do not build a farmer-facing app or text input channel. The only exception is the Plan B voice page in `docs/PLAN_B.md` (OTP phone entry, then voice only).
 - Do not invent mandi names, coordinates, prices or cost constants. If data is missing, leave a TODO and say so.
 - Do not edit applied migrations; add a new numbered migration.
 - Do not hand-edit `lib/supabase/types.ts`.

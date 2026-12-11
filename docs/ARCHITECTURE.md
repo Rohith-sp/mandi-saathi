@@ -6,7 +6,7 @@
 FARMER (any phone)
    │ voice                                   ▲ SMS
    ▼                                         │
-BOLNA  ── Sarvam STT → LLM → Sarvam TTS      TWILIO
+BOLNA  ── Sarvam STT → LLM → Sarvam TTS      SMS GATEWAY
    │  tool: get_selling_options ─────────┐     ▲
    │  post-call webhook (extraction) ──┐ │     │
    │  tool: record_pool_answer ──────┐ │ │     │
@@ -48,7 +48,7 @@ mandi-saathi/
 │  ├─ calc/                   pure functions, no I/O (config.ts, options.ts, confidence.ts, rank.ts)
 │  ├─ data/                   Supabase queries (server-only)
 │  ├─ pooling/                grouping algorithm (pure) + persistence
-│  ├─ sms/                    Twilio client + message templates
+│  ├─ sms/                    SMS client (Android gateway, Twilio fallback) + templates
 │  ├─ bolna/                  outbound call client, payload types
 │  ├─ auth.ts                 secret checks
 │  └─ supabase/               server and browser clients
@@ -126,6 +126,6 @@ Algorithm (greedy, deterministic):
 |---|---|
 | Supabase down / timeout | `/api/advise` returns 503; agent says sorry, callback promised (prompt handles non-200) |
 | No fresh price for local mandi | `status: no_price`; agent says it can't find today's price |
-| Twilio fails | Call continues; `sms_log` failed row; dashboard shows it |
+| SMS gateway fails | Call continues; `sms_log` failed row; dashboard shows it |
 | Bolna outbound fails for a member | Member marked `no_answer`; operator can retry from dashboard (P1) |
 | Ingestion fails | GitHub Actions marks run failed (email notification); stale prices are excluded automatically after 7 days |

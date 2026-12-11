@@ -45,7 +45,7 @@ The FPO (Farmer Producer Organisation) operator uses a web dashboard to review p
 ### Non-goals (prototype)
 - Payments, bank integration, or actually filing loan applications.
 - Truck booking with real transporters (the operator records it manually).
-- A farmer-facing app or text input. Farmer input is voice only.
+- A farmer-facing app or text input. Farmer input is voice only. Exception (fallback, see `docs/PLAN_B.md`): one public web page where the farmer verifies their phone by OTP and then speaks to the same agent in the browser; results still go by SMS.
 - Price prediction beyond historical percentile ranges. No ML model training.
 - Covering every crop and district. The demo dataset uses one district cluster and 3 crops.
 
@@ -127,7 +127,7 @@ Priority: **P0** must ship for the demo, **P1** should ship, **P2** roadmap only
 
 - **Correctness:** all money as integer rupees after rounding; all quantities in quintals; all dates in Asia/Kolkata.
 - **Honesty:** no number reaches the farmer unless the backend produced it. The LLM prompt forbids invented numbers; tests check transcripts against tool output.
-- **Latency:** `/api/advise` p95 < 1.5 s. No external API calls inside the request path except Twilio (fire-and-forget after response data is built).
+- **Latency:** `/api/advise` p95 < 1.5 s. No external API calls inside the request path except the SMS send (fire-and-forget after response data is built).
 - **Security:** webhook endpoints require a shared secret header; dashboard uses Supabase RLS; service-role key server-side only; no secrets in client bundles.
 - **Privacy:** phone numbers and debt amounts are personal data. Not logged in plain text in application logs. Debt stored only on the sale request.
 - **Cost:** stays inside free tiers / trial credits for the prototype.
@@ -155,7 +155,7 @@ The farmer pays nothing. FPOs pay a monthly dashboard subscription. Banks and NB
 | data.gov.in daily API returns only current day, gaps on many days | Start daily ingestion immediately; backfill history from AGMARKNET exports; exclude stale mandis |
 | Bolna trial credits run out | Use web calls for dev testing, phone calls only for scripted tests and demo; check credits weekly |
 | Kannada STT mishears village names | Add district village list to agent prompt; confirm step; `needs_clarification` path |
-| Twilio international route drops SMS to some Indian carriers | Test on Jio and Airtel; demo phone on the carrier that works; mention DLT for production |
+| Gateway phone offline or SIM hits its daily SMS cap | Keep the phone charged and online; OTP rate limits; Twilio fallback; DLT-registered sender for production |
 | Vercel Hobby crons run at most daily | Run pooling job from GitHub Actions on a schedule hitting a protected endpoint |
 | Cost constants (commission, truck rate) are assumptions | Keep in one config file; validate with 2–3 field calls; say so in the pitch |
 | Live demo network failure | Pre-recorded demo video as backup |

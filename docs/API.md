@@ -152,6 +152,19 @@ Response: `200 {"ok":true}`.
 
 ---
 
+## Plan B routes (planned, not built)
+Browser voice fallback via Lyzr; design in `docs/PLAN_B.md`. Contracts are fixed when built.
+
+| Route | Auth | Does |
+|---|---|---|
+| `POST /api/voice/otp/start` | per-phone + per-IP rate limit | Send a 6-digit code to `{ phone }` via the SMS gateway; store only its HMAC |
+| `POST /api/voice/otp/check` | code, max 5 tries | On match set HttpOnly signed cookie `{ phone, exp }` (15 min) |
+| `POST /api/voice/session` | verified-phone cookie | Lyzr `sessions/start` with `caller_phone`, `call_id`; returns `{ url, token, roomName }` |
+
+`/api/advise` is unchanged; Lyzr calls it as a custom tool with its own secret (`LYZR_TOOL_SECRET`).
+
+---
+
 ## GET /api/health
 No auth. Returns `{ "ok": true, "latest_price_date": "2026-12-01" }` so you can see at a glance whether ingestion is running.
 

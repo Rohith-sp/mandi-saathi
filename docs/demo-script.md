@@ -13,7 +13,7 @@ The 9 Dec read-only rehearsal used 8 Dec prices. The API returned **₹13,200** 
 ## Before recording
 
 - Check that both Srinivasapur APMC and Bangarpet APMC have tomato prices no older than two days. Confirm `/api/advise` still returns the local and shared-truck options.
-- Two team phones verified on the Twilio trial: **Farmer A** (caller) and **Farmer B** (second pool member).
+- Two team phones (any Indian numbers; SMS comes from the gateway phone): **Farmer A** (caller) and **Farmer B** (second pool member).
 - Farmer B has an open request for the same crop and week within 15 km. Confirm the combined quantity and available mandi support a truck pool before recording.
 - Operator logged in on the dashboard, Requests page open, filtered to the demo crop.
 - Phone notifications on, so the SMS shows on screen.

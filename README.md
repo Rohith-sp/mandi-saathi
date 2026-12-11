@@ -2,7 +2,7 @@
 
 A voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable.
 
-- **Farmer side:** a phone call (Bolna + Sarvam, Kannada) and SMS (Twilio). The agent reads ranked options with confidence levels. It never recommends one.
+- **Farmer side:** a phone call (Bolna + Sarvam, Kannada) and SMS (local Android SMS gateway; Twilio fallback). The agent reads ranked options with confidence levels. It never recommends one.
 - **Operator side:** a Next.js dashboard for FPO operators (requests, pools, pool confirmation, map, prices). Data lives in Supabase Postgres + PostGIS.
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1.
@@ -23,7 +23,7 @@ cp .env.example .env.local   # fill in values; never commit .env* except .env.ex
 npm run dev
 ```
 
-Env groups (see `.env.example`): Supabase, Bolna, Twilio, data.gov.in, cron/app URL.
+Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, Twilio, data.gov.in, cron/app URL.
 
 ## Database
 
@@ -60,7 +60,7 @@ npm run geocode      # geocode mandis
 - Verify and seed a warehouse that issues receipts for the pilot crop. Kolar villages and mandis are seeded. CWC Sedam is the Kalaburagi lead. See [warehouse and pilot coverage](docs/data-notes.md#warehouse-and-pilot-coverage).
 - Set Vercel and GitHub Actions secrets; set `INGEST_DISTRICTS`.
 - Configure Supabase auth redirect and operator users.
-- Configure Bolna and Twilio and run the [hosted acceptance checks](docs/TESTING.md#hosted-acceptance).
+- Configure Bolna and the SMS gateway and run the [hosted acceptance checks](docs/TESTING.md#hosted-acceptance).
 
 ## Documentation
 
