@@ -320,7 +320,7 @@ describe("POST /api/advise", () => {
     })
     mocks.loadOpenRequestsForPool.mockResolvedValue([])
     mocks.upsertFarmer.mockRejectedValue(new Error("db down"))
-    mocks.sendSms.mockRejectedValue(new Error("twilio down"))
+    mocks.sendSms.mockRejectedValue(new Error("gateway down"))
     const res = await POST(
       makeReq({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal", caller_phone: "+919800000001" })
     )

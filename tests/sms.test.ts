@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest"
+import { afterEach, describe, it, expect, vi } from "vitest"
 import { adviceSmsTemplate, poolConfirmSmsTemplate, validateTemplate } from "../lib/sms/templates"
-import { twilioErrorCode } from "../lib/sms/client"
+import { gatewayErrorCode, sendSms, toE164India } from "../lib/sms/client"
 
 describe("SMS templates", () => {
   describe("adviceSmsTemplate", () => {
@@ -87,20 +87,110 @@ describe("SMS templates", () => {
     })
   })
 
-  describe("twilioErrorCode", () => {
-    it("keeps only code and status, never the message", () => {
-      const err = Object.assign(new Error("The 'To' number +919876543210 is not valid"), {
-        code: 21211,
-        status: 400,
-      })
-      const out = twilioErrorCode(err)
-      expect(out).toBe("twilio_21211_status_400")
-      expect(out).not.toContain("9876")
+  describe("toE164India", () => {
+    it.each([
+      ["9876543210", "+919876543210"],
+      ["09876543210", "+919876543210"],
+      ["919876543210", "+919876543210"],
+      ["+91 98765 43210", "+919876543210"],
+      ["12345", ""],
+      ["5876543210", ""],
+      ["", ""],
+    ])("%s -> %s", (input, expected) => {
+      expect(toE164India(input)).toBe(expected)
+    })
+  })
+
+  describe("gatewayErrorCode", () => {
+    it("classifies timeouts and network errors without the message", () => {
+      const timeout = Object.assign(new Error("timed out +919876543210"), { name: "TimeoutError" })
+      expect(gatewayErrorCode(timeout)).toBe("gateway_timeout")
+      expect(gatewayErrorCode(new TypeError("fetch failed"))).toBe("gateway_network_error")
+      expect(gatewayErrorCode(new Error("+919876543210"))).toBe("unknown_sms_error")
+      expect(gatewayErrorCode(null)).toBe("unknown_sms_error")
+    })
+  })
+
+  describe("sendSms via SMS Gate", () => {
+    function fakeSupabase() {
+      const insert = vi.fn().mockResolvedValue({ error: null })
+      return { insert, client: { from: () => ({ insert }) } as never }
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
     })
 
-    it("falls back to a generic code", () => {
-      expect(twilioErrorCode(new Error("+919876543210"))).toBe("unknown_sms_error")
-      expect(twilioErrorCode(null)).toBe("unknown_sms_error")
+    it("posts the documented request with Basic auth and logs queued", async () => {
+      vi.stubEnv("SMS_GATEWAY_URL", "https://gw.example/3rdparty/v1/")
+      vi.stubEnv("SMS_GATEWAY_USER", "user1")
+      vi.stubEnv("SMS_GATEWAY_PASSWORD", "pass1")
+      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: "msg-1" }), { status: 202 }))
+      vi.stubGlobal("fetch", fetchMock)
+      const { insert, client } = fakeSupabase()
+
+      const out = await sendSms({ to: "9876543210", body: "ನಮಸ್ಕಾರ", kind: "advice", farmerId: "f1", supabase: client })
+
+      expect(out).toEqual({ queued: true, providerId: "msg-1" })
+      const [url, init] = fetchMock.mock.calls[0]
+      expect(url).toBe("https://gw.example/3rdparty/v1/messages")
+      expect(init.method).toBe("POST")
+      expect(init.headers.Authorization).toBe(`Basic ${Buffer.from("user1:pass1").toString("base64")}`)
+      expect(JSON.parse(init.body)).toEqual({ textMessage: { text: "ನಮಸ್ಕಾರ" }, phoneNumbers: ["+919876543210"] })
+      expect(insert).toHaveBeenCalledWith({ farmer_id: "f1", kind: "advice", provider_id: "msg-1", status: "queued" })
+    })
+
+    it("logs a failed row on a non-2xx response and never throws", async () => {
+      vi.stubEnv("SMS_GATEWAY_USER", "user1")
+      vi.stubEnv("SMS_GATEWAY_PASSWORD", "pass1")
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 401 })))
+      const { insert, client } = fakeSupabase()
+
+      const out = await sendSms({ to: "+919876543210", body: "x", kind: "pool_confirm", supabase: client })
+
+      expect(out).toEqual({ queued: false, error: "sms_send_failed" })
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ status: "failed", error: "gateway_status_401" }))
+    })
+
+    it("logs a timeout without throwing", async () => {
+      vi.stubEnv("SMS_GATEWAY_USER", "user1")
+      vi.stubEnv("SMS_GATEWAY_PASSWORD", "pass1")
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(Object.assign(new Error("t"), { name: "TimeoutError" })))
+      const { insert, client } = fakeSupabase()
+
+      const out = await sendSms({ to: "9876543210", body: "x", kind: "advice", supabase: client })
+
+      expect(out.queued).toBe(false)
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ error: "gateway_timeout" }))
+    })
+
+    it("returns sms_not_configured without calling the gateway when credentials are missing", async () => {
+      vi.stubEnv("SMS_GATEWAY_USER", "")
+      vi.stubEnv("SMS_GATEWAY_PASSWORD", "")
+      const fetchMock = vi.fn()
+      vi.stubGlobal("fetch", fetchMock)
+      const { insert, client } = fakeSupabase()
+
+      const out = await sendSms({ to: "9876543210", body: "x", kind: "advice", supabase: client })
+
+      expect(out).toEqual({ queued: false, error: "sms_not_configured" })
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ error: "sms_not_configured" }))
+    })
+
+    it("treats an invalid number as not configured", async () => {
+      vi.stubEnv("SMS_GATEWAY_USER", "user1")
+      vi.stubEnv("SMS_GATEWAY_PASSWORD", "pass1")
+      vi.stubEnv("TEST_PHONE", "")
+      const fetchMock = vi.fn()
+      vi.stubGlobal("fetch", fetchMock)
+      const { client } = fakeSupabase()
+
+      const out = await sendSms({ to: "12345", body: "x", kind: "advice", supabase: client })
+
+      expect(out.error).toBe("sms_not_configured")
+      expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 

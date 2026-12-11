@@ -1,25 +1,17 @@
 import "server-only"
 
-import { Twilio } from "twilio"
 import { maskPhone } from "../data/mask"
 import { createServiceClient } from "../supabase/server"
 
 /**
- * Twilio SMS client. Sends advice and pool-confirmation SMS.
+ * SMS client for the local Android SMS gateway (SMS Gate, sms-gate.app, cloud
+ * mode). Sends advice and pool-confirmation SMS from the gateway phone's SIM.
  * SMS failure never fails the caller: errors are caught, logged to sms_log,
- * and the call continues.
+ * and the call continues. sms_log never stores the message body.
  */
 
-let twilioClient: Twilio | null = null
-
-function getTwilioClient(): Twilio | null {
-  if (twilioClient) return twilioClient
-  const sid = process.env.TWILIO_SID
-  const token = process.env.TWILIO_TOKEN
-  if (!sid || !token) return null
-  twilioClient = new Twilio(sid, token)
-  return twilioClient
-}
+const DEFAULT_GATEWAY_URL = "https://api.sms-gate.app/3rdparty/v1"
+const SEND_TIMEOUT_MS = 8000
 
 export interface SmsResult {
   queued: boolean
@@ -44,64 +36,76 @@ export async function sendSms({
   farmerId?: string
   supabase: ReturnType<typeof createServiceClient>
 }): Promise<SmsResult> {
-  const client = getTwilioClient()
-  const from = process.env.TWILIO_FROM
+  const baseUrl = (process.env.SMS_GATEWAY_URL || DEFAULT_GATEWAY_URL).replace(/\/+$/, "")
+  const user = process.env.SMS_GATEWAY_USER
+  const password = process.env.SMS_GATEWAY_PASSWORD
   const testPhone = process.env.TEST_PHONE
 
   // Fallback to TEST_PHONE only when the caller phone is missing (TASKS T1.5,
-  // VOICE_AGENT §2). Never fall back to, or send to, our own sender number.
+  // VOICE_AGENT §2).
   if (!to && testPhone) {
     console.warn("SMS: caller phone missing, using TEST_PHONE")
   }
-  const target = to || testPhone
-  if (!client || !from || !target) {
+  const target = toE164India(to || testPhone || "")
+  if (!user || !password || !target) {
     await logSmsFailure({ supabase, farmerId, kind, error: "sms_not_configured" })
     return { queued: false, error: "sms_not_configured" }
   }
-  if (normalizePhone(target) === normalizePhone(from)) {
-    await logSmsFailure({ supabase, farmerId, kind, error: "sms_to_own_number" })
-    return { queued: false, error: "sms_to_own_number" }
-  }
 
   try {
-    const msg = await client.messages.create({
-      body,
-      from,
-      to: target,
+    const res = await fetch(`${baseUrl}/messages`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`,
+      },
+      body: JSON.stringify({ textMessage: { text: body }, phoneNumbers: [target] }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      cache: "no-store",
     })
+    if (!res.ok) {
+      const errorCode = `gateway_status_${res.status}`
+      await logSmsFailure({ supabase, farmerId, kind, error: errorCode })
+      console.error(`SMS failed to ${maskPhone(target)}: ${errorCode}`)
+      return { queued: false, error: "sms_send_failed" }
+    }
 
+    const data = (await res.json().catch(() => null)) as { id?: unknown } | null
+    const providerId = typeof data?.id === "string" ? data.id : undefined
     await supabase.from("sms_log").insert({
       farmer_id: farmerId ?? null,
       kind,
-      provider_id: msg.sid,
+      provider_id: providerId ?? null,
       status: "queued",
     })
-
-    return { queued: true, providerId: msg.sid }
+    return { queued: true, providerId }
   } catch (err) {
-    // Twilio error messages can contain the phone number: store and log only
-    // the error code / HTTP status.
-    const errorCode = twilioErrorCode(err)
+    // Never log the message or the full number; only the error class.
+    const errorCode = gatewayErrorCode(err)
     await logSmsFailure({ supabase, farmerId, kind, error: errorCode })
     console.error(`SMS failed to ${maskPhone(target)}: ${errorCode}`)
     return { queued: false, error: "sms_send_failed" }
   }
 }
 
-function normalizePhone(phone: string): string {
-  return phone.replace(/[^\d]/g, "")
+/**
+ * Normalise an Indian mobile number to E.164 (+91XXXXXXXXXX). Accepts
+ * "98XXXXXXXX", "098XXXXXXXX", "9198XXXXXXXX" and "+91 98XXX XXXXX".
+ * Returns "" for anything that is not a 10-digit Indian mobile number.
+ */
+export function toE164India(phone: string): string {
+  let digits = phone.replace(/\D/g, "")
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2)
+  else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1)
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : ""
 }
 
-/** Code-only description of a Twilio error, e.g. "twilio_21211_status_400". */
-export function twilioErrorCode(err: unknown): string {
-  if (!err || typeof err !== "object") return "unknown_sms_error"
-  const { code, status } = err as { code?: unknown; status?: unknown }
-  const parts: string[] = []
-  if (typeof code === "number" || (typeof code === "string" && /^\w{1,20}$/.test(code))) {
-    parts.push(`twilio_${code}`)
-  }
-  if (typeof status === "number") parts.push(`status_${status}`)
-  return parts.length ? parts.join("_") : "unknown_sms_error"
+/** Code-only description of a send error, e.g. "gateway_timeout". */
+export function gatewayErrorCode(err: unknown): string {
+  const name = err && typeof err === "object" ? (err as { name?: unknown }).name : undefined
+  if (name === "TimeoutError" || name === "AbortError") return "gateway_timeout"
+  if (err instanceof TypeError) return "gateway_network_error"
+  return "unknown_sms_error"
 }
 
 async function logSmsFailure(inputs: {
