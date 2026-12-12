@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { createBrowserClient } from "@/lib/supabase/browser"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 
 function describeAuthError(err: { message: string; status?: number }): string {
   const msg = err.message.toLowerCase()
@@ -99,12 +100,12 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-white md:grid md:grid-cols-2">
       <div className="bg-ink px-6 py-10 text-on-dark md:flex md:flex-col md:justify-center md:px-14">
-        <div className="mb-6 flex items-center gap-2">
+        <Link href="/" className="mb-6 flex w-fit items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-heading text-sm font-bold">
             MS
           </span>
           <span className="font-heading text-lg font-semibold">Mandi Saathi</span>
-        </div>
+        </Link>
         <h1 className="font-heading text-3xl font-bold leading-tight md:text-4xl">
           See what each selling option leaves in the farmer&apos;s hand.
         </h1>
@@ -117,6 +118,9 @@ export default function LoginPage() {
 
       <div className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm">
+          <Link href="/" className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink">
+            ← Back to home
+          </Link>
           <h2 className="font-heading text-2xl font-bold text-ink">Operator sign in</h2>
           <p className="mt-1 text-sm text-muted-2">FPO Operator Dashboard</p>
 

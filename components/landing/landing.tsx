@@ -12,17 +12,16 @@ const MONO = "font-[family-name:var(--font-mono)]"
 const slip = [
   ["Price at the mandi", "+"],
   ["Commission", "−"],
-  ["Hamali and weighing", "−"],
   ["Transport", "−"],
   ["Spoilage on the way", "−"],
-  ["Interest on trader debt", "−"],
+  ["Storage and loan interest, if stored", "−"],
 ]
 
 const call = [
   ["Asks", "Crop, quantity and village, one question at a time, in Kannada. Bags are converted after asking the bag weight."],
-  ["Compares", "Selling locally, at a farther mandi, in a shared truck, or storing with a warehouse loan, each after every cost above."],
+  ["Compares", "Selling locally, at a farther mandi, in a shared truck, or storing with a warehouse loan where a listed warehouse is near, each after every cost above."],
   ["Reads out", "Up to three options, ranked by money in hand, each with a confidence level. Prices older than 2 days are called out."],
-  ["Sends", "The same numbers as a Kannada SMS, to keep and show at home."],
+  ["Sends", "The same numbers by SMS, one in Kannada and one in English, to keep and show at home."],
 ]
 
 const reasons = [
@@ -40,7 +39,7 @@ const rules = [
 
 const fpo = [
   ["Requests", "Filter by crop, week and status."],
-  ["Pools", "Members, quantity and gain per farmer."],
+  ["Pools", "Members, quantity, target mandi and each member’s answer."],
   ["Prices", "Latest mandi rates and how old they are."],
   ["Map", "Open requests around your FPO."],
 ]
@@ -195,7 +194,7 @@ export function Landing() {
 
       <footer className={`${WRAP} flex flex-wrap justify-between gap-3 py-8 text-sm text-muted-2`}>
         <span>Mandi Saathi · Team Quantum Pickles · Tech4Bharat GAVS 2026, problem 6.1</span>
-        <span>Bolna · Sarvam · Next.js · Supabase · Twilio</span>
+        <span>Bolna · Sarvam · Next.js · Supabase · Android SMS gateway</span>
         <span>Distress? Tele-MANAS 14416</span>
       </footer>
     </div>
