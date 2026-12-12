@@ -205,6 +205,31 @@ export type Database = {
         }
         Relationships: []
       }
+      missed_calls: {
+        Row: {
+          call_id: string | null
+          created_at: string
+          id: string
+          phone: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_id?: string | null
+          created_at?: string
+          id?: string
+          phone: string
+          status?: string
+        }
+        Update: {
+          call_id?: string | null
+          created_at?: string
+          id?: string
+          phone?: string
+          status?: string
+        }
+        Relationships: []
+      }
       operators: {
         Row: {
           fpo_id: string
@@ -618,6 +643,15 @@ export type Database = {
       }
     }
     Functions: {
+      claim_missed_call: {
+        Args: {
+          p_cooldown_minutes: number
+          p_max_per_phone_per_day: number
+          p_max_total_per_day: number
+          p_phone: string
+        }
+        Returns: string
+      }
       create_pool_atomic: {
         Args: {
           p_crop_id: string

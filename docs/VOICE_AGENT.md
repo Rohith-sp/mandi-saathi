@@ -107,6 +107,21 @@ Authorization: Bearer $BOLNA_API_KEY
 { "agent_id": "$BOLNA_POOL_AGENT_ID", "recipient_phone_number": "+91...", "user_data": { ... } }
 ```
 
+## 5b. Missed-call callback
+
+A farmer gives a missed call and Bolna calls back with the advice agent. Route: `POST|GET /api/missed-call` (see [API](API.md#post-apimissed-call)). It posts to the same `https://api.bolna.ai/call` endpoint with `agent_id = $BOLNA_ADVICE_AGENT_ID`, `recipient_phone_number` = the caller and `user_data = { "caller_phone": "+91..." }`.
+
+Triggers (same route, same secret `MISSED_CALL_SECRET`):
+- Demo: an Android app (MacroDroid or Tasker) on the gateway phone, on "call missed", POSTs `{"phone": "<number>"}` to `/api/missed-call?token=<secret>`.
+- Later: a telephony provider (Exotel, Knowlarity, MyOperator) number with its missed-call webhook pointed at the same URL.
+- Fallback: a Bolna inbound number the farmer dials directly. Print it on the advice SMS.
+
+Human steps (cannot be tested from the repo):
+1. Set `BOLNA_ADVICE_AGENT_ID` and `MISSED_CALL_SECRET` in Vercel.
+2. Check that the advice agent works when Bolna dials out: `caller_phone` must reach the `get_selling_options` tool. Bolna's `user_number` is the recipient on an outbound call, which is the farmer.
+3. Check whether the Bolna plan allows an outbound caller ID, so the farmer sees a known number.
+4. Give a missed call and confirm a `missed_calls` row with status `placed` and a call within a minute.
+
 ## 6. Test scripts
 
 Run after every prompt change. Record pass/fail in `docs/test-log.md`.

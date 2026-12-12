@@ -2,13 +2,12 @@ import "server-only"
 
 import crypto from "node:crypto"
 
+// Hash both sides first so the compare is constant-time and the secret's
+// length is not revealed by an early return.
 function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  try {
-    return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
-  } catch {
-    return false
-  }
+  const ha = crypto.createHash("sha256").update(a).digest()
+  const hb = crypto.createHash("sha256").update(b).digest()
+  return crypto.timingSafeEqual(ha, hb)
 }
 
 /**

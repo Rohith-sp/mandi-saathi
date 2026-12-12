@@ -152,6 +152,18 @@ Response: `200 {"ok":true}`.
 
 ---
 
+## POST /api/missed-call
+
+Missed-call callback trigger. A farmer rings a number and hangs up; the telephony provider (Exotel, Knowlarity, Twilio) or the gateway-phone relay calls this route, and Bolna calls the farmer back with the advice agent (`BOLNA_ADVICE_AGENT_ID`).
+
+Auth: `MISSED_CALL_SECRET` in `x-api-secret` or `?token=` (providers rarely set headers). `GET` is also accepted because some providers only send GET.
+
+Caller number: JSON, form or query field, first match of `phone`, `CallFrom`, `From`, `from`, `caller`, `caller_id`, `caller_number`, `customer_number`, `number`, `mobile`. Normalised to `+91XXXXXXXXXX`.
+
+Responses: `200 {ok:true}` at once (the call is placed after the response), `400 invalid_caller`, `401 unauthorized`. A callback that is skipped or fails still returns 200, so the provider never retries into a loop.
+
+Limits (`MISSED_CALL_LIMITS` in `lib/missed-call.ts`, enforced atomically by `claim_missed_call()` in migration 0009): one callback per number per 10 minutes, 3 per number per day, 100 in total per day. Outcomes are in `missed_calls` (`placed` / `failed`).
+
 ## Plan B routes (planned, not built)
 Browser voice fallback via Lyzr; design in `docs/PLAN_B.md`. Contracts are fixed when built.
 

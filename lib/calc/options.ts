@@ -163,7 +163,7 @@ export function sellLocal(input: SellLocalInput): SellLocalOutput {
 // sell_far_alone
 // ---------------------------------------------------------------------------
 // gross = q * P_far * (1 - transit_loss_pct)
-// net   = gross - COMMISSION_PCT * gross - truck(d)
+// net   = gross - COMMISSION_PCT * gross - truck(d) * ceil(q / TRUCK_CAPACITY_QTL)
 
 export function sellFarAlone(input: SellFarInput): SellFarAloneOutput {
   const {
@@ -178,7 +178,7 @@ export function sellFarAlone(input: SellFarInput): SellFarAloneOutput {
 
   const gross = qtl * priceRsPerQtl * (1 - transitLossPct)
   const commission = commissionPct * gross
-  const truck = truckCost(distanceKm)
+  const truck = truckCost(distanceKm) * Math.ceil(qtl / CALC_CONFIG.TRUCK_CAPACITY_QTL)
   const net = roundRs(gross - commission - truck)
 
   return {
@@ -289,7 +289,8 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
   const net50 = netFor(r50)
   const net90 = netFor(r90)
 
-  const band = (net90 - net10) / net50
+  // A zero or negative P50 makes the band meaningless: never above low.
+  const band = net50 > 0 ? (net90 - net10) / net50 : Number.POSITIVE_INFINITY
   const confidence = storeLoanConfidence({ band, priceAgeDays, yearsOfData })
 
   const loanEligibleAlone = loan >= CALC_CONFIG.LOAN_MIN
