@@ -1,9 +1,9 @@
 name: Daily Price Ingestion
 
+# No schedule: data.gov.in refuses requests from GitHub's (non-Indian) runners.
+# The daily ingest runs from an Indian IP instead (systemd user timer on the
+# team laptop, see docs/LAUNCH_GUIDE.md). Manual dispatch kept for retries.
 on:
-  schedule:
-    # Daily 13:00 UTC = 18:30 IST
-    - cron: "0 13 * * *"
   workflow_dispatch:
 
 concurrency:
