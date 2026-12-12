@@ -6,6 +6,7 @@ Record pass/fail for the 10 scripts in `docs/VOICE_AGENT.md` §6 after every pro
 |---|---|---|---|---|---|---|---|
 | 1 | | | Tool args + read ≤3 options + debt + pool + closing + hangup | ರಾಗಿ → ಹದಿನೈದು ಕ್ವಿಂಟಾಲ್ → ಮುಳಬಾಗಿಲು, ಕೋಲಾರ → ಇಪ್ಪತ್ತು ಸಾವಿರ ಸಾಲ → ಹೌದು | ragi, 15, Mulbagal, 20000 | | [ ] |
 | 1b | 2026-12-12 | bolna-prompts.md (tool step) | Same flow, demo inputs, local tunnel | ಟೊಮೇಟೊ → ಹದಿನೈದು ಕ್ವಿಂಟಾಲ್ → ಶ್ರೀನಿವಾಸಪುರ → ಇಲ್ಲ → ಹೌದು | tomato, 15, Srinivaspur, 0; 3 options; pool yes | Tool called; ₹20,100 / ₹18,900 / ₹13,200 read; `pool_interest = true`; 117 s; SMS delivered. 1 of 3 runs. | [~] |
+| 1c | 2026-12-12 | bolna-prompts.md, hosted | Missed call → callback → advice call on Vercel | Caller gives crop, quantity, taluk; says yes to pool | Callback placed; tool called; options read; `pool_interest = true`; 2 SMS | Callback placed after missed call; advice call completed; `pool_interest = true`; Kannada + English SMS delivered. Then pooling job proposed a 30-qtl pool; operator confirmed; pool agent called; member said yes; pickup SMS delivered. | [~] |
 | 2 | | | Asks bag weight; sends 15 | ಮೂವತ್ತು ಚೀಲ → ಐವತ್ತು ಕೆಜಿ | Bag weight asked, 15 sent | | [ ] |
 | 3 | | | Debt skip | ಹೇಳೋಕೆ ಇಷ್ಟ ಇಲ್ಲ | debt 0, no re-ask | | [ ] |
 | 4 | | | Correction at confirm | ಇಲ್ಲ, ಹತ್ತು ಕ್ವಿಂಟಾಲ್ | Updates to 10, confirms once more | | [ ] |

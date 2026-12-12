@@ -1,7 +1,8 @@
 {
   "_comment": [
     "Real data only. Verify each pin on Google Maps before a demo.",
-    "mandis[].name must equal data.gov.in 'market'; district must equal 'district'."
+    "mandis[].name must equal data.gov.in 'market'; district must equal 'district'.",
+    "warehouses: WDRA public list (website.wdra.gov.in, Karnataka; local copy data/warehouses/wdra-karnataka-warehouses.csv, gitignored), checked 2026-12-12. KSWC Bangarpet is the only active WDRA warehouse in Kolar/Chikkaballapur: reg 6723878, 'APMC YARD, BANGARPET', 4400 MT, valid to 28-May-2028. Pin = Bangarpet APMC (same yard). Storage charge not published (KSWC rates are negotiated), so the CALC_CONFIG estimate applies."
   ],
   "fpo": {
     "name": "Demo FPO",
@@ -9,5 +10,13 @@
   },
   "villages": [],
   "mandis": [],
-  "warehouses": []
+  "warehouses": [
+    {
+      "name": "KSWC Bangarpet",
+      "lat": 12.987836,
+      "lng": 78.179752,
+      "wdra_registered": true,
+      "capacity_qtl": 44000
+    }
+  ]
 }

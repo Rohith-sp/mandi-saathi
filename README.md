@@ -5,7 +5,7 @@ A voice agent that tells small farmers what each selling option leaves in their 
 - **Farmer side:** a phone call (Bolna + Sarvam, Kannada) and SMS (local Android SMS gateway). The agent reads ranked options with confidence levels. It never recommends one.
 - **Operator side:** a Next.js dashboard for FPO operators (requests, pools, pool confirmation, map, prices). Data lives in Supabase Postgres + PostGIS.
 
-Prototype for Tech4Bharat (GAVS 2026), Problem 6.1.
+Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-livid.vercel.app
 
 [Demo deck (PowerPoint)](docs/mandi-saathi-demo.pptx) · [Recording script](docs/demo-script.md)
 
@@ -45,22 +45,42 @@ npm run backfill     # load historical price CSVs
 npm run forecasts    # recompute forecast ranges
 npm run backtest     # print forecast coverage
 npm run seed         # load reference data
+npm run seed:demo    # add demo requests and pools (-- --reset to replace them)
 npm run geocode      # geocode mandis
 ```
 
 ## Test status
 
-- Lint, typecheck, and 179 tests pass (2026-12-09).
+- Lint, typecheck, and 210 tests pass (2026-12-12).
 - Production build passes with `npm run build -- --webpack`.
 - Forecast backtest (2026-12-08): **94.0%** (1,060 of 1,128) held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato only, 7 Kolar-area mandis; ragi and tur history is too thin to forecast. Details in [data-notes.md](docs/data-notes.md).
 - Voice test pass: see [test-log.md](docs/test-log.md).
 
-## Pending (needs real credentials and data)
+## Deployment
 
-- Verify and seed a warehouse that issues receipts for the pilot crop. Kolar villages and mandis are seeded. CWC Sedam is the Kalaburagi lead. See [warehouse and pilot coverage](docs/data-notes.md#warehouse-and-pilot-coverage).
-- Set Vercel and GitHub Actions secrets; set `INGEST_DISTRICTS`.
-- Configure Supabase auth redirect and operator users.
-- Configure Bolna and the SMS gateway and run the [hosted acceptance checks](docs/TESTING.md#hosted-acceptance).
+The app runs on Vercel, deployed from `main`. On 12 Dec 2026 the full flow was verified on real phones:
+1. A farmer gives a missed call and receives a callback.
+2. The advice call reads the ranked options and records interest in pooling.
+3. The farmer receives the same options by SMS, in Kannada and English.
+4. The pooling job proposes a shared truck, and the FPO operator confirms it.
+5. Each member gets a confirmation call and a pickup SMS.
+
+Setup steps are in [LAUNCH_GUIDE.md](docs/LAUNCH_GUIDE.md).
+
+## Limitations
+
+This is a prototype for one district. Known limitations:
+
+- **Coverage.** Mandis, villages and warehouses are seeded for Kolar district only. Supported crops are tomato, ragi and tur.
+- **Price data.** Prices come from data.gov.in (AGMARKNET) and are only as fresh as mandi reporting. Mandis with prices older than 7 days are left out. Tur has no recent Kolar prices (it is seasonal), so tur requests return `no_price`.
+- **Forecasts.** Ranges are statistical (P10–P90 from price history), not a model of weather or policy. They are reliable only where long history exists; tomato is the best covered crop.
+- **Storage and loan option.** This option needs a forecast for the local mandi and a WDRA-registered warehouse within 80 km. Only one such warehouse (KSWC Bangarpet) is seeded, so the option appears rarely.
+- **Cost constants.** Commission, transport, storage and loan figures in `lib/calc/config.ts` are estimates. They have not yet been checked with FPOs or farmers.
+- **Language.** Calls and SMS are in Kannada, with English SMS as a copy. Other languages are not supported.
+- **Infrastructure.** SMS is sent through a single Android phone acting as a gateway, so it depends on that phone staying online. The daily price ingest runs on a scheduled machine outside GitHub Actions, because data.gov.in refuses connections from GitHub runners.
+- **Voice provider limits.** On the Bolna trial plan, outbound calls reach verified numbers only.
+- **Pool calls.** A member who does not answer the pool confirmation call is not called again; the operator follows up.
+- **No advice on what to choose.** By design, the agent ranks options and states uncertainty. It does not tell the farmer which option to pick.
 
 ## Documentation
 

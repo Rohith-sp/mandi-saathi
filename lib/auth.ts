@@ -36,9 +36,9 @@ export function checkCronSecret(
 
 /**
  * Bolna secret from the x-api-secret header. The `?token=` query param is
- * accepted only where allowQueryToken is set: the post-call webhook
- * (/api/bolna/call-complete), whose URL carries ?token= per VOICE_AGENT.md §3.
- * Tools (advise, record_pool_answer) send the header.
+ * accepted only where allowQueryToken is set: /api/missed-call, because
+ * telephony providers and the gateway-phone app often cannot set headers.
+ * Bolna tools and the post-call webhook send the header.
  */
 export function bolnaSecretFromRequest(
   req: Request,

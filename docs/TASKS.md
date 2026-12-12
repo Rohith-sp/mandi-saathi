@@ -27,12 +27,12 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
   - Status: Migrations 0000–0008 are applied to the linked project as of 9 Dec. Clients use generated `Database` types.
   - Done when: tables exist; `npm run db:types` regenerates types without diff.
 - [~] **T0.3 Seed reference data.** `scripts/seed.ts` inserts one FPO, 5–6 mandis, ~30 villages, 2–3 warehouses for the demo district. Look up real coordinates (OpenStreetMap / Google Maps); mandi names must match data.gov.in `market` strings exactly. Store the source data in `supabase/seed/*.csv`.
-  - Status: Kolar villages and mandis seeded. Warehouse registration and crop eligibility are pending. See the CWC Sedam lead in [data notes](data-notes.md#warehouse-and-pilot-coverage).
+  - Status: Kolar villages and mandis seeded. One WDRA-registered warehouse seeded on 12 Dec (KSWC Bangarpet, from the WDRA public list). See [data notes](data-notes.md#warehouse-and-pilot-coverage).
   - Done when: seed is idempotent; a query for mandis within 80 km of Mulbagal returns ≥ 3.
-- [ ] **T0.4 Accounts and secrets.** Bolna, Android SMS gateway phone, data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
-  - Status: BLOCKED. Needs human: create Bolna and data.gov.in accounts, set up the SMS gateway phone; set Vercel and GitHub secrets.
+- [x] **T0.4 Accounts and secrets.** Bolna, Android SMS gateway phone, data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
+  - Status: done 12 Dec. Vercel, Bolna (both agents), SMS gateway and data.gov.in are live; full loop proven on real phones. Daily ingest runs on a laptop timer (data.gov.in blocks GitHub runners).
   - Before hosting, get: Supabase URL, anon key, service-role key (rotate it) and enable leaked-password protection; Bolna `BOLNA_API_KEY`, both agent IDs, a new `BOLNA_TOOL_SECRET`; `DATA_GOV_API_KEY`; SMS Gate user and password; random `CRON_SECRET` and `MISSED_CALL_SECRET`; `APP_URL` after the first Vercel deploy. Then set `APP_URL`, `CRON_SECRET`, `DATA_GOV_API_KEY`, `DATA_GOV_RESOURCE_ID`, `INGEST_DISTRICTS=Kolar`, `INGEST_STATE`, `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in GitHub Actions secrets and run `gh workflow run ingest.yml`, `forecasts.yml`, `pools.yml`. Supabase Auth Site URL and redirect `/auth/callback` must point at the Vercel URL.
-  - Open decisions: real cost constants, warehouse data or drop store-and-loan from the demo (0 warehouses now), keep or drop the 5 non-Kolar mandis, local trip cost (flat ₹500), store-loan transport mix, rate limiting.
+  - Decisions (12 Dec): keep the cost constants and flat ₹500 local trip as labelled estimates until T3.2; keep the 5 non-Kolar mandis; keep tur (seasonal, no recent prices); no rate limit on `/api/advise` for the prototype (Bolna secret required); `/api/bolna/call-complete` accepts the secret only as a header; no retry for pool members who do not answer (known gap).
 
 ## M1 — Real numbers on a real call (28 Nov – 1 Dec)
 
@@ -70,8 +70,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
   - Status: 94.0% coverage on 1,128 held-out Kolar tomato samples, reproduced 9 Dec. Demo warehouse-loan coverage still needs an eligible ragi or tur forecast.
   - Done when: forecasts exist for demo pairs; coverage number written in `docs/data-notes.md`.
 - [x] **T2.6 Map + prices page.** Requests on a map (Leaflet + OSM tiles); latest prices table per mandi with date and staleness badge.
-- [ ] **T2.7 Voice test pass.** Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
-  - Status: BLOCKED. Needs human: voice test pass on real phone calls.
+- [~] **T2.7 Voice test pass.** Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
+  - Status: in progress. 12 Dec hosted run passed the full loop (test 1 flow, pool call); other scripts still need runs. See `docs/test-log.md`.
 
 - [x] **T1.8 Local SMS gateway.** Per `docs/PLAN_B.md` "SMS": replace Twilio in `lib/sms/client.ts` with the Android gateway, remove the `twilio` dependency, tests in `tests/sms.test.ts`. Done when an advice SMS reaches an unverified Indian number from the gateway phone. Used by Plans A and B.
   - Done 2026-12-12: SMS Gate cloud mode live; advice SMS delivered to unverified Indian numbers. Each call sends two SMS: Kannada (≤ 4 parts) then English (GSM-7, ≤ 3 parts).

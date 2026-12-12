@@ -51,3 +51,5 @@ desktop.ini
 data/geo/
 # Generated village lists (npm run places -- villages)
 data/seed/
+# WDRA public warehouse list (names of private operators; keep out of the public repo)
+data/warehouses/

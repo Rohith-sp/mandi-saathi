@@ -93,7 +93,7 @@ Latency budget: p95 < 1.5 s. No calls to data.gov.in or Open-Meteo here.
 ## POST /api/bolna/call-complete
 Bolna post-call webhook. Carries the extraction results.
 
-Auth: Bolna secret (configure as custom header on the webhook if Bolna supports it; otherwise a `?token=` query param checked against the same secret).
+Auth: Bolna secret in the `x-api-secret` header (set in the agent's webhook Headers JSON). A `?token=` query param is not accepted.
 
 Native execution webhook (legacy `execution_id` and `telephony_data.duration` also accepted):
 ```json

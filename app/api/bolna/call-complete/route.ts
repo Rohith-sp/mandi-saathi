@@ -69,8 +69,9 @@ const callCompleteSchema = z.object({
 export const runtime = "nodejs"
 
 export async function POST(req: Request) {
-  // Post-call webhook URL carries ?token= (VOICE_AGENT.md §3), header also accepted.
-  const secret = bolnaSecretFromRequest(req, { allowQueryToken: true })
+  // Bolna sends the x-api-secret header on the post-call webhook (VOICE_AGENT.md §3).
+  // A ?token= in the URL is not accepted: URLs end up in logs.
+  const secret = bolnaSecretFromRequest(req)
   if (!checkBolnaSecret(secret, process.env.BOLNA_TOOL_SECRET)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }

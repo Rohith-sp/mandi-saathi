@@ -78,7 +78,7 @@ Extractions tab → add:
 | `pool_interest` | enum: yes / no / not_asked | Did the farmer agree to join a shared truck or pooled storage when asked? If the question was not asked, not_asked. |
 | `call_outcome` | enum: options_given / no_price / dropped / distress | What happened on the call? |
 
-Post-call webhook URL: `https://<your-app>.vercel.app/api/bolna/call-complete?token=<BOLNA_TOOL_SECRET>`
+Post-call webhook URL: `https://<your-app>.vercel.app/api/bolna/call-complete`, with Headers (JSON) `{"x-api-secret": "<BOLNA_TOOL_SECRET>"}`. A `?token=` in the URL is rejected (401).
 
 Enable the execution webhook for both agents. The route accepts native Bolna payloads and waits for a terminal status before processing them. [Bolna webhook setup](https://github.com/bolna-ai/skills/blob/main/setup-webhook/SKILL.md)
 
@@ -88,12 +88,12 @@ Enable the execution webhook for both agents. The route accepts native Bolna pay
 
 Welcome message (variables come from `user_data` sent by `/api/pools/[id]/confirm`):
 ```
-ನಮಸ್ಕಾರ, ನಾನು ಮಂಡಿ ಸಾಥಿ. ನೀವು ಹೇಳಿದ {crop_kn} ಮಾರಾಟಕ್ಕೆ ಹಂಚಿಕೆ ಲಾರಿ ಸಿದ್ಧವಾಗಿದೆ. {pickup_date_kn} ರಂದು {pickup_place} ಇಂದ ಹೊರಡುತ್ತೆ. ನೀವು ಸೇರ್ತೀರಾ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಅಂತ ಹೇಳಿ.
+ನಮಸ್ಕಾರ, ನಾನು ಮಂಡಿ ಸಾಥಿ. ನೀವು ಹೇಳಿದ {{crop_kn}} ಮಾರಾಟಕ್ಕೆ ಹಂಚಿಕೆ ಲಾರಿ ಸಿದ್ಧವಾಗಿದೆ. {{pickup_date}} ರಂದು {{pickup_place}} ಇಂದ ಹೊರಡುತ್ತೆ. ನೀವು ಸೇರ್ತೀರಾ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಅಂತ ಹೇಳಿ.
 ```
 
 Prompt (short):
 ```
-You confirm one thing: whether the farmer joins this pooled sale. Accept "ಹೌದು/ಆಯ್ತು/sari/yes" as yes and "ಇಲ್ಲ/ಬೇಡ/no" as no. If unclear, ask once more. Then call record_pool_answer with pool_member_id={pool_member_id} and answer yes or no. Say: "ಸರಿ, ವಿವರಗಳನ್ನು SMS ಮಾಡ್ತೀವಿ. ಧನ್ಯವಾದಗಳು." and end the call. Never change the date, place or price. If he asks about price, say the FPO will tell him.
+You confirm one thing: whether the farmer joins this pooled sale. Accept "ಹೌದು/ಆಯ್ತು/sari/yes" as yes and "ಇಲ್ಲ/ಬೇಡ/no" as no. If unclear, ask once more. Then call record_pool_answer with pool_member_id={{pool_member_id}} and answer yes or no. Say: "ಸರಿ, ವಿವರಗಳನ್ನು SMS ಮಾಡ್ತೀವಿ. ಧನ್ಯವಾದಗಳು." and end the call. Never change the date, place or price. If he asks about price, say the FPO will tell him.
 ```
 
 Tool `record_pool_answer` → `POST /api/bolna/pool-response` with `{ "pool_member_id": "{pool_member_id}", "answer": "%(answer)s" }`.

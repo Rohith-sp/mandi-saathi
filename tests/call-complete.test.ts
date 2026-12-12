@@ -12,8 +12,9 @@ vi.mock("../lib/pooling/db", () => ({ findMemberByCallId: mocks.findMemberByCall
 vi.mock("../lib/pooling/respond", () => ({ recordMemberResponse: mocks.recordMemberResponse }))
 
 function webhook(body: object) {
-  return new Request("http://localhost/api/bolna/call-complete?token=test-secret", {
+  return new Request("http://localhost/api/bolna/call-complete", {
     method: "POST",
+    headers: { "x-api-secret": "test-secret" },
     body: JSON.stringify(body),
   })
 }
@@ -22,6 +23,14 @@ describe("Bolna execution webhook", () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.stubEnv("BOLNA_TOOL_SECRET", "test-secret")
+  })
+
+  it("rejects the secret in the query string (header only)", async () => {
+    const req = new Request("http://localhost/api/bolna/call-complete?token=test-secret", {
+      method: "POST",
+      body: JSON.stringify({ id: 1, status: "completed" }),
+    })
+    expect((await POST(req)).status).toBe(401)
   })
 
   it("acknowledges intermediate events without touching a pool or request", async () => {
