@@ -6,7 +6,8 @@
  *   npm run seed:demo -- --clear  delete demo rows only
  *
  * What it writes: farmers, sale_requests, pools, pool_members. Reference data
- * (crops, mandis, villages, prices, forecasts, fpos) is real and left alone.
+ * (crops, mandis, villages, prices, forecasts) is real and left alone. Demo rows go
+ * to a separate "Demo FPO (sample data)" FPO, created on first run.
  * No warehouses are invented (AGENTS.md), so store-and-loan never appears.
  *
  * Every amount comes from the real advice engine (buildAdvice) on today's
@@ -118,11 +119,29 @@ async function villageNames(supabase: Db, taluk: string): Promise<string[]> {
   return [...new Set((data ?? []).map((v) => v.name))]
 }
 
+/**
+ * The FPO that holds demo rows. Kept apart from the real FPO so the public
+ * read-only demo login (scripts/create-operator.ts --demo) sees sample data
+ * only, never real callers. Created on first run.
+ */
+const DEMO_FPO_NAME = "Demo FPO (sample data)"
+
+async function demoFpoId(supabase: Db): Promise<string> {
+  const { data, error } = await supabase.from("fpos").select("id").eq("name", DEMO_FPO_NAME).limit(2)
+  if (error) throw error
+  if (data && data.length > 1) throw new Error(`More than one FPO named "${DEMO_FPO_NAME}"`)
+  if (data && data.length === 1) return data[0].id
+  const { data: created, error: insErr } = await supabase
+    .from("fpos")
+    .insert({ name: DEMO_FPO_NAME, district: "Kolar" })
+    .select("id")
+    .single()
+  if (insErr) throw insErr
+  return created.id
+}
+
 async function seed(supabase: Db): Promise<void> {
-  const { data: fpos, error: fpoErr } = await supabase.from("fpos").select("id").limit(2)
-  if (fpoErr) throw fpoErr
-  if (!fpos || fpos.length !== 1) throw new Error("Expected exactly one FPO (demo rows are attached to it).")
-  const fpoId = fpos[0].id
+  const fpoId = await demoFpoId(supabase)
 
   const today = new Date()
   const thisWeek = kolkataSaleWeek(today)

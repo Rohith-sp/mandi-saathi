@@ -20,21 +20,27 @@ export interface OperatorContext {
   user: User | null
   /** null when signed in but no operators row links the user to an FPO. */
   fpoId: string | null
+  /** Public demo login: may read its FPO, may not confirm pools. */
+  readOnly: boolean
 }
 
 /** Signed-in user and their FPO, once per request. */
 export const getOperatorContext = cache(async (): Promise<OperatorContext> => {
   const user = await getAuthUser()
-  if (!user) return { user: null, fpoId: null }
+  if (!user) return { user: null, fpoId: null, readOnly: false }
 
   const supabase = await getRequestClient()
   const { data: operator } = await supabase
     .from("operators")
-    .select("fpo_id")
+    .select("fpo_id, read_only")
     .eq("user_id", user.id)
     .maybeSingle()
 
-  return { user, fpoId: (operator?.fpo_id as string | undefined) ?? null }
+  return {
+    user,
+    fpoId: (operator?.fpo_id as string | undefined) ?? null,
+    readOnly: operator?.read_only === true,
+  }
 })
 
 export async function getOperatorFpoId(): Promise<string | null> {

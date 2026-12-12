@@ -53,11 +53,15 @@ export async function POST(
 
   const { data: operator } = await supabase
     .from("operators")
-    .select("fpo_id")
+    .select("fpo_id, read_only")
     .eq("user_id", user.id)
     .single()
   if (!operator) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 })
+  }
+  // Public demo login: confirming would place real calls.
+  if (operator.read_only) {
+    return NextResponse.json({ error: "read_only" }, { status: 403 })
   }
 
   // Ownership: RLS + explicit fpo_id check

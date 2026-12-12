@@ -9,7 +9,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { user, fpoId } = await getOperatorContext()
+  const { user, fpoId, readOnly } = await getOperatorContext()
 
   if (!user) {
     redirect("/login")
@@ -48,6 +48,11 @@ export default async function DashboardLayout({
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
+        {readOnly && (
+          <p role="status" className="mb-4 rounded-lg border border-line bg-white px-4 py-2 text-sm text-muted">
+            Demo account: sample data, read-only. Confirming pools is turned off.
+          </p>
+        )}
         {fpoId ? (
           children
         ) : (

@@ -234,17 +234,20 @@ export type Database = {
         Row: {
           fpo_id: string
           name: string | null
+          read_only: boolean
           user_id: string
         }
         ComputedFields: never
         Insert: {
           fpo_id: string
           name?: string | null
+          read_only?: boolean
           user_id: string
         }
         Update: {
           fpo_id?: string
           name?: string | null
+          read_only?: boolean
           user_id?: string
         }
         Relationships: [

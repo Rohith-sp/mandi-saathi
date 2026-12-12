@@ -1,4 +1,4 @@
-import { getOperatorFpoId, getPoolWithMembers } from "@/lib/data/dashboard"
+import { getOperatorContext, getPoolWithMembers } from "@/lib/data/dashboard"
 import { ConfirmPoolForm } from "./confirm-form"
 
 export default async function PoolDetailPage({
@@ -7,7 +7,7 @@ export default async function PoolDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const fpoId = await getOperatorFpoId()
+  const { fpoId, readOnly } = await getOperatorContext()
   const poolData = fpoId
     ? await getPoolWithMembers({
         poolId: id,
@@ -120,7 +120,7 @@ export default async function PoolDetailPage({
         </div>
       </div>
 
-      {pool.status === "proposed" && (
+      {pool.status === "proposed" && !readOnly && (
         <div className="rounded-card border border-line bg-white p-5">
           <h2 className="font-heading text-sm font-semibold text-ink mb-4">Confirm Pool</h2>
           <ConfirmPoolForm poolId={pool.id} />

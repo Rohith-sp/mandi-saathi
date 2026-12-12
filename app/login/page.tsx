@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { createBrowserClient } from "@/lib/supabase/browser"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { DEMO_LOGIN } from "@/lib/demo-login"
 
 function describeAuthError(err: { message: string; status?: number }): string {
   const msg = err.message.toLowerCase()
@@ -143,6 +144,29 @@ export default function LoginPage() {
             </div>
           ) : (
             <>
+              <div className="mt-6 rounded-lg border border-line bg-section p-4 text-sm">
+                <p className="m-0 font-semibold text-ink">Try the demo dashboard</p>
+                <p className="m-0 mt-1 text-muted-2">Sample data, read-only. FPO operators use their own login below.</p>
+                <dl className="m-0 mt-3 grid grid-cols-[5.5rem_1fr] gap-y-1">
+                  <dt className="text-muted-2">Email</dt>
+                  <dd className="m-0 break-all font-medium text-ink">{DEMO_LOGIN.email}</dd>
+                  <dt className="text-muted-2">Password</dt>
+                  <dd className="m-0 break-all font-medium text-ink">{DEMO_LOGIN.password}</dd>
+                </dl>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("password")
+                    setEmail(DEMO_LOGIN.email)
+                    setPassword(DEMO_LOGIN.password)
+                    setError("")
+                  }}
+                  className="mt-3 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
+                >
+                  Fill in the demo login
+                </button>
+              </div>
+
               <div role="group" aria-label="Sign-in method" className="mb-6 mt-6 flex rounded-lg border border-line p-1">
                 <button
                   type="button"
