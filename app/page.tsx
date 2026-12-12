@@ -6,6 +6,6 @@ import { Landing } from "@/components/landing/landing"
 // sees the public landing page.
 export default async function Home() {
   const user = await getAuthUser()
-  if (user) redirect("/requests")
+  if (user) redirect("/overview")
   return <Landing />
 }

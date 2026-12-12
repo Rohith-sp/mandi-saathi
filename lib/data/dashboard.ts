@@ -3,7 +3,7 @@ import "server-only"
 import { cache } from "react"
 import type { User } from "@supabase/supabase-js"
 import { CALC_CONFIG } from "../calc/config"
-import { kolkataDate, MS_PER_DAY } from "../calc/time"
+import { kolkataDate, kolkataSaleWeek, MS_PER_DAY } from "../calc/time"
 import { getAuthUser, getRequestClient } from "../supabase/server"
 import { maskPhone } from "./mask"
 
@@ -399,4 +399,36 @@ export async function listPriceSwings(): Promise<Map<string, PriceSwing>> {
     })
   }
   return out
+}
+
+export interface DashboardOverview {
+  saleWeek: string
+  openThisWeek: number
+  poolInterestThisWeek: number
+  poolsAwaitingConfirm: number
+  poolsConfirmed: number
+}
+
+/**
+ * Headline counts for the operator's FPO. Head-only count queries, so the
+ * row limit never applies; RLS scopes every count to the operator's FPO.
+ */
+export async function getOverview({ fpoId }: { fpoId: string }): Promise<DashboardOverview> {
+  const supabase = await getRequestClient()
+  const saleWeek = kolkataSaleWeek(new Date())
+  const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+    const { count: n, error } = await q
+    if (error) throw error
+    return n ?? 0
+  }
+  const requests = () =>
+    supabase.from("sale_requests").select("id", { count: "exact", head: true }).eq("fpo_id", fpoId).eq("sale_week", saleWeek).eq("status", "open")
+  const pools = () => supabase.from("pools").select("id", { count: "exact", head: true }).eq("fpo_id", fpoId)
+  const [openThisWeek, poolInterestThisWeek, poolsAwaitingConfirm, poolsConfirmed] = await Promise.all([
+    count(requests()),
+    count(requests().eq("pool_interest", true)),
+    count(pools().eq("status", "proposed")),
+    count(pools().in("status", ["confirming", "confirmed"])),
+  ])
+  return { saleWeek, openThisWeek, poolInterestThisWeek, poolsAwaitingConfirm, poolsConfirmed }
 }

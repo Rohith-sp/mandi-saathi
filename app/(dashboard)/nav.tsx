@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ClipboardList, Layers, LineChart, MapPin } from "lucide-react"
+import { ClipboardList, LayoutDashboard, Layers, LineChart, MapPin } from "lucide-react"
 
 const NAV = [
+  { href: "/overview", label: "Overview", Icon: LayoutDashboard },
   { href: "/requests", label: "Requests", Icon: ClipboardList },
   { href: "/pools", label: "Pools", Icon: Layers },
   { href: "/prices", label: "Prices", Icon: LineChart },

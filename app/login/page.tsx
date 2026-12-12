@@ -87,7 +87,7 @@ export default function LoginPage() {
       return
     }
 
-    router.push("/requests")
+    router.push("/overview")
     router.refresh()
   }
 

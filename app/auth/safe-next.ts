@@ -1,5 +1,5 @@
 /** Where a signed-in operator lands when no valid `next` is given. */
-export const DEFAULT_AFTER_LOGIN = "/requests"
+export const DEFAULT_AFTER_LOGIN = "/overview"
 
 /**
  * Return `next` only if it is a same-origin path. Rejects absolute URLs,

@@ -19,7 +19,7 @@ export default async function DashboardLayout({
     <div className="min-h-screen bg-section md:flex">
       <aside className="bg-ink px-3 py-2 text-on-dark md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:px-4 md:py-6">
         <div className="flex items-center justify-between gap-3 md:mb-8 md:block">
-          <Link href="/requests" className="flex min-h-11 items-center gap-2">
+          <Link href="/overview" className="flex min-h-11 items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-heading text-sm font-bold">
               MS
             </span>
