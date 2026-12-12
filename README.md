@@ -9,7 +9,61 @@ Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-l
 
 [Demo deck (PowerPoint)](docs/mandi-saathi-demo.pptx) · [Recording script](docs/demo-script.md)
 
-![Architecture: phone call through Bolna to the Next.js API, calc engine and Supabase; dashboard for FPO operators](docs/architecture.png)
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Farmer["Farmer (any phone)"]
+        CALL["Phone call / missed call"]
+        INBOX["SMS inbox"]
+    end
+
+    subgraph Voice["Voice layer: Bolna"]
+        STT["Sarvam speech-to-text"]
+        AGENT["LLM agent<br/>asks questions, reads results<br/>(no arithmetic)"]
+        TTS["Sarvam text-to-speech"]
+        STT --> AGENT --> TTS
+    end
+
+    subgraph App["Next.js on Vercel"]
+        MC["/api/missed-call"]
+        ADV["/api/advise"]
+        CALC["lib/calc<br/>pure calc engine"]
+        CC["/api/bolna/call-complete"]
+        POOLJOB["Pooling job"]
+        PR["/api/bolna/pool-response"]
+        DASH["FPO dashboard"]
+        ADV --> CALC
+    end
+
+    subgraph DB["Supabase: Postgres + PostGIS"]
+        TABLES["prices, forecasts<br/>mandis, villages, warehouses<br/>farmers, sale_requests<br/>pools, pool_members, sms_log"]
+    end
+
+    DG["data.gov.in<br/>AGMARKNET prices"]
+    ING["Daily job<br/>ingest + forecasts"]
+    GW["Android SMS gateway"]
+    OP["FPO operator"]
+
+    CALL -- "missed call" --> MC
+    MC -- "callback" --> STT
+    CALL -- "Kannada voice" --> STT
+    TTS -- "spoken options" --> CALL
+    AGENT -- "crop, quantity, village" --> ADV
+    ADV -- "ranked options" --> AGENT
+    AGENT -- "post-call webhook" --> CC
+    CC -- "advice SMS" --> GW
+    OP --> DASH
+    DASH -- "confirm pool: member calls" --> STT
+    AGENT -- "member yes / no" --> PR
+    PR -- "pickup SMS" --> GW
+    GW --> INBOX
+    App -- "read / write" --> DB
+    POOLJOB -- "proposed pools" --> TABLES
+    DG --> ING --> TABLES
+```
+
+Every amount the farmer hears comes from `/api/advise`. The voice model only asks questions and reads the result. Details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Stack
 
