@@ -9,12 +9,18 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variabl
 const WRAP = "mx-auto max-w-6xl px-6"
 const MONO = "font-[family-name:var(--font-mono)]"
 
-const slip = [
-  ["Price at the mandi", "+"],
-  ["Commission", "−"],
-  ["Transport", "−"],
-  ["Spoilage on the way", "−"],
-  ["Storage and loan interest, if stored", "−"],
+// A real /api/advise result (engine output, not illustrative): 15 qtl tomato,
+// Srinivaspur, prices of 11 Dec 2026, computed 12 Dec 2026.
+const example = [
+  ["Shared truck to Bangarpet APMC", "₹17,200", "Medium"],
+  ["Own trip to Bangarpet APMC", "₹16,000", "High"],
+  ["Sell at Srinivasapur APMC", "₹13,200", "High"],
+]
+
+const evidence = [
+  ["23×", "Kolar tomato's highest daily price against its lowest in 2023: ₹400 to ₹9,330 a quintal.", "AGMARKNET"],
+  ["33%", "of what the consumer pays for tomato reaches the farmer.", "RBI Working Paper 08/2024"],
+  ["11.6%", "of tomato is lost after harvest, the second-highest of any crop in India.", "NABCONS 2022 for MoFPI"],
 ]
 
 const call = [
@@ -78,28 +84,32 @@ export function Landing() {
               </p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <a href="#call" className={`${btn} bg-primary text-white hover:bg-primary-hover hover:text-white`}>How a call works</a>
-                <a href="/requests" className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-input-line underline-offset-4 hover:decoration-ink">FPO dashboard</a>
+                <a href="/login" className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-input-line underline-offset-4 hover:decoration-ink">Try the demo dashboard</a>
               </div>
             </div>
 
             <figure className="m-0 justify-self-center md:justify-self-end">
               <div className={`${MONO} w-full max-w-sm rotate-[-1.5deg] bg-surface px-6 pb-6 pt-7 text-sm shadow-[0_1px_0_#E5E7EB,0_18px_40px_-12px_rgba(15,31,23,0.25)] [mask-image:radial-gradient(circle_at_6px_0,transparent_5px,#000_5.5px)] [mask-position:-6px_0] [mask-size:16px_100%]`}>
                 <div className="flex justify-between border-b border-dashed border-input-line pb-3 text-xs uppercase tracking-wider text-muted-2">
-                  <span>Sale slip</span><span>Ragi · 15 qtl</span>
+                  <span>Tomato · 15 qtl</span><span>Srinivaspur</span>
                 </div>
                 <ul className="m-0 list-none p-0">
-                  {slip.map(([label, sign]) => (
+                  {example.map(([label, amount, confidence]) => (
                     <li key={label} className="flex justify-between gap-4 border-b border-line py-2.5">
-                      <span>{label}</span><span className="text-muted-2">{sign} ₹ ····</span>
+                      <span>
+                        {label}
+                        <span className="block text-xs text-muted-2">Confidence: {confidence}</span>
+                      </span>
+                      <span className="whitespace-nowrap font-medium text-primary">{amount}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-3 flex justify-between gap-4 border-t-2 border-double border-ink pt-3 text-base font-medium">
-                  <span>In your hand</span><span className="text-primary">₹ ····</span>
-                </div>
+                <p className="m-0 mt-3 text-xs leading-relaxed text-muted-2">
+                  In hand, after commission, transport and loss on the way. Prices of 11 Dec 2026.
+                </p>
               </div>
               <figcaption className="mt-5 max-w-sm text-sm leading-relaxed text-muted-2">
-                Worked out for each option on every call: local mandi, farther mandi, shared truck, warehouse loan.
+                A real result from the engine. The call reads these three options in Kannada, then sends them by SMS.
               </figcaption>
             </figure>
           </div>
@@ -121,10 +131,18 @@ export function Landing() {
           <div className={`${WRAP} py-16 md:py-24`}>
             <p className="m-0 max-w-3xl font-heading text-2xl font-medium leading-snug tracking-tight text-balance sm:text-3xl">
               Farmers with 10–20 quintals can see better prices elsewhere and still sell to the local trader. They lose{" "}
-              <span className="font-bold text-accent-ink">₹5,000–20,000</span> a selling cycle, and{" "}
-              <span className="font-bold text-accent-ink">20–30%</span> of the harvest to storage and timing.
+              <span className="font-bold text-accent-ink">₹5,000–20,000</span> a selling cycle.
             </p>
             <p className="m-0 mt-3 text-sm text-muted-2">Source: Tech4Bharat GAVS 2026, problem statement 6.1</p>
+            <dl className="m-0 mt-10 grid gap-8 md:grid-cols-3">
+              {evidence.map(([figure, text, source]) => (
+                <div key={figure}>
+                  <dt className="font-heading text-4xl font-bold text-accent-ink">{figure}</dt>
+                  <dd className="m-0 mt-2 leading-relaxed text-muted">{text}</dd>
+                  <dd className="m-0 mt-1 text-xs text-muted-2">Source: {source}</dd>
+                </div>
+              ))}
+            </dl>
             <div className="mt-12 grid gap-8 md:grid-cols-3">
               {reasons.map(([t, d]) => (
                 <div key={t} className="border-t-2 border-accent pt-4">
