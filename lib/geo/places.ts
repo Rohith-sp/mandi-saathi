@@ -105,8 +105,8 @@ export function normalizeName(s: string): string {
  * (Hubli/Hubballi, Bangarpet/Bangarapet, Tumkur/Tumakuru).
  */
 export function skeleton(s: string): string {
-  // Aspirates (dh/th/bh/kh) vary anywhere, including the first letter (Thayalur/Tayaluru).
-  const n = normalizeName(s).replace(/ /g, "").replace(/([bcdgjkpt])h/g, "$1")
+  // Aspirates (dh/th/bh/kh) and sh/s (Shrinivaspura/Srinivaspur) vary anywhere, including the first letter.
+  const n = normalizeName(s).replace(/ /g, "").replace(/([bcdgjkpst])h/g, "$1")
   if (!n) return ""
   // w/y glides and vowels vary freely in romanised Kannada; the first letter stays.
   const body = n

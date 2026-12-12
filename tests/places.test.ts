@@ -81,6 +81,7 @@ describe("sameTalukName", () => {
     const { sameTalukName } = await import("../lib/geo/places")
     expect(sameTalukName("Mulbagilu", "Mulbagal")).toBe(true)
     expect(sameTalukName("Srinivaspur", "Srinivasapura")).toBe(true)
+    expect(sameTalukName("Shrinivaspura", "Srinivaspur")).toBe(true)
     expect(sameTalukName("Maaloor", "Malur")).toBe(true)
     expect(sameTalukName("Malur", "Alur")).toBe(false)
     expect(sameTalukName("Malur", "Maddur")).toBe(false)
