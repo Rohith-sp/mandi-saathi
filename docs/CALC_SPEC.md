@@ -39,7 +39,7 @@ Crop table (`crops` in DB, mirrored in config for tests):
 |---|---|---|---|
 | ragi | true | 0 | 0.005 |
 | tur | true | 0 | 0.005 |
-| tomato | false | 0.03 | n/a |
+| tomato | false | 0.0325 | n/a |
 
 ## 3. Inputs
 
@@ -144,14 +144,16 @@ Also: `loan` = 22,500, `loan_eligible_alone` = false, `pool_qty_for_loan` = 67.
 Ranking: pooled 33,015 → alone 31,160 → store P50 29,727 → local 28,900. Spoken: pooled, alone, local (local forced in; store dropped as 4th). With `debt = 20000`: `gap_per_qtl` = round((33015 − 28900)/15) = 274.
 
 ### Case B — tomato, 20 qtl
-Inputs: `P_local` = 1200, `P_far` = 1500, `d` = 40 km, `poolQty` = 50, transit loss 3%.
+Inputs: `P_local` = 1200, `P_far` = 1500, `d` = 40 km, `poolQty` = 50, transit loss 3.25%.
 
 | Option | net |
 |---|---|
 | sell_local | 23,020 |
-| sell_far_alone | 26,318 |
-| sell_far_pooled | 27,638 |
+| sell_far_alone | 26,245 |
+| sell_far_pooled | 27,565 |
 | store_loan | not returned (not storable) |
+
+Changed 12 Dec 2026: tomato transit loss 3% → 3.25%, the market-stage post-harvest loss for tomato in the NABCONS 2022 study (MoFPI), as reported by secondary sources (8.37% farm + 3.25% market = 11.62%). Far gross falls by 20 × 1500 × 0.0025 = ₹75 and the 2% commission on it by ₹1.50, so both far options drop by ₹73.50: alone 26,318 → 26,245, pooled 27,638 → 27,565 (rounded half up).
 
 ### Case C — edge cases (must return errors or empty, never throw)
 - `q = 0` → 400 `invalid_quantity`

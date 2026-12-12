@@ -363,3 +363,34 @@ export async function listLatestPrices(): Promise<DashboardPrice[]> {
     }
   })
 }
+
+/** 12-month low / median / high modal price for one mandi + crop (₹/qtl). */
+export interface PriceSwing {
+  lowRsPerQtl: number
+  medianRsPerQtl: number
+  highRsPerQtl: number
+  priceDays: number
+}
+
+/**
+ * 12-month price swing per mandi/crop, keyed `${mandi_id}|${crop_id}`.
+ * Aggregated in SQL by the price_swing_12m view (one row per pair).
+ */
+export async function listPriceSwings(): Promise<Map<string, PriceSwing>> {
+  const out = new Map<string, PriceSwing>()
+  const supabase = await getRequestClient()
+  const { data, error } = await supabase
+    .from("price_swing_12m")
+    .select("mandi_id, crop_id, low_price, median_price, high_price, price_days")
+  if (error) return out
+  for (const row of data ?? []) {
+    if (!row.mandi_id || !row.crop_id || row.low_price === null || row.high_price === null) continue
+    out.set(`${row.mandi_id}|${row.crop_id}`, {
+      lowRsPerQtl: Number(row.low_price),
+      medianRsPerQtl: Number(row.median_price),
+      highRsPerQtl: Number(row.high_price),
+      priceDays: Number(row.price_days),
+    })
+  }
+  return out
+}

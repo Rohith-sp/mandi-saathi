@@ -200,7 +200,7 @@ describe("Case A — ragi, 15 qtl (golden)", () => {
 })
 
 describe("Case B — tomato, 20 qtl (golden)", () => {
-  // P_local = 1200, P_far = 1500, d = 40 km, poolQty = 50, transit loss 3%.
+  // P_local = 1200, P_far = 1500, d = 40 km, poolQty = 50, transit loss 3.25% (NABCONS market-stage).
   const qtl = 20
   const priceLocal = 1200
   const priceFar = 1500
@@ -237,12 +237,12 @@ describe("Case B — tomato, 20 qtl (golden)", () => {
     expect(local.netRs).toBe(23020)
   })
 
-  it("sell_far_alone net = 26,318", () => {
-    expect(farAlone.netRs).toBe(26318)
+  it("sell_far_alone net = 26,245", () => {
+    expect(farAlone.netRs).toBe(26245)
   })
 
-  it("sell_far_pooled net = 27,638", () => {
-    expect(farPooled.netRs).toBe(27638)
+  it("sell_far_pooled net = 27,565", () => {
+    expect(farPooled.netRs).toBe(27565)
   })
 
   it("store_loan is not returned for non-storable tomato", () => {

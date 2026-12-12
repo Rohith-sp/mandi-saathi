@@ -101,7 +101,7 @@ Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, data.gov.in, cron
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`0000` to `0008`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
+Migrations live in `supabase/migrations/` (`0000` to `0010`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
 
 After applying, run `npm run db:types` to regenerate `lib/supabase/types.ts`. Do not hand-edit that file.
 

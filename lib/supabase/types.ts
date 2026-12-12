@@ -641,6 +641,33 @@ export type Database = {
           },
         ]
       }
+      price_swing_12m: {
+        Row: {
+          crop_id: string | null
+          high_price: number | null
+          low_price: number | null
+          mandi_id: string | null
+          median_price: number | null
+          price_days: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prices_mandi_id_fkey"
+            columns: ["mandi_id"]
+            isOneToOne: false
+            referencedRelation: "mandis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       claim_missed_call: {

@@ -111,6 +111,8 @@ data.gov.in refuses connections from GitHub Actions runners, so the scheduled `i
 
 ## Cost constant validation
 
+Sourced (12 Dec 2026): tomato `transitLossPct` = 0.0325, the market-stage post-harvest loss for tomato in the NABCONS 2022 study for MoFPI (8.37% farm stage + 3.25% market stage). The official PIB/Parliament tables could not be fetched (HTTP 403); the split is from [Global Agriculture](https://www.global-agriculture.com/india-region/indias-highest-post-harvest-losses-guava-and-tomato-among-the-worst-hit/), and the 11.61% total matches [WRI India](https://india-prod.wri.org/research/tomato-trail-tracking-food-loss-and-food-waste-madhya-pradesh). Confirm against the official table when reachable.
+
 Values in `lib/calc/config.ts` marked ASSUMPTION to be confirmed by field calls (T3.2):
 - `COMMISSION_PCT` (0.02)
 - `LOCAL_TRIP_COST` (₹500)

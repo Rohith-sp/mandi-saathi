@@ -66,7 +66,10 @@ export const CROPS: Record<string, {
 }> = {
   ragi: { storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
   tur: { storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
-  tomato: { storable: false, transitLossPct: 0.03, storageLossPctPerMonth: 0 },
+  // transitLossPct: market-stage post-harvest loss for tomato, 3.25%, from the
+  // NABCONS 2022 study for MoFPI (as reported; official table not retrieved).
+  // See docs/data-notes.md "Cost constant validation".
+  tomato: { storable: false, transitLossPct: 0.0325, storageLossPctPerMonth: 0 },
 }
 
 export const SUPPORTED_CROPS = Object.keys(CROPS)
