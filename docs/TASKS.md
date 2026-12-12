@@ -31,6 +31,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
   - Done when: seed is idempotent; a query for mandis within 80 km of Mulbagal returns ≥ 3.
 - [ ] **T0.4 Accounts and secrets.** Bolna, Android SMS gateway phone, data.gov.in API key, Vercel project linked to repo. Put secrets in Vercel + GitHub Actions secrets.
   - Status: BLOCKED. Needs human: create Bolna and data.gov.in accounts, set up the SMS gateway phone; set Vercel and GitHub secrets.
+  - Before hosting, get: Supabase URL, anon key, service-role key (rotate it) and enable leaked-password protection; Bolna `BOLNA_API_KEY`, both agent IDs, a new `BOLNA_TOOL_SECRET`; `DATA_GOV_API_KEY`; SMS Gate user and password; random `CRON_SECRET` and `MISSED_CALL_SECRET`; `APP_URL` after the first Vercel deploy. Then set `APP_URL`, `CRON_SECRET`, `DATA_GOV_API_KEY`, `DATA_GOV_RESOURCE_ID`, `INGEST_DISTRICTS=Kolar`, `INGEST_STATE`, `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in GitHub Actions secrets and run `gh workflow run ingest.yml`, `forecasts.yml`, `pools.yml`. Supabase Auth Site URL and redirect `/auth/callback` must point at the Vercel URL.
+  - Open decisions: real cost constants, warehouse data or drop store-and-loan from the demo (0 warehouses now), keep or drop the 5 non-Kolar mandis, local trip cost (flat ₹500), store-loan transport mix, rate limiting.
 
 ## M1 — Real numbers on a real call (28 Nov – 1 Dec)
 
@@ -77,6 +79,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 
 ## M3 — Prove and package (9–13 Dec)
 
+- [~] **T3.0 Missed-call callback.** `/api/missed-call`, migration 0009, abuse limits ([voice agent](VOICE_AGENT.md#5b-missed-call-callback)). Code, migration and tests done. Done when a real missed call from the gateway phone makes Bolna call back.
+  - Status: BLOCKED on deploy. Needs human: `BOLNA_ADVICE_AGENT_ID`, `MISSED_CALL_SECRET`, MacroDroid/Tasker rule or provider webhook.
 - [ ] **T3.1 Feature freeze 10 Dec.** Only bug fixes after this.
 - [ ] **T3.2 Field validation.** 2–3 calls with farmers or an FPO person; note their reaction and any cost constants they correct; update `lib/calc/config.ts` if they give real numbers.
 - [~] **T3.3 Demo video (2–3 min).** Shot list in `docs/demo-script.md`. Split screen: phone call + dashboard. Script: farmer call → options → SMS → request on dashboard → pool forms → confirm → member phone rings → SMS.
