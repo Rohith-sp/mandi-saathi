@@ -140,7 +140,13 @@ async function download(refresh: boolean): Promise<void> {
         console.log(`  ${res.status}, trying next mirror`)
         continue
       }
-      writeFileSync(OSM_FILE, await res.text())
+      const body = await res.text()
+      // Overpass answers 200 with an HTML error page when a mirror is broken.
+      if (!body.trimStart().startsWith("{")) {
+        console.log("  not JSON (mirror error page), trying next mirror")
+        continue
+      }
+      writeFileSync(OSM_FILE, body)
       console.log(`wrote ${OSM_FILE}`)
       return
     } catch (err) {

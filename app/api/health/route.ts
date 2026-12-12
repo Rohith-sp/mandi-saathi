@@ -22,6 +22,6 @@ export async function GET() {
       latest_price_date: data?.price_date ?? null,
     })
   } catch {
-    return NextResponse.json({ ok: true, latest_price_date: null })
+    return NextResponse.json({ ok: false, latest_price_date: null }, { status: 503 })
   }
 }

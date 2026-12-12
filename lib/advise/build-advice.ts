@@ -66,6 +66,7 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
       priceAgeDays: localMandi.price_age_days,
       commissionPct: commissionLocal,
     }),
+    distanceKm: localMandi.distance_km, // real distance to the nearest fresh mandi
     priceDate: localMandi.price_date,
   }
 

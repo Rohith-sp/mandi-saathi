@@ -403,3 +403,22 @@ describe("kolkataISOWeek", () => {
     expect(kolkataISOWeek(new Date("2026-12-31T20:00:00Z"))).toBe(53)
   })
 })
+
+describe("multi-truck and non-positive median", () => {
+  it("sell_far_alone charges one truck per TRUCK_CAPACITY_QTL", () => {
+    // q=120 -> 3 trucks. gross = 120*1000 = 120000, comm 2% = 2400, trucks = 3*(1000+30*40)
+    const o = sellFarAlone({
+      qtl: 120, mandi: "Far", priceRsPerQtl: 1000, priceAgeDays: 1, distanceKm: 40, transitLossPct: 0,
+    })
+    expect(o.netRs).toBe(120000 - 2400 - 3 * 2200)
+  })
+
+  it("store_loan with P50 net <= 0 is low confidence", () => {
+    const o = storeLoan({
+      qtl: 1, priceRsPerQtl: 100, priceAgeDays: 0,
+      r10: -0.1, r50: 0, r90: 0.1, yearsOfData: 10, storageLossPctPerMonth: 0.005,
+    })
+    expect(o.netRange.p50).toBeLessThanOrEqual(0)
+    expect(o.confidence).toBe("low")
+  })
+})

@@ -1,22 +1,13 @@
 {
   "_comment": [
     "Real data only. Verify each pin on Google Maps before a demo.",
-    "mandis[].name must equal data.gov.in 'market'; district must equal 'district'.",
-    "APMC Hubballi coordinate source: OpenStreetMap/Nominatim (APMC yard, Navanagar,",
-    "Hubballi, Dharwad) - 15.3936714, 75.0921536, looked up 2026-11-28."
+    "mandis[].name must equal data.gov.in 'market'; district must equal 'district'."
   ],
   "fpo": {
     "name": "Demo FPO",
     "district": "Kolar"
   },
   "villages": [],
-  "mandis": [
-    {
-      "name": "APMC Hubballi",
-      "district": "Dharwad",
-      "lat": 15.3936714,
-      "lng": 75.0921536
-    }
-  ],
+  "mandis": [],
   "warehouses": []
 }

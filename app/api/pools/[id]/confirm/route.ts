@@ -82,6 +82,16 @@ export async function POST(
   const { pickup_date, pickup_place, vehicle_note } = body
   const service = createServiceClient()
 
+  // Members + phones via service client (ownership verified above).
+  const { data: memberRows, error: membersError } = await service
+    .from("pool_members")
+    .select("id, sale_requests (quantity_qtl, farmers (phone))")
+    .eq("pool_id", poolId)
+    .order("id")
+  if (membersError) {
+    return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
+  }
+
   // Conditional transition: only one confirm wins.
   const { data: moved, error: updateError } = await service
     .from("pools")
@@ -99,16 +109,6 @@ export async function POST(
   }
   if (!moved || moved.length === 0) {
     return NextResponse.json({ error: "pool_not_proposed" }, { status: 409 })
-  }
-
-  // Members + phones via service client (ownership verified above).
-  const { data: memberRows, error: membersError } = await service
-    .from("pool_members")
-    .select("id, sale_requests (quantity_qtl, farmers (phone))")
-    .eq("pool_id", poolId)
-    .order("id")
-  if (membersError) {
-    return NextResponse.json({ error: "db_query_failed" }, { status: 500 })
   }
 
   const members: ConfirmationMember[] = ((memberRows ?? []) as unknown as MemberRow[]).map((m) => {

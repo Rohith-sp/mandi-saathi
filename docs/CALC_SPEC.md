@@ -70,7 +70,7 @@ net   = gross - COMMISSION_PCT*gross - LOCAL_TRIP_COST*trips(q)
 ### 4.2 sell_far_alone
 ```
 gross = q * P_far * (1 - transit_loss_pct)
-net   = gross - COMMISSION_PCT*gross - truck(d)
+net   = gross - COMMISSION_PCT*gross - truck(d) * ceil(q / TRUCK_CAPACITY_QTL)   // one truck per 50 qtl
 ```
 Shown only to make the pooling gain visible. Omit it from the spoken list if it is worse than sell_local (still returned in JSON with `spoken: false`).
 
@@ -114,7 +114,7 @@ If not eligible alone, the option is still returned with `requires_pool: true`.
 | Option | high | medium | low |
 |---|---|---|---|
 | sell_local, sell_far_* | price age ≤ 2 days | 3–5 days | 6–7 days |
-| store_loan | band `(net90 - net10)/net50 ≤ 0.10` and price age ≤ 2 | band ≤ 0.20 | otherwise, or forecast built from < 3 years of data |
+| store_loan | band `(net90 - net10)/net50 ≤ 0.10` (net50 ≤ 0 → always low) and price age ≤ 2 | band ≤ 0.20 | otherwise, or forecast built from < 3 years of data |
 
 `sell_far_pooled` with `pool_basis = "assumed"` is capped at medium.
 
