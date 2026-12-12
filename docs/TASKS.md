@@ -67,7 +67,7 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [x] **T2.4 Confirm flow.** `/api/pools/[id]/confirm` → Bolna outbound; pool-confirm agent; `/api/bolna/pool-response`; confirmation SMS; status transitions.
   - Done when: confirming a 2-member test pool rings both team phones, answers land in DB, SMS arrives for "yes".
 - [~] **T2.5 Forecasts.** `scripts/compute-forecasts.ts` + weekly workflow + `scripts/backtest.ts` printing coverage.
-  - Status: 94.0% coverage on 1,128 held-out Kolar tomato samples, reproduced 9 Dec. Demo warehouse-loan coverage still needs an eligible ragi or tur forecast.
+  - Status: 93.4% coverage on 1,174 held-out samples (12 Dec). Ragi forecasts exist for Chintamani APMC; store-and-loan is computed for ragi from week 51 but ranks 4th (flat forecast). See data-notes.
   - Done when: forecasts exist for demo pairs; coverage number written in `docs/data-notes.md`.
 - [x] **T2.6 Map + prices page.** Requests on a map (Leaflet + OSM tiles); latest prices table per mandi with date and staleness badge.
 - [~] **T2.7 Voice test pass.** Run all 10 scripts; fix prompt; log in `docs/test-log.md`.
@@ -79,8 +79,8 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 
 ## M3 — Prove and package (9–13 Dec)
 
-- [~] **T3.0 Missed-call callback.** `/api/missed-call`, migration 0009, abuse limits ([voice agent](VOICE_AGENT.md#5b-missed-call-callback)). Code, migration and tests done. Done when a real missed call from the gateway phone makes Bolna call back.
-  - Status: BLOCKED on deploy. Needs human: `BOLNA_ADVICE_AGENT_ID`, `MISSED_CALL_SECRET`, MacroDroid/Tasker rule or provider webhook.
+- [x] **T3.0 Missed-call callback.** `/api/missed-call`, migration 0009, abuse limits ([voice agent](VOICE_AGENT.md#5b-missed-call-callback)). Code, migration and tests done. Done when a real missed call from the gateway phone makes Bolna call back.
+  - Status: done 12 Dec. A real missed call to the gateway phone triggered a Bolna callback (MacroDroid rule, see LAUNCH_GUIDE step (b) for setup and fallbacks).
 - [ ] **T3.1 Feature freeze 10 Dec.** Only bug fixes after this.
 - [ ] **T3.2 Field validation.** 2–3 calls with farmers or an FPO person; note their reaction and any cost constants they correct; update `lib/calc/config.ts` if they give real numbers.
 - [~] **T3.3 Demo video (2–3 min).** Shot list in `docs/demo-script.md`. Split screen: phone call + dashboard. Script: farmer call → options → SMS → request on dashboard → pool forms → confirm → member phone rings → SMS.

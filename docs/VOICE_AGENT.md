@@ -112,7 +112,7 @@ Authorization: Bearer $BOLNA_API_KEY
 A farmer gives a missed call and Bolna calls back with the advice agent. Route: `POST|GET /api/missed-call` (see [API](API.md#post-apimissed-call)). It posts to the same `https://api.bolna.ai/call` endpoint with `agent_id = $BOLNA_ADVICE_AGENT_ID`, `recipient_phone_number` = the caller and `user_data = { "caller_phone": "+91..." }`.
 
 Triggers (same route, same secret `MISSED_CALL_SECRET`):
-- Demo: an Android app (MacroDroid or Tasker) on the gateway phone, on "call missed", POSTs `{"phone": "<number>"}` to `/api/missed-call?token=<secret>`.
+- Demo: MacroDroid on the gateway phone, on "call missed", waits 15 s and sends GET `/api/missed-call?token=<secret>&phone=<number>`. Fallbacks (Automate, or opening the URL by hand) are in `LAUNCH_GUIDE.md`.
 - Later: a telephony provider (Exotel, Knowlarity, MyOperator) number with its missed-call webhook pointed at the same URL.
 - Fallback: a Bolna inbound number the farmer dials directly. Print it on the advice SMS.
 

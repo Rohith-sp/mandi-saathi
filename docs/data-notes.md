@@ -8,8 +8,15 @@ Target: 70–90% (actual price inside P10–P90). Below 70% means ranges are too
 
 | Date | Pairs tested | Coverage % | Notes |
 |---|---|---|---|
+| 2026-12-12 | 1,174 (held-out 2026) | 93.4% | After fixing the history cache bug (below) and reloading Kolar history: tomato 35,836 rows (7 mandis), ragi 2,299 rows (7 mandis, from 2002), tur 443 rows. 1,097 of 1,174 inside P10–P90; 38 test samples had no band. Ragi forecasts now exist for Chintamani APMC only. |
 | 2026-12-08 | 1,128 (held-out 2026) | 94.0% | Rerun after Kolar village seed; 1,060 of 1,128 inside P10–P90. 66 test samples had no band. Same tomato-only scope. |
 | 2026-12-03 | 1,117 (held-out 2026) | 93.9% | Kolar area, data.gov.in history backfill (35,553 rows). Tomato only: 7 mandis, 19–25 years each; ragi/tur too thin for any forecast. 66 test samples had no band. Slightly above target: bands a bit wide (cautious). |
+
+## Ragi history and the storage option (12 Dec 2026)
+
+- **Cache bug fixed.** `npm run places -- history` cached each page under a name that collapsed punctuation. "Ragi (Finger Millet)" (2,294 Kolar rows since 2010) and "Ragi(Finger Millet)" (118 recent rows) shared one cache file, so the long series was never downloaded. The cache key now encodes each character, and a rerun loaded 2,299 ragi rows.
+- **Forecasts.** Ragi forecast rows exist only for Chintamani APMC (36 of 52 ISO weeks). Other mandis report ragi too rarely. Week 50 (7–13 Dec 2026) has no row, so the storage option first becomes possible in week 51.
+- **Result.** For a ragi farmer near Bangarpet, the nearest mandi with a fresh ragi price is Chintamani APMC (58 km), and KSWC Bangarpet is the warehouse. In a week-51 simulation the store-and-loan option was computed but ranked 4th: ₹39,863 for 15 qtl against ₹40,660 for selling locally (₹107,277 against ₹108,760 for 40 qtl). The forecast median for the next 4 weeks is flat, so storage and loan costs make storing slightly worse. Only the top 3 options are spoken, so callers do not hear it this season. This is the honest result; thresholds and constants were not changed to force it.
 
 ## Data gaps
 

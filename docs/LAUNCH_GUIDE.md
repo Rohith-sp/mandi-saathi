@@ -76,7 +76,14 @@ openssl rand -hex 24   # run four times
 Do (a) first. Add (b) or (c) for free calls.
 
 - [ ] **(a) Farmer calls in.** Attach an inbound number to the advice agent in Bolna (its telephony settings). Print that number on the SMS and the demo card.
-- [ ] **(b) Missed call from the gateway phone (demo).** On the Android phone, install MacroDroid or Tasker. Rule: trigger "call missed", action "HTTP request", POST to `https://<your-url>/api/missed-call?token=<MISSED_CALL_SECRET>`, JSON body `{"phone": "<missed-call number>"}`. The app's variable for the caller number goes in `<missed-call number>`.
+- [x] **(b) Missed call from the gateway phone (demo).** Set up 12 Dec with MacroDroid on the gateway phone:
+  - Trigger: Call Missed (Any Number).
+  - Action 1: Wait Before Next Action, 15 seconds (lets the phone's network wake up).
+  - Action 2: HTTP Request, GET `https://<your-url>/api/missed-call?token=<MISSED_CALL_SECRET>&phone={call_number}`.
+  - On OPPO/ColorOS, give MacroDroid background data, unrestricted battery and auto launch, and lock it in recents. Otherwise the request fails with `UnknownHostException`.
+  - MacroDroid's free tier allows 5 macros; the 7-day trial is for Pro. After the trial ends, press "Test macro" once to confirm the HTTP Request action still works.
+  - **Fallback 1: Automate (LlamaLab).** Free up to 30 blocks; this flow needs about 4: call missed, delay 15 s, HTTP request, loop back. Use the same URL.
+  - **Fallback 2: no auto-callback.** A team member opens the same URL in a browser, with the farmer's number as `phone`. Or the farmer calls the Bolna number directly. The missed call is only a convenience; the advice and pool flows do not depend on it.
 - [ ] **(c) Missed call via a provider (later).** Buy a number from Exotel, Knowlarity or MyOperator. Point its missed-call webhook at the same URL. If it cannot set a token, put `?token=` in the URL. Tell Claude the provider so the field names can be checked.
 - Check (b): ring the gateway phone from your own phone and hang up. Within about a minute Bolna calls you. In Supabase run `select phone, status, created_at from missed_calls order by created_at desc limit 5;`. The row should say `placed`. Ringing again within 10 minutes should do nothing, and the fourth callback in a day is ignored.
 - If the row says `failed`, check `BOLNA_ADVICE_AGENT_ID` and the Bolna account balance. If no row appears, check the secret and the number format in the Vercel logs.

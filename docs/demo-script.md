@@ -12,6 +12,12 @@ The 9 Dec read-only rehearsal used 8 Dec prices. The API returned **₹13,200** 
 
 ## Before recording
 
+- On the laptop, run `npm run ingest` and then `npm run forecasts`. Check that `/api/health` shows today's or yesterday's `latest_price_date`.
+- Run `npm run seed:demo -- --reset` so the dashboard has clean demo requests and pools. Seed phones cannot receive calls or SMS.
+- Gateway phone: SMS Gate open and online; MacroDroid macro on; background data, unrestricted battery and auto launch set for both apps.
+- Every phone used on camera is verified in Bolna (trial accounts call verified numbers only), and the Bolna balance covers the calls.
+- Ring the gateway phone from a given number at most once per 10 minutes; the callback ignores repeats inside that window.
+- Use tomato for the recorded call. Ragi works, but in December the storage option ranks 4th and is not spoken (see data-notes).
 - Check that both Srinivasapur APMC and Bangarpet APMC have tomato prices no older than two days. Confirm `/api/advise` still returns the local and shared-truck options.
 - Two team phones (any Indian numbers; SMS comes from the gateway phone): **Farmer A** (caller) and **Farmer B** (second pool member).
 - Farmer B has an open request for the same crop and week within 15 km. Confirm the combined quantity and available mandi support a truck pool before recording.

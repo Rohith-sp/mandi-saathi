@@ -127,7 +127,7 @@ npm run geocode      # geocode mandis
 
 - Lint, typecheck, and 210 tests pass (2026-12-12).
 - Production build passes with `npm run build -- --webpack`.
-- Forecast backtest (2026-12-08): **94.0%** (1,060 of 1,128) held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato only, 7 Kolar-area mandis; ragi and tur history is too thin to forecast. Details in [data-notes.md](docs/data-notes.md).
+- Forecast backtest (2026-12-12): **93.4%** (1,097 of 1,174) held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato has the most history; ragi forecasts exist for Chintamani APMC only. Details in [data-notes.md](docs/data-notes.md).
 - Voice test pass: see [test-log.md](docs/test-log.md).
 
 ## Deployment
@@ -148,7 +148,7 @@ This is a prototype for one district. Known limitations:
 - **Coverage.** Mandis, villages and warehouses are seeded for Kolar district only. Supported crops are tomato, ragi and tur.
 - **Price data.** Prices come from data.gov.in (AGMARKNET) and are only as fresh as mandi reporting. Mandis with prices older than 7 days are left out. Tur has no recent Kolar prices (it is seasonal), so tur requests return `no_price`.
 - **Forecasts.** Ranges are statistical (P10–P90 from price history), not a model of weather or policy. They are reliable only where long history exists; tomato is the best covered crop.
-- **Storage and loan option.** This option needs a forecast for the local mandi and a WDRA-registered warehouse within 80 km. Only one such warehouse (KSWC Bangarpet) is seeded, so the option appears rarely.
+- **Storage and loan option.** This option needs a forecast for the local mandi and a WDRA-registered warehouse within 80 km. Only one such warehouse (KSWC Bangarpet) is seeded, and only Chintamani APMC has a ragi forecast. In December 2026 the option is computed for ragi but ranks below the three spoken options, because prices are forecast to stay flat.
 - **Cost constants.** Commission, transport, storage and loan figures in `lib/calc/config.ts` are estimates. They have not yet been checked with FPOs or farmers.
 - **Language.** Calls and SMS are in Kannada, with English SMS as a copy. Other languages are not supported.
 - **Infrastructure.** SMS is sent through a single Android phone acting as a gateway, so it depends on that phone staying online. The daily price ingest runs on a scheduled machine outside GitHub Actions, because data.gov.in refuses connections from GitHub runners.

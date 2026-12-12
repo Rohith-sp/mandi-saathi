@@ -736,7 +736,13 @@ async function buildHistory(opts: { includeReview: boolean; districts?: string }
         const commodity = HISTORY_COMMODITY_CASE[spelling] ?? spelling
         let total = 0
         for (let offset = 0; ; offset += DATA_GOV_PAGE) {
-          const cacheFile = `${HISTORY_CACHE_DIR}/${`${state}-${district}-${commodity}-${offset}`.replace(/[^\w-]+/g, "_")}.json`
+          // Encode each non-word character separately: "Ragi (Finger Millet)" and
+          // "Ragi(Finger Millet)" are different datasets and must not share a cache file.
+          const cacheKey = `${state}-${district}-${commodity}-${offset}`.replace(
+            /[^\w-]/g,
+            (c) => `_${c.charCodeAt(0).toString(16)}`
+          )
+          const cacheFile = `${HISTORY_CACHE_DIR}/${cacheKey}.json`
           let rows: HistoryRecord[]
           if (existsSync(cacheFile)) rows = JSON.parse(readFileSync(cacheFile, "utf8")) as HistoryRecord[]
           else {
