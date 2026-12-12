@@ -13,7 +13,7 @@ The 9 Dec read-only rehearsal used 8 Dec prices. The API returned **₹13,200** 
 ## Before recording
 
 - On the laptop, run `npm run ingest` and then `npm run forecasts`. Check that `/api/health` shows today's or yesterday's `latest_price_date`.
-- Run `npm run seed:demo -- --reset` so the dashboard has clean demo requests and pools. Seed phones cannot receive calls or SMS.
+- Run `npm run seed:demo -- --reset` so the demo FPO has clean sample requests and pools. Sign in with the demo login on the sign-in page to show them; the real operator login sees only real requests. Seed phones cannot receive calls or SMS.
 - Gateway phone: SMS Gate open and online; MacroDroid macro on; background data, unrestricted battery and auto launch set for both apps.
 - Every phone used on camera is verified in Bolna (trial accounts call verified numbers only), and the Bolna balance covers the calls.
 - Ring the gateway phone from a given number at most once per 10 minutes; the callback ignores repeats inside that window.

@@ -3,9 +3,11 @@
 A voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers so shared trucks and warehouse loans become reachable.
 
 - **Farmer side:** a phone call (Bolna + Sarvam, Kannada) and SMS (local Android SMS gateway). The agent reads ranked options with confidence levels. It never recommends one.
-- **Operator side:** a Next.js dashboard for FPO operators (requests, pools, pool confirmation, map, prices). Data lives in Supabase Postgres + PostGIS.
+- **Operator side:** a Next.js dashboard for FPO operators (overview, requests, pools, pool confirmation, map, prices). Data lives in Supabase Postgres + PostGIS.
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-livid.vercel.app
+
+Try the dashboard with the public demo login shown on the sign-in page. It is read-only and sees only sample data in a separate "Demo FPO (sample data)"; real operators sign in with their own accounts.
 
 [Demo deck (PowerPoint)](docs/mandi-saathi-demo.pptx) · [Recording script](docs/demo-script.md)
 
@@ -101,7 +103,7 @@ Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, data.gov.in, cron
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`0000` to `0010`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
+Migrations live in `supabase/migrations/` (`0000` to `0011`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
 
 After applying, run `npm run db:types` to regenerate `lib/supabase/types.ts`. Do not hand-edit that file.
 
@@ -119,7 +121,8 @@ npm run backfill     # load historical price CSVs
 npm run forecasts    # recompute forecast ranges
 npm run backtest     # print forecast coverage
 npm run seed         # load reference data
-npm run seed:demo    # add demo requests and pools (-- --reset to replace them)
+npm run seed:demo    # add sample requests and pools to the demo FPO (-- --reset to replace them)
+npm run operator -- <email>   # create a real operator login (-- --demo resets the public demo login)
 npm run geocode      # geocode mandis
 ```
 
