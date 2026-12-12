@@ -12,55 +12,75 @@ Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-l
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Farmer["Farmer (any phone)"]
-        CALL["Phone call / missed call"]
-        INBOX["SMS inbox"]
+flowchart TB
+    farmer(["Farmer<br/>any phone"])
+    operator(["FPO operator<br/>browser"])
+
+    subgraph voice["Voice: Bolna"]
+        agent["Kannada voice agent<br/>Sarvam STT / TTS + LLM"]
     end
 
-    subgraph Voice["Voice layer: Bolna"]
-        STT["Sarvam speech-to-text"]
-        AGENT["LLM agent<br/>asks questions, reads results<br/>(no arithmetic)"]
-        TTS["Sarvam text-to-speech"]
-        STT --> AGENT --> TTS
+    subgraph app["Next.js on Vercel"]
+        api["Bolna-facing API<br/>advise · call-complete · pool-response · missed-call"]
+        calc["Calc engine<br/>lib/calc (pure)"]
+        dash["Operator dashboard"]
+        pool["Pooling job"]
     end
 
-    subgraph App["Next.js on Vercel"]
-        MC["/api/missed-call"]
-        ADV["/api/advise"]
-        CALC["lib/calc<br/>pure calc engine"]
-        CC["/api/bolna/call-complete"]
-        POOLJOB["Pooling job"]
-        PR["/api/bolna/pool-response"]
-        DASH["FPO dashboard"]
-        ADV --> CALC
-    end
+    sms["Android SMS gateway"]
+    db[("Supabase<br/>Postgres + PostGIS")]
+    ingest["Daily job<br/>ingest prices + forecasts"]
+    agmark["data.gov.in<br/>AGMARKNET"]
 
-    subgraph DB["Supabase: Postgres + PostGIS"]
-        TABLES["prices, forecasts<br/>mandis, villages, warehouses<br/>farmers, sale_requests<br/>pools, pool_members, sms_log"]
-    end
+    farmer <-->|call| agent
+    agent -->|tool calls, webhooks| api
+    api --> calc
+    api -->|SMS| sms
+    sms -->|SMS| farmer
+    operator --> dash
+    api <--> db
+    dash <--> db
+    pool <--> db
+    agmark --> ingest --> db
 
-    DG["data.gov.in<br/>AGMARKNET prices"]
-    ING["Daily job<br/>ingest + forecasts"]
-    GW["Android SMS gateway"]
-    OP["FPO operator"]
+    classDef person fill:#fef3c7,stroke:#b45309,color:#1f2937
+    classDef ext fill:#e0e7ff,stroke:#4338ca,color:#1f2937
+    classDef core fill:#dcfce7,stroke:#15803d,color:#1f2937
+    classDef store fill:#f1f5f9,stroke:#334155,color:#1f2937
+    class farmer,operator person
+    class agent,sms,agmark ext
+    class api,calc,dash,pool,ingest core
+    class db store
+```
 
-    CALL -- "missed call" --> MC
-    MC -- "callback" --> STT
-    CALL -- "Kannada voice" --> STT
-    TTS -- "spoken options" --> CALL
-    AGENT -- "crop, quantity, village" --> ADV
-    ADV -- "ranked options" --> AGENT
-    AGENT -- "post-call webhook" --> CC
-    CC -- "advice SMS" --> GW
-    OP --> DASH
-    DASH -- "confirm pool: member calls" --> STT
-    AGENT -- "member yes / no" --> PR
-    PR -- "pickup SMS" --> GW
-    GW --> INBOX
-    App -- "read / write" --> DB
-    POOLJOB -- "proposed pools" --> TABLES
-    DG --> ING --> TABLES
+### Call flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor F as Farmer
+    participant B as Bolna agent
+    participant A as Next.js API
+    participant D as Supabase
+    participant G as SMS gateway
+    actor O as FPO operator
+
+    F->>A: Missed call (optional)
+    A->>B: Start callback
+    B->>F: Asks crop, quantity, village
+    B->>A: /api/advise
+    A->>D: Prices, forecasts, mandis, warehouses
+    A-->>B: Ranked options with amounts
+    B->>F: Reads options, asks about pooling
+    B->>A: Post-call webhook
+    A->>G: Advice SMS (Kannada + English)
+    G->>F: SMS
+    Note over A,D: Pooling job groups nearby requests into a shared truck
+    O->>A: Confirms pool on dashboard
+    A->>B: Call each member
+    B->>A: Member says yes / no
+    A->>G: Pickup SMS
+    G->>F: SMS
 ```
 
 Every amount the farmer hears comes from `/api/advise`. The voice model only asks questions and reads the result. Details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
