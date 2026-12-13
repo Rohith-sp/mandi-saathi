@@ -13,6 +13,8 @@ export interface StorageNote {
   loanRs: number
   interestRs: number // for STORE_MONTHS
   storageChargeRs: number // for STORE_MONTHS
+  /** false: this warehouse publishes no fee; storageChargeRs uses the CWC proxy rate. */
+  storageChargeConfirmed: boolean
   poolQtyForLoan: number
   loanEligibleAlone: boolean
   loanCoversDebt?: boolean // only when debt > 0
@@ -48,6 +50,7 @@ export function storageNote(inputs: {
     loanRs: roundRs(t.loan),
     interestRs: roundRs(t.interest),
     storageChargeRs: roundRs(charge * qtl * CALC_CONFIG.STORE_MONTHS),
+    storageChargeConfirmed: warehouse.chargePerQtPerMonth !== undefined,
     poolQtyForLoan: t.poolQtyForLoan,
     loanEligibleAlone: t.loanEligibleAlone,
     say: t.loanEligibleAlone

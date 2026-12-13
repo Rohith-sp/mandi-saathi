@@ -140,6 +140,22 @@ describe("Bolna execution webhook", () => {
       expect(arg.body).toContain("KSWC Bangarpet")
     })
 
+    it("fee not published: the SMS says it is not confirmed, never presents the proxy as this warehouse's fee", async () => {
+      setup(row())
+      await call("yes")
+      const body = mocks.sendSms.mock.calls[0][0].body
+      expect(body).toContain("ಗೋದಾಮು ಶುಲ್ಕ ಖಚಿತವಿಲ್ಲ")
+      expect(body).not.toContain("ಗೋದಾಮು ಶುಲ್ಕ (")
+    })
+
+    it("fee published: the SMS states it plainly", async () => {
+      setup(row({ options: { storage_note: { ...note, storage_charge_confirmed: true } } }))
+      await call("yes")
+      const body = mocks.sendSms.mock.calls[0][0].body
+      expect(body).toContain("ಗೋದಾಮು ಶುಲ್ಕ (")
+      expect(body).not.toContain("ಖಚಿತವಿಲ್ಲ")
+    })
+
     it("no: saves it, sends nothing", async () => {
       const update = setup(row())
       await call("no")

@@ -83,6 +83,7 @@ Response 200 (status `ok`):
     "loan_rupees": 22500,
     "interest_rupees": 131,
     "storage_charge_rupees": 378,
+    "storage_charge_confirmed": false,
     "pool_qty_for_loan": 67,
     "loan_eligible_alone": false,
     "loan_covers_debt": true,
@@ -130,7 +131,7 @@ Native execution webhook (legacy `execution_id` and `telephony_data.duration` al
   "telephony_data": { "to_number": "...", "from_number": "...", "duration": 142 }
 }
 ```
-Behaviour: acknowledge intermediate statuses without updating records. At a terminal status, find `sale_requests` by `call_id` equal to the execution ID, set `pool_interest` (`yes`→true, `no`→false, `not_asked`→null), set `loan_interest` (`yes`, `no`, `not_asked`), and store the duration if provided. On `loan_interest = yes`, when the request's saved response has a `storage_note` and the farmer has a phone, send one Kannada loan SMS (kind `loan`: crop, quantity, warehouse, loan, interest, storage charge, and the pooling line when `loan_eligible_alone` is false). Sent once per request; a failed send is logged and the webhook still returns 200. Unknown execution ID returns 200.
+Behaviour: acknowledge intermediate statuses without updating records. At a terminal status, find `sale_requests` by `call_id` equal to the execution ID, set `pool_interest` (`yes`→true, `no`→false, `not_asked`→null), set `loan_interest` (`yes`, `no`, `not_asked`), and store the duration if provided. On `loan_interest = yes`, when the request's saved response has a `storage_note` and the farmer has a phone, send one Kannada loan SMS (kind `loan`: crop, quantity, warehouse, loan, interest, storage charge (marked "not confirmed" with the amount as an estimate unless `storage_charge_confirmed` is true; rows saved without the flag count as unconfirmed), and the pooling line when `loan_eligible_alone` is false). Sent once per request; a failed send is logged and the webhook still returns 200. Unknown execution ID returns 200.
 
 Response: `200 {"ok":true}`.
 

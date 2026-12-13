@@ -324,6 +324,7 @@ export function toApiResponse({
           loan_rupees: st.loanRs,
           interest_rupees: st.interestRs,
           storage_charge_rupees: st.storageChargeRs,
+          storage_charge_confirmed: st.storageChargeConfirmed,
           pool_qty_for_loan: st.poolQtyForLoan,
           loan_eligible_alone: st.loanEligibleAlone,
           ...(st.loanCoversDebt !== undefined ? { loan_covers_debt: st.loanCoversDebt } : {}),

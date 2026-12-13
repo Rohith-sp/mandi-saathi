@@ -115,7 +115,9 @@ export function adviceSmsTemplate(inputs: AdviceSmsInputs): SmsTemplate {
  * Loan SMS (Kannada only, <= 4 UCS-2 parts): sent after the call when the
  * farmer said yes to the warehouse-loan question. Crop, quantity, warehouse,
  * loan, interest and storage charge for STORE_MONTHS; when the lot alone is
- * under the loan minimum, how much must be stored together. Ends with the
+ * under the loan minimum, how much must be stored together. A warehouse with no
+ * published fee gets "fee not confirmed" and the proxy amount as an estimate,
+ * never as that warehouse's fee. Ends with the
  * no-recommendation line. Wording needs Kannada review.
  */
 export function loanSmsTemplate(inputs: {
@@ -126,6 +128,7 @@ export function loanSmsTemplate(inputs: {
   loanRs: number
   interestRs: number
   storageChargeRs: number
+  storageChargeConfirmed: boolean
   loanEligibleAlone: boolean
   poolQtyForLoan: number
 }): SmsTemplate {
@@ -137,7 +140,9 @@ export function loanSmsTemplate(inputs: {
     `ಗೋದಾಮು: ${warehouse}`,
     `ಸಾಲ ಸುಮಾರು ${rs(loanRs)}`,
     `ಬಡ್ಡಿ (${months} ತಿಂಗಳು) ${rs(interestRs)}`,
-    `ಗೋದಾಮು ಶುಲ್ಕ (${months} ತಿಂಗಳು) ${rs(storageChargeRs)}`,
+    inputs.storageChargeConfirmed
+      ? `ಗೋದಾಮು ಶುಲ್ಕ (${months} ತಿಂಗಳು) ${rs(storageChargeRs)}`
+      : `ಗೋದಾಮು ಶುಲ್ಕ ಖಚಿತವಿಲ್ಲ; ಅಂದಾಜು (${months} ತಿಂಗಳು) ${rs(storageChargeRs)}`,
   ]
   if (!inputs.loanEligibleAlone) {
     lines.push(

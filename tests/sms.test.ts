@@ -76,6 +76,7 @@ describe("SMS templates", () => {
       loanRs: 22500,
       interestRs: 131,
       storageChargeRs: 150,
+      storageChargeConfirmed: true,
       loanEligibleAlone: false,
       poolQtyForLoan: 67,
     }
@@ -91,6 +92,21 @@ describe("SMS templates", () => {
       expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
       expect(t.body.replace("KSWC Bangarpet", "")).not.toMatch(/[A-Za-z]/)
       expect(validateTemplate(t).ok).toBe(true)
+    })
+
+    it("unconfirmed fee: says so and labels the amount an estimate, still fits", () => {
+      const t = loanSmsTemplate({ ...base, storageChargeConfirmed: false, storageChargeRs: 378 })
+      expect(t.body).toContain("ಗೋದಾಮು ಶುಲ್ಕ ಖಚಿತವಿಲ್ಲ; ಅಂದಾಜು (1 ತಿಂಗಳು) ₹378")
+      expect(t.body).not.toContain("ಗೋದಾಮು ಶುಲ್ಕ (")
+      const long = loanSmsTemplate({
+        ...base,
+        storageChargeConfirmed: false,
+        warehouse: "CWC Bangalore-I, Yeshwanthpur",
+        loanRs: 1234567,
+        interestRs: 7201,
+        storageChargeRs: 8000,
+      })
+      expect(validateTemplate(long).ok).toBe(true)
     })
 
     it("omits the pooling line when the lot alone reaches the loan minimum", () => {

@@ -95,6 +95,8 @@ describe("storage_note and warehouse loan (CALC_SPEC section 10)", () => {
     expect(n.loanRs).toBe(22500) // 0.75 * 30000
     expect(n.interestRs).toBe(131) // 22500 * 0.07 / 12 = 131.25
     expect(n.storageChargeRs).toBe(378) // default 25.18 per qtl-month: 377.7
+    expect(n.storageChargeConfirmed).toBe(false) // no published fee: proxy rate
+    expect(storageNote({ qtl: 15, priceRsPerQtl: 2000, debt: 0, warehouse: { ...wh, chargePerQtPerMonth: 25.18 } }).storageChargeConfirmed).toBe(true)
     expect(n.loanEligibleAlone).toBe(false)
     expect(n.poolQtyForLoan).toBe(67)
     expect(n.distanceKm).toBe(12)

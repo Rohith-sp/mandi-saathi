@@ -182,6 +182,8 @@ async function sendLoanSms(supabase: ReturnType<typeof createServiceClient>, row
     loanRs: Number(note.loan_rupees),
     interestRs: Number(note.interest_rupees),
     storageChargeRs: Number(note.storage_charge_rupees),
+    // Rows saved before this flag existed count as unconfirmed.
+    storageChargeConfirmed: note.storage_charge_confirmed === true,
     loanEligibleAlone: Boolean(note.loan_eligible_alone),
     poolQtyForLoan: Number(note.pool_qty_for_loan),
   })
