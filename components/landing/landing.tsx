@@ -43,7 +43,7 @@ export async function Landing() {
   const isKn = lang === "kn"
   return (
     <div className="min-h-screen bg-canvas px-3 py-4 text-ink sm:px-6 sm:py-8">
-      <div className="mx-auto flex max-w-6xl flex-col gap-14 rounded-shell bg-surface px-4 pb-10 pt-5 sm:px-8 md:gap-20 md:px-10">
+      <div className="mx-auto flex max-w-[1840px] flex-col gap-14 rounded-shell bg-surface px-4 pb-10 pt-5 sm:px-8 md:gap-20 md:px-10 xl:px-14">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Link href="/" className="no-underline">
             <Logo />
@@ -74,7 +74,7 @@ export async function Landing() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="relative min-h-[460px] overflow-hidden rounded-bento bg-[#b33] sm:min-h-[520px]">
+              <div className="relative min-h-[460px] overflow-hidden rounded-bento bg-[#b33] sm:min-h-[520px] xl:min-h-[600px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/photos/tomato-crates.jpg" alt={t.heroPhotoAlt} className="absolute inset-0 h-full w-full object-cover" />
                 <p className="absolute left-0 top-0 m-0 max-w-[78%] rounded-br-bento bg-surface pb-4 pr-6 font-heading text-2xl font-medium leading-snug sm:text-3xl">

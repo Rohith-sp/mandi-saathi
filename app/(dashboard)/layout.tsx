@@ -22,7 +22,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-canvas p-3 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl rounded-shell bg-surface p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-[1840px] rounded-shell bg-surface p-4 sm:p-6 lg:p-8 xl:px-12">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <Link href="/overview" className="inline-flex min-h-11 items-center">
             <Logo />

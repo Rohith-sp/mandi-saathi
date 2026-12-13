@@ -105,7 +105,7 @@ export function LoginForm({ lang, t: all }: { lang: Lang; t: Dict }) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas p-3 sm:p-6">
-      <div className="grid w-full max-w-5xl gap-3 lg:grid-cols-[minmax(0,28rem)_1fr]">
+      <div className="grid w-full max-w-6xl gap-3 lg:min-h-[640px] lg:grid-cols-[minmax(0,28rem)_1fr]">
         <div className="rounded-shell bg-white p-6 sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <Link href="/" aria-label={all.common.homeLabel} className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep">
