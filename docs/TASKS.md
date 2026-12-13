@@ -144,10 +144,10 @@ Data checked on 13 Dec before planning:
   - Done when the rain warning plays on a test call and the backtest result is in `docs/`.
 
 - [ ] **T4.6 Private retail comparison.** *Mentor: "BigBasket and private orgs, compare prices".*
-  - Add a `retail_prices` table (store, crop, price, date, source), filled from store visits and published listings. No scraping.
+  - Add a `retail_prices` table (store, crop, price, date, source), filled by hand from prices the stores publish online, each row with its date and source. No scraping and no store visits for now.
   - The Prices page shows retail price, mandi price and the farmer's share.
   - A private buyer becomes a selling option only when it gives a written farm-gate price.
-  - Done when the Prices page shows at least one dated retail row per pilot crop.
+  - Done when the Prices page shows at least one dated retail row for each pilot crop.
 
 - [ ] **T4.7 Analytics page.** *Mentor: "big data analytics", "Ministry of Agriculture data".*
   - Add a dashboard page built from SQL views over the full price history:
@@ -162,6 +162,3 @@ Data checked on 13 Dec before planning:
   - Use it in the landing hero, the walkthrough phone avatar, the login page, the favicon/OG image and empty states.
   - Done when it renders sharp at 32 px and 360 px wide.
 
-Not code (team):
-- Contact the Farmers' Association CoE: data access and a pilot FPO.
-- Retail visits (Namdhari's, Reliance Fresh, BigBasket) to fill T4.6.
