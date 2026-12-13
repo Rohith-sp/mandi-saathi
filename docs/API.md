@@ -66,7 +66,7 @@ Response 200 (status `ok`):
       "label": "Store in FPO warehouse, take loan, sell in about a month",
       "net_range": { "p10": 26866, "p50": 29499, "p90": 31254 },
       "say_amount": 29500,
-      "confidence": "medium",
+      "confidence": "low",
       "loan_rupees": 22500,
       "loan_eligible_alone": false,
       "requires_pool": true,

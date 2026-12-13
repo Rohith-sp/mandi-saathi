@@ -129,7 +129,7 @@ Warehouse pool rule (`lib/pooling/group.ts`): for a storable crop, when the capp
 | Option | high | medium | low |
 |---|---|---|---|
 | sell_local, sell_far_* | price age ≤ 2 days | 3–5 days | 6–7 days |
-| store_loan | band `(net90 - net10)/net50 ≤ 0.10` (net50 ≤ 0 → always low) and price age ≤ 2 | band ≤ 0.20 | otherwise, or forecast built from < 3 years of data |
+| store_loan | band `(net90 - net10)/net50 ≤ 0.10` (net50 ≤ 0 → always low) and price age ≤ 2 | band ≤ 0.20 | otherwise, or forecast built from < 3 years of data, or the warehouse has no published storage fee (`storage_charge_confirmed: false`, proxy rate used) |
 
 `sell_far_pooled` with `pool_basis = "assumed"` is capped at medium.
 
@@ -170,7 +170,7 @@ Inputs: `P_local` = 2000 (Kolar), `P_far` = 2300 (Chintamani), `d` = 55 km, `poo
 | sell_local | 28,900 | 28,900 | high |
 | sell_far_alone | 31,160 | 31,200 | high |
 | sell_far_pooled | 33,015 | 33,000 | high |
-| store_loan P10 / P50 / P90 | 26,866 / 29,499 / 31,254 | 29,500 | medium (band 0.148) |
+| store_loan P10 / P50 / P90 | 26,866 / 29,499 / 31,254 | 29,500 | low (band 0.148 alone gives medium; Case A uses the default fee, which is unconfirmed, so §6 caps it at low. With a published fee of the same 25.18 it is medium.) |
 
 Also: `loan` = 22,500, `loan_eligible_alone` = false, `pool_qty_for_loan` = 67.
 Ranking: pooled 33,015 → alone 31,160 → store P50 29,499 → local 28,900. Spoken: pooled, alone, local (local forced in; store dropped as 4th). With `debt = 20000`: `gap_per_qtl` = round((33015 − 28900)/15) = 274.

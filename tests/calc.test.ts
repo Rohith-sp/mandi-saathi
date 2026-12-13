@@ -150,12 +150,19 @@ describe("Case A — ragi, 15 qtl (golden)", () => {
     expect(farPooled.poolBasis).toBe("observed")
   })
 
-  it("store_loan P10/P50/P90 = 26,866 / 29,499 / 31,254, medium (band 0.148)", () => {
+  it("store_loan P10/P50/P90 = 26,866 / 29,499 / 31,254, low (band 0.148, but default fee unconfirmed)", () => {
     expect(store.netRange.p10).toBe(26866)
     expect(store.netRange.p50).toBe(29499)
     expect(store.netRange.p90).toBe(31254)
     expect(store.sayAmountRs).toBe(29500)
-    expect(store.confidence).toBe("medium")
+    expect(store.confidence).toBe("low") // no published warehouse fee: proxy rate
+    // Same lot at a warehouse whose published fee equals the proxy: same net, medium.
+    const confirmed = storeLoan({
+      qtl, priceRsPerQtl: priceLocal, priceAgeDays, r10: -0.03, r50: 0.06, r90: 0.12, yearsOfData: 3,
+      storageLossPctPerMonth: 0.005, warehouseChargeRsPerQtlMonth: CALC_CONFIG.WAREHOUSE_COST_PER_QTL_MONTH,
+    })
+    expect(confirmed.netRange.p50).toBe(29499)
+    expect(confirmed.confidence).toBe("medium")
     expect(store.loanRs).toBe(22500)
     expect(store.loanEligibleAlone).toBe(false)
     expect(store.poolQtyForLoan).toBe(67)
@@ -266,28 +273,34 @@ describe("confidence", () => {
 
   it("store loan confidence: band <= 0.10 high, <= 0.20 medium, else low", () => {
     expect(
-      storeLoanConfidence({ band: 0.05, priceAgeDays: 1, yearsOfData: 3 })
+      storeLoanConfidence({ band: 0.05, priceAgeDays: 1, yearsOfData: 3, storageChargeConfirmed: true })
     ).toBe("high")
     expect(
-      storeLoanConfidence({ band: 0.15, priceAgeDays: 1, yearsOfData: 3 })
+      storeLoanConfidence({ band: 0.15, priceAgeDays: 1, yearsOfData: 3, storageChargeConfirmed: true })
     ).toBe("medium")
     expect(
-      storeLoanConfidence({ band: 0.25, priceAgeDays: 1, yearsOfData: 3 })
+      storeLoanConfidence({ band: 0.25, priceAgeDays: 1, yearsOfData: 3, storageChargeConfirmed: true })
     ).toBe("low")
     expect(
-      storeLoanConfidence({ band: 0.05, priceAgeDays: 1, yearsOfData: 2 })
+      storeLoanConfidence({ band: 0.05, priceAgeDays: 1, yearsOfData: 2, storageChargeConfirmed: true })
     ).toBe("low") // < 3 years of data
+  })
+
+  it("store loan confidence: unconfirmed warehouse fee is always low (CALC_SPEC §6)", () => {
+    expect(
+      storeLoanConfidence({ band: 0.05, priceAgeDays: 1, yearsOfData: 5, storageChargeConfirmed: false })
+    ).toBe("low")
   })
 
   it("store loan confidence: price age only gates high (CALC_SPEC §6)", () => {
     expect(
-      storeLoanConfidence({ band: 0.05, priceAgeDays: 4, yearsOfData: 3 })
+      storeLoanConfidence({ band: 0.05, priceAgeDays: 4, yearsOfData: 3, storageChargeConfirmed: true })
     ).toBe("medium")
     expect(
-      storeLoanConfidence({ band: 0.15, priceAgeDays: 6, yearsOfData: 3 })
+      storeLoanConfidence({ band: 0.15, priceAgeDays: 6, yearsOfData: 3, storageChargeConfirmed: true })
     ).toBe("medium")
     expect(
-      storeLoanConfidence({ band: 0.25, priceAgeDays: 1, yearsOfData: 5 })
+      storeLoanConfidence({ band: 0.25, priceAgeDays: 1, yearsOfData: 5, storageChargeConfirmed: true })
     ).toBe("low")
   })
 

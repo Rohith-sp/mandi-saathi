@@ -30,9 +30,12 @@ export function storeLoanConfidence(inputs: {
   band: number
   priceAgeDays: number
   yearsOfData: number
+  /** false: the warehouse publishes no fee and the net uses the proxy rate. */
+  storageChargeConfirmed: boolean
 }): Confidence {
-  const { band, priceAgeDays, yearsOfData } = inputs
+  const { band, priceAgeDays, yearsOfData, storageChargeConfirmed } = inputs
   if (yearsOfData < CALC_CONFIG.FORECAST_MIN_YEARS) return "low"
+  if (!storageChargeConfirmed) return "low"
   if (band <= CALC_CONFIG.STORE_BAND_HIGH_MAX && priceAgeDays <= CALC_CONFIG.PRICE_OLD_DAYS) {
     return "high"
   }

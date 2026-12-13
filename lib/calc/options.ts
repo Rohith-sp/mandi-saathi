@@ -291,7 +291,12 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
 
   // A zero or negative P50 makes the band meaningless: never above low.
   const band = net50 > 0 ? (net90 - net10) / net50 : Number.POSITIVE_INFINITY
-  const confidence = storeLoanConfidence({ band, priceAgeDays, yearsOfData })
+  const confidence = storeLoanConfidence({
+    band,
+    priceAgeDays,
+    yearsOfData,
+    storageChargeConfirmed: input.warehouseChargeRsPerQtlMonth !== undefined, // before the default above
+  })
 
   return {
     id: "store_loan",
