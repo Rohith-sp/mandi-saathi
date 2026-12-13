@@ -1,6 +1,6 @@
 "use client"
 
-import { MascotMark } from "@/components/brand/mascot"
+import { Mascot } from "@/components/brand/mascot"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { Dict, Lang } from "@/lib/i18n"
 
@@ -211,7 +211,7 @@ function CallScreen({ title, sub, ended, incoming }: { title: string; sub: strin
   return (
     <div className="flex flex-1 flex-col items-center justify-between bg-ink-2 px-6 pb-10 pt-14 text-on-dark">
       <div className="flex flex-col items-center gap-3">
-        <span className={`grid h-20 w-20 place-items-center rounded-full bg-lime ${incoming ? "motion-safe:animate-pulse" : ""}`}><MascotMark size={56} /></span>
+        <span className={`grid h-20 w-20 place-items-center rounded-full bg-lime ${incoming ? "motion-safe:animate-pulse" : ""}`}><Mascot variant="mark" size={56} /></span>
         <span className="font-heading text-xl font-semibold">{title}</span>
         <span className="text-sm text-on-dark-muted">{sub}</span>
         {ended && <span className="mt-2 animate-demo-in rounded-full bg-ink-active px-3 py-1 text-xs text-on-dark-muted [animation-delay:1.4s]">{ended}</span>}
@@ -228,7 +228,7 @@ function Chat({ upto, prevUpto, lang, t }: { upto: number; prevUpto: number; lan
   return (
     <>
       <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-        <MascotMark size={32} />
+        <Mascot variant="mark" size={32} />
         <span className="text-sm font-semibold">Mandi Saathi</span>
         <span className="ml-auto text-xs tabular-nums text-primary">{t.onCall}</span>
       </div>

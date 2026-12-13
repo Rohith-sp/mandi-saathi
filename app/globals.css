@@ -17,3 +17,55 @@
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* Mascot motion (components/brand/mascot.tsx). Small amplitudes; off for reduced motion. */
+.ms-leaves { transform-box: view-box; transform-origin: 100px 54px; }
+.ms-eyes { transform-box: fill-box; transform-origin: center; }
+.ms-pupils { transform: translate(var(--ms-ex, 0px), var(--ms-ey, 0px)); transition: transform 220ms ease-out; }
+.ms-shadow { transform-box: fill-box; transform-origin: center; }
+.ms-full { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ms-eyes { animation: ms-blink 5.2s ease-in-out infinite; }
+  .ms-leaves { animation: ms-sway 4.8s ease-in-out infinite; }
+  .ms-full .ms-body { animation: ms-float 3.6s ease-in-out infinite; }
+  .ms-full .ms-shadow { animation: ms-shadow 3.6s ease-in-out infinite; }
+  .ms-full .ms-mic { animation: ms-mic 2.4s ease-in-out infinite; }
+  .group:hover .ms-mark .ms-leaves,
+  .ms-full:hover .ms-leaves { animation: ms-wiggle 0.7s ease-in-out; }
+  .ms-hop .ms-body { animation: ms-hop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+}
+
+@keyframes ms-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.1); }
+  96% { transform: scaleY(1); }
+}
+@keyframes ms-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes ms-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  50% { transform: rotate(9deg); }
+  75% { transform: rotate(-5deg); }
+}
+@keyframes ms-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes ms-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.12; }
+  50% { transform: scaleX(0.9); opacity: 0.08; }
+}
+@keyframes ms-mic {
+  0%, 100% { fill: #D9F26B; }
+  50% { fill: #F4FFB8; }
+}
+@keyframes ms-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(0) scale(1.06, 0.94); }
+  60% { transform: translateY(-14px) scale(0.97, 1.03); }
+  100% { transform: translateY(0) scale(1, 1); }
+}

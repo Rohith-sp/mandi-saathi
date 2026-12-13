@@ -59,7 +59,7 @@ export async function Landing() {
     <div className="min-h-screen bg-canvas px-3 py-4 text-ink sm:px-6 sm:py-8">
       <div className="mx-auto flex max-w-[1840px] flex-col gap-14 overflow-clip rounded-shell bg-surface px-4 pb-10 pt-5 sm:px-8 md:gap-20 md:px-10 xl:px-14">
         <header className="sticky top-0 z-40 -mx-4 -mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/70 bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 md:-mx-10 md:px-10 xl:-mx-14 xl:px-14">
-          <Link href="/" className="no-underline">
+          <Link href="/" className="group no-underline">
             <span className="inline-flex items-center gap-2.5">
               <LogoMark />
               <span className="sr-only font-heading text-xl font-bold text-ink sm:not-sr-only">Mandi Saathi</span>
