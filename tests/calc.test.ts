@@ -150,11 +150,11 @@ describe("Case A — ragi, 15 qtl (golden)", () => {
     expect(farPooled.poolBasis).toBe("observed")
   })
 
-  it("store_loan P10/P50/P90 = 27,094 / 29,727 / 31,482, medium (band 0.148)", () => {
-    expect(store.netRange.p10).toBe(27094)
-    expect(store.netRange.p50).toBe(29727)
-    expect(store.netRange.p90).toBe(31482)
-    expect(store.sayAmountRs).toBe(29700)
+  it("store_loan P10/P50/P90 = 26,866 / 29,499 / 31,254, medium (band 0.148)", () => {
+    expect(store.netRange.p10).toBe(26866)
+    expect(store.netRange.p50).toBe(29499)
+    expect(store.netRange.p90).toBe(31254)
+    expect(store.sayAmountRs).toBe(29500)
     expect(store.confidence).toBe("medium")
     expect(store.loanRs).toBe(22500)
     expect(store.loanEligibleAlone).toBe(false)
@@ -179,7 +179,7 @@ describe("Case A — ragi, 15 qtl (golden)", () => {
     expect(ranked.all.map((o) => [o.id, o.netRs, o.spoken])).toEqual([
       ["sell_far_pooled", 33015, true],
       ["sell_far_alone", 31160, true],
-      ["store_loan", 29727, false],
+      ["store_loan", 29499, false],
       ["sell_local", 28900, true],
     ])
     // inputs are not mutated

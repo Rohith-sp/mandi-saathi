@@ -82,7 +82,7 @@ describe("freshness filter (CALC_SPEC section 9)", () => {
   })
 
   it("no filter for a crop without a sourced shelf life", () => {
-    expect(freshnessFilter({ crop: "mango", daysSinceHarvest: 40, daysToSaleWeekEnd: 6, ids: ["sell_far_pooled"] })).toBeNull()
+    expect(freshnessFilter({ crop: "tur", daysSinceHarvest: 40, daysToSaleWeekEnd: 6, ids: ["sell_far_pooled"] })).toBeNull()
     expect(freshnessFilter({ crop: "ragi", daysSinceHarvest: 40, daysToSaleWeekEnd: 6, ids: ["sell_far_pooled"] })).toBeNull()
   })
 })
@@ -94,7 +94,7 @@ describe("storage_note and warehouse loan (CALC_SPEC section 10)", () => {
     const n = storageNote({ qtl: 15, priceRsPerQtl: 2000, debt: 0, warehouse: wh })
     expect(n.loanRs).toBe(22500) // 0.75 * 30000
     expect(n.interestRs).toBe(131) // 22500 * 0.07 / 12 = 131.25
-    expect(n.storageChargeRs).toBe(150) // default 10 per qtl-month
+    expect(n.storageChargeRs).toBe(378) // default 25.18 per qtl-month: 377.7
     expect(n.loanEligibleAlone).toBe(false)
     expect(n.poolQtyForLoan).toBe(67)
     expect(n.distanceKm).toBe(12)

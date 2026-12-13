@@ -29,8 +29,13 @@ export const CALC_CONFIG = {
   ROAD_FACTOR: 1.3,
 
   // Warehouse storage.
-  // ASSUMPTION. Overridden by warehouses.charge_per_qtl_month.
-  WAREHOUSE_COST_PER_QTL_MONTH: 10,
+  // Default when warehouses.charge_per_qtl_month is null (KSWC Bangarpet: no
+  // public KSWC tariff found). Proxy: lowest published CWC Bengaluru-region rate
+  // for ragi, category 1090 (Yeshwanthpur), 1,259 paise per bag up to 50 kg per
+  // month = Rs 25.18 per quintal (2 bags). CWC storage tariff circular, effective
+  // 1 Apr 2026, Annexures I-II. Before the 30% CWC farmer rebate (clause 13) and
+  // the 25% KSWC subsidy announced in 2021, neither confirmed for this case.
+  WAREHOUSE_COST_PER_QTL_MONTH: 25.18,
   WAREHOUSE_MAX_KM: 80, // estimated road distance, same service area as mandi advice
 
   // Pledge loan (KCC).
@@ -84,12 +89,11 @@ export interface CropInfo {
   seasonMonths?: readonly number[]
 }
 
-// Mango on-market months (April-July). Source: sample of data.gov.in history
-// resource rows for Kolar-area APMCs (Srinivasapur, Malur, Mulabagilu, Bangarpet,
-// Chintamani, Chickkaballapura): arrival dates fall May-July, a few in Jan-Apr.
-// TODO: confirm full month distribution once the history feed is stable; widen
-// this list if mango trades outside April-July.
-const MANGO_SEASON_MONTHS = [4, 5, 6, 7] as const
+// Mango on-market months (April-August). Source: Srikanth et al. 2015, arrival
+// pattern of mango at Srinivasapura APMC (researchjournal.co.in, printed p. 77):
+// low arrivals from April, peak 15 May-15 June, high May-July, low tail in
+// August. Historical pattern for Srinivaspur only; no Kolar city calendar found.
+const MANGO_SEASON_MONTHS = [4, 5, 6, 7, 8] as const
 
 export const CROPS: Record<string, CropInfo> = {
   ragi: { active: true, storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
@@ -110,13 +114,16 @@ export const CROPS: Record<string, CropInfo> = {
   // transitLossPct: market-stage post-harvest loss for mango, 2.50%, NABCONS
   // 2022 study for MoFPI, as reported by global-agriculture.com (farm 6.03% +
   // market 2.50% = 8.53%); official annexure not retrieved, same status as tomato.
-  // shelfLifeDays: TODO. No NHB/ICAR ambient shelf-life figure found (CISH
-  // 25-40 days is reefer storage). No freshness filter for mango until sourced.
+  // shelfLifeDays: 8, the shortest keeping period among Kolar varieties in
+  // IS 9304:1979 (Guide for Storage of Mangoes, 3.1.1): days until edible ripe at
+  // 30 +/- 2 C, 60-85% RH, ventilated. Neelum and Raspuri 8-12, Badami 12-16,
+  // Totapuri 16-20. The call does not ask the variety, so the lowest bound is used.
   mango: {
     active: true,
     storable: false,
     transitLossPct: 0.025,
     storageLossPctPerMonth: 0,
+    shelfLifeDays: 8,
     seasonMonths: MANGO_SEASON_MONTHS,
   },
 }

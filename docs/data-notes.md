@@ -113,11 +113,15 @@ data.gov.in refuses connections from GitHub Actions runners, so the scheduled `i
 
 Sourced (12 Dec 2026): tomato `transitLossPct` = 0.0325, the market-stage post-harvest loss for tomato in the NABCONS 2022 study for MoFPI (8.37% farm stage + 3.25% market stage). The official PIB/Parliament tables could not be fetched (HTTP 403); the split is from [Global Agriculture](https://www.global-agriculture.com/india-region/indias-highest-post-harvest-losses-guava-and-tomato-among-the-worst-hit/), and the 11.61% total matches [WRI India](https://india-prod.wri.org/research/tomato-trail-tracking-food-loss-and-food-waste-madhya-pradesh). Confirm against the official table when reachable.
 
+Sourced (13 Dec 2026):
+- Storage charge: CWC storage tariff circular effective 1 Apr 2026 ([PDF](https://cewacor.nic.in/Docs/REVISEDstorageTARIFFFY2627.pdf)), ragi, bag up to 50 kg per month: Yeshwanthpur BNG-I (category 1090) ₹12.59, R.V. Layout (category 1530) ₹17.61. Migration 0018 sets ₹25.18 and ₹35.22 per quintal on those warehouses. `WAREHOUSE_COST_PER_QTL_MONTH` = 25.18 is the default for KSWC Bangarpet, whose tariff is not public. The 30% CWC farmer rebate (clause 13) and the 25% KSWC subsidy (Karnataka Budget 2021-22, para 76) are not applied: neither is confirmed for a pooled FPO lot.
+- Mango season April to August: Srikanth et al. 2015, mango arrivals at Srinivasapura APMC ([PDF](https://researchjournal.co.in/upload/assignments/8_75-80_999.pdf)). No calendar found for Kolar city APMC.
+- Mango shelf life 8 days: IS 9304:1979 §3.1.1 ([PDF](https://law.resource.org/pub/in/bis/S06/is.9304.1979.pdf)), days until edible ripe at 30 ± 2 °C; lowest bound among Kolar varieties (Neelum, Raspuri 8–12).
+
 Values in `lib/calc/config.ts` marked ASSUMPTION to be confirmed by field calls (T3.2):
 - `COMMISSION_PCT` (0.02)
 - `LOCAL_TRIP_COST` (₹500)
 - `TRUCK_BASE_COST` (₹1000), `TRUCK_COST_PER_KM` (₹30)
-- `WAREHOUSE_COST_PER_QTL_MONTH` (₹10)
 - `LOAN_RATE_PA` (0.07), `LOAN_LTV` (0.75)
 
 ## Real coordinates

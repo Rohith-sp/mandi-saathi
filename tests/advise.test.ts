@@ -239,7 +239,7 @@ describe("POST /api/advise", () => {
     ).toEqual([
       ["sell_far_pooled", 33015, true],
       ["sell_far_alone", 31160, true],
-      ["store_loan", 29727, false],
+      ["store_loan", 29499, false],
       ["sell_local", 28900, true],
     ])
     expect(json.debt_note).toEqual({

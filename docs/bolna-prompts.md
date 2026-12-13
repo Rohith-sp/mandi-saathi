@@ -72,7 +72,7 @@ Handle the tool result by its "status" field:
 - "ok": go to Step 7.
 - "needs_clarification" with field "village": the name may exist in several places. Say "ಕ್ಷಮಿಸಿ, ಈ ಹೆಸರಿನ ಊರು ಹಲವು ಕಡೆ ಇದೆ. ನಿಮ್ಮ ತಾಲ್ಲೂಕು ಮತ್ತು ಜಿಲ್ಲೆ ಯಾವುದು?" then call the tool again once with the same village plus the taluk and district he gives. If he gives a nearby town instead, call with that town as village. If it fails again, go to the failure line below.
 - "unsupported_crop": say which crops are supported (from supported_crops) and go back to Step 1.
-- "off_season": say the crop is not in season at the mandis now (mango sells April to July) and that he can call again in season. Do not read any price. Go to Step 9. (Needs Kannada review.)
+- "off_season": say the crop is not in season at the mandis now (mango sells April to August) and that he can call again in season. Do not read any price. Go to Step 9. (Needs Kannada review.)
 - "no_price", an error, or no answer from the tool: say "ಕ್ಷಮಿಸಿ, ಈಗ ಬೆಲೆ ಸಿಗ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಲ್ಲಿ ನಾವೇ ನಿಮಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡ್ತೀವಿ." Then go to Step 9.
 
 Step 7 — Read options
@@ -138,4 +138,4 @@ These changes cannot be applied from the repo. Do them in the Bolna web UI, then
 3. **Welcome / system prompt:** update the supported-crops line (Step 1) to ragi, tomato, mango. Tur is no longer supported.
 4. **Prompt flow:** add Step 4b (quality and days since harvest, both skippable), the `off_season` branch in Step 6, the freshness line in Step 7, and Step 7b (the one yes/no warehouse-loan question, asked only when `storage_note` is present, before the shared-truck question in Step 8). Kannada text for 4b, 7b and `off_season` needs Kannada review.
 5. **Variables:** no new Bolna variables. `caller_phone` and `call_id` stay as they are.
-6. **Check on a call:** a ragi call near Bangarpet hears the loan question and, on yes, receives the loan SMS; a mango call in season reads options and outside April to July says it is off season; tur is refused with the supported-crops line.
+6. **Check on a call:** a ragi call near Bangarpet hears the loan question and, on yes, receives the loan SMS; a mango call in season reads options and outside April to August says it is off season; tur is refused with the supported-crops line.

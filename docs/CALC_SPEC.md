@@ -25,7 +25,7 @@ All live in `lib/calc/config.ts`. Values marked ASSUMPTION are placeholders unti
 | `POOL_MIN_FILL` | 0.6 | Pool proposed at ≥ 60% of truck capacity |
 | `POOL_RADIUS_KM` | 15 | |
 | `FAR_MANDI_MAX_KM` | 80 | Mandis beyond this are ignored |
-| `WAREHOUSE_COST_PER_QTL_MONTH` | 10 | ASSUMPTION. Overridden by `warehouses.charge_per_qtl_month` |
+| `WAREHOUSE_COST_PER_QTL_MONTH` | 25.18 | Default when `warehouses.charge_per_qtl_month` is null. Lowest published CWC Bengaluru-region ragi rate (category 1090, ₹12.59 per bag up to 50 kg per month, 2 bags per quintal), CWC tariff circular effective 1 Apr 2026, before the 30% farmer rebate. Migration 0018 sets the two CWC warehouses from the same circular; KSWC Bangarpet has no public tariff and uses this default. |
 | `LOAN_RATE_PA` | 0.07 | e-NWR pledge-loan rate (WDRA FAQ, see 4.4 sources) |
 | `LOAN_LTV` | 0.75 | 25% margin on e-NWR loans (WDRA FAQ) |
 | `LOAN_MIN` | 100000 | SBI agri pledge-loan minimum (WDRA FAQ) |
@@ -41,11 +41,11 @@ Crop table (`crops` in DB, mirrored in config for tests):
 | ragi | yes | true | 0 | 0.005 | none |
 | tur | **no** (row kept, `crops.active=false`, migration 0012) | true | 0 | 0.005 | none |
 | tomato | yes | false | 0.0325 | n/a | 11 days |
-| mango | yes | false | 0.025 | n/a | TODO |
+| mango | yes | false | 0.025 | n/a | 8 days |
 
-Sources: tomato shelf life 11 days, ICAR-IIHR ambient-storage trials (epubs.icar.org.in, Indian J. Agric. Sci.). Mango transit loss 2.5%, NABCONS 2022 post-harvest loss study (reached through a secondary summary; the official annexure was not retrieved, re-check). Mango ambient shelf life: no NHB/ICAR figure found, so TODO and no freshness filter for mango. Migration 0012 also corrects the DB tomato `transit_loss_pct` from 0.03 to 0.0325 to match this table.
+Sources: tomato shelf life 11 days, ICAR-IIHR ambient-storage trials (epubs.icar.org.in, Indian J. Agric. Sci.). Mango transit loss 2.5%, NABCONS 2022 post-harvest loss study (reached through a secondary summary; the official annexure was not retrieved, re-check). Mango shelf life 8 days: IS 9304:1979 §3.1.1, days until edible ripe at 30 ± 2 °C and 60–85% RH; the shortest range among Kolar varieties (Neelum, Raspuri 8–12; Badami 12–16; Totapuri 16–20). The call does not ask the variety, so the lowest bound is used. Migration 0012 also corrects the DB tomato `transit_loss_pct` from 0.03 to 0.0325 to match this table.
 
-Mango season: `MANGO_SEASON_MONTHS = [4,5,6,7]` (April to July). Basis: arrival dates in a data.gov.in history sample for Kolar-area mandis (Srinivasapur, Malur, Mulbagal, Bangarpet, Chintamani, Chikkaballapura) fall mostly May to July, a few Jan to Apr. The daily feed has no mango rows. TODO: confirm once the feed has a full season. Outside these months with no fresh price, `/api/advise` returns `off_season`; inside them, `no_price`.
+Mango season: `MANGO_SEASON_MONTHS = [4,5,6,7,8]` (April to August). Basis: Srikanth et al. 2015, mango arrivals at Srinivasapura APMC: low from April, peak 15 May to 15 June, high May to July, low tail in August. A historical pattern for Srinivaspur; no calendar was found for Kolar city APMC. The daily feed has no mango rows. Outside these months with no fresh price, `/api/advise` returns `off_season`; inside them, `no_price`.
 
 ## 3. Inputs
 
@@ -145,7 +145,7 @@ Optional input `quality` (good, medium, low). It picks the price used for every 
 
 ## 9. Freshness
 
-Optional input `days_since_harvest` (integer 0 to 365). Crops with a `shelfLifeDays` (tomato, 11) drop an option when `days_since_harvest + delay > shelf_life`:
+Optional input `days_since_harvest` (integer 0 to 365). Crops with a `shelfLifeDays` (tomato 11, mango 8) drop an option when `days_since_harvest + delay > shelf_life`:
 
 | option | delay (days) |
 |---|---|
@@ -168,10 +168,10 @@ Inputs: `P_local` = 2000 (Kolar), `P_far` = 2300 (Chintamani), `d` = 55 km, `poo
 | sell_local | 28,900 | 28,900 | high |
 | sell_far_alone | 31,160 | 31,200 | high |
 | sell_far_pooled | 33,015 | 33,000 | high |
-| store_loan P10 / P50 / P90 | 27,094 / 29,727 / 31,482 | 29,700 | medium (band 0.148) |
+| store_loan P10 / P50 / P90 | 26,866 / 29,499 / 31,254 | 29,500 | medium (band 0.148) |
 
 Also: `loan` = 22,500, `loan_eligible_alone` = false, `pool_qty_for_loan` = 67.
-Ranking: pooled 33,015 → alone 31,160 → store P50 29,727 → local 28,900. Spoken: pooled, alone, local (local forced in; store dropped as 4th). With `debt = 20000`: `gap_per_qtl` = round((33015 − 28900)/15) = 274.
+Ranking: pooled 33,015 → alone 31,160 → store P50 29,499 → local 28,900. Spoken: pooled, alone, local (local forced in; store dropped as 4th). With `debt = 20000`: `gap_per_qtl` = round((33015 − 28900)/15) = 274.
 
 ### Case B — tomato, 20 qtl
 Inputs: `P_local` = 1200, `P_far` = 1500, `d` = 40 km, `poolQty` = 50, transit loss 3.25%.
