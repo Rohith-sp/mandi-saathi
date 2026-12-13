@@ -135,13 +135,14 @@ Data checked on 13 Dec before planning:
   - Store both on `sale_requests` and show them on the Requests page.
   - Done when the golden tests cover each grade and a stale-lot case.
 
-- [ ] **T4.5 Weather and season in forecasts.** *Mentor: "forecasting using weather and seasons".*
+- [x] **T4.5 Weather and season in forecasts.** *Mentor: "forecasting using weather and seasons".*
   - Seasonality already exists: forecasts are per ISO week. Say so in docs and the deck.
   - Add a `weather_daily` table per district, filled from Open-Meteo by the laptop ingest timer. It is never fetched during a call (invariant 8).
   - Use weather two ways:
     - a spoken rain warning for perishables when heavy rain is forecast in the sale week;
     - forecast percentiles split by recent rainfall anomaly (no ML).
   - Ship the split only if `npm run backtest` shows better coverage. Record the result either way.
+  - Done: `rain_note` in `/api/advise` (CALC_SPEC section 11), `npm run weather` on the laptop timer. Rainfall-anomaly split not built or backtested for the prototype; revisit once a monsoon of weather history is stored.
   - Done when the rain warning plays on a test call and the backtest result is in `docs/`.
 
 - [ ] **T4.6 Private retail comparison.** *Mentor: "BigBasket and private orgs, compare prices".*

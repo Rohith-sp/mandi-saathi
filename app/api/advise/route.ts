@@ -13,7 +13,9 @@ import { CALC_CONFIG, CROPS, FORECAST_CONFIG, SUPPORTED_CROPS } from "@/lib/calc
 import { buildAdvice, toApiOption, type ApiOption } from "@/lib/advise/build-advice"
 import { persistAdvice } from "@/lib/advise/persist"
 import { adviseRequestId } from "@/lib/advise/request-id"
-import { kolkataISOWeek, kolkataSaleWeek, kolkataMonth } from "@/lib/calc/time"
+import { kolkataDate, kolkataISOWeek, kolkataSaleWeek, kolkataMonth } from "@/lib/calc/time"
+import { rainNote, type RainOutlook } from "@/lib/calc/rain"
+import { getRainOutlook } from "@/lib/data/weather"
 
 // Bolna sends "" (or "None"/"null") for a parameter the agent left empty.
 const optionalHint = z.preprocess((v) => {
@@ -92,7 +94,7 @@ export async function POST(req: Request) {
   // 5. Load data, own DB only (round trip 2, parallel)
   const today = new Date()
   const saleWeek = kolkataSaleWeek(today)
-  const [{ prices, localForecast }, openRequests, warehouse] = await Promise.all([
+  const [{ prices, localForecast }, openRequests, warehouse, rainOutlook] = await Promise.all([
     loadPricesWithForecast({
       supabase,
       cropId: crop,
@@ -113,7 +115,15 @@ export async function POST(req: Request) {
       excludeCallId: callId,
     }),
     CROPS[crop].storable ? loadWarehouseForAdvice({ supabase, lat, lng }) : undefined,
+    // Weather never fails advice: no outlook -> no rain_note.
+    getRainOutlook({
+      supabase,
+      district: resolved.district,
+      fromDate: kolkataDate(today),
+      days: CALC_CONFIG.RAIN_OUTLOOK_DAYS,
+    }).catch((): RainOutlook | null => null),
   ])
+  const rain = rainNote(rainOutlook)
   if (prices.length === 0) {
     // No fresh price: out of season for a seasonal crop is its own spoken status.
     const season = CROPS[crop].seasonMonths
@@ -184,6 +194,14 @@ export async function POST(req: Request) {
             ? { loan_covers_debt: advice.storageNote.loanCoversDebt }
             : {}),
           say: advice.storageNote.say,
+        }
+      : null,
+    rain_note: rain
+      ? {
+          district: rain.district,
+          heavy_rain_dates: rain.heavyRainDates,
+          total_mm: rain.totalMm,
+          say: rain.say,
         }
       : null,
     sms_queued: Boolean(callerPhone),

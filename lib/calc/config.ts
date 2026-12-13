@@ -48,6 +48,11 @@ export const CALC_CONFIG = {
 
   // Price staleness.
   PRICE_STALE_DAYS: 7, // mandis with older prices are excluded
+
+  // Rain warning on the call (CALC_SPEC section 11). IMD "heavy rain" starts at
+  // 64.5 mm in 24 h (IMD rainfall classes). Outlook window from today, IST.
+  HEAVY_RAIN_MM_PER_DAY: 64.5,
+  RAIN_OUTLOOK_DAYS: 7,
   PRICE_OLD_DAYS: 2, // older than this -> spoken caveat
 
   // Confidence thresholds (CALC_SPEC §6).

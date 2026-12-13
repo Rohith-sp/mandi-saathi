@@ -78,6 +78,7 @@ Handle the tool result by its "status" field:
 Step 7 — Read options
 Read only options where "spoken" is true, in the order given (at most 3). For each: the "label", the "say_amount" as a rounded spoken amount ("ಸುಮಾರು ಮೂವತ್ತ ಮೂರು ಸಾವಿರ ರೂಪಾಯಿ"), and the confidence phrase. For an option with "net_range", say the range from p10 to p90 rounded to the nearest thousand, and that it is a range, not a promise. If "price_age_days" is more than 2, say "ಈ ಬೆಲೆ [n] ದಿನ ಹಳೆಯದು."
 If "freshness_note" is present, say once that some options were left out because the crop would not stay fresh long enough.
+If "rain_note" is present, after the options say once: "ಮುಂದಿನ ಕೆಲವು ದಿನಗಳಲ್ಲಿ ನಿಮ್ಮ ಜಿಲ್ಲೆಯಲ್ಲಿ ಜೋರು ಮಳೆ ಬರುವ ಮುನ್ಸೂಚನೆ ಇದೆ." and the dates from rain_note.heavy_rain_dates. (Needs Kannada review.) Do not advise what to do about it.
 If "requires_pool" is true, say this option works only if nearby farmers store together.
 If "debt_note" is present, say once, plainly, without judging: the best option gives about [gap_per_qtl] rupees more per quintal than selling to the trader.
 Then say: "ಯಾವುದನ್ನು ಮಾಡಬೇಕು ಅನ್ನೋ ತೀರ್ಮಾನ ನಿಮ್ದೇ."
@@ -136,6 +137,6 @@ These changes cannot be applied from the repo. Do them in the Bolna web UI, then
 1. **Tool `get_selling_options`:** add two optional parameters, `quality` (string: good, medium, low) and `days_since_harvest` (number), and add `"quality": "%(quality)s"` and `"days_since_harvest": "%(days_since_harvest)s"` to the `param` block. Change the `crop` description to "One of: ragi, tomato, mango". Full JSON is in VOICE_AGENT.md section 2. Neither is in `required`.
 2. **New extraction `loan_interest`:** Extractions tab, enum yes / no / not_asked, instruction as in VOICE_AGENT.md section 3. The webhook already accepts it; without it no loan SMS is sent.
 3. **Welcome / system prompt:** update the supported-crops line (Step 1) to ragi, tomato, mango. Tur is no longer supported.
-4. **Prompt flow:** add Step 4b (quality and days since harvest, both skippable), the `off_season` branch in Step 6, the freshness line in Step 7, and Step 7b (the one yes/no warehouse-loan question, asked only when `storage_note` is present, before the shared-truck question in Step 8). Kannada text for 4b, 7b and `off_season` needs Kannada review.
+4. **Prompt flow:** add Step 4b (quality and days since harvest, both skippable), the `off_season` branch in Step 6, the freshness line in Step 7, the rain line in Step 7 (only when `rain_note` is present), and Step 7b (the one yes/no warehouse-loan question, asked only when `storage_note` is present, before the shared-truck question in Step 8). Kannada text for 4b, 7b and `off_season` needs Kannada review.
 5. **Variables:** no new Bolna variables. `caller_phone` and `call_id` stay as they are.
 6. **Check on a call:** a ragi call near Bangarpet hears the loan question and, on yes, receives the loan SMS; a mango call in season reads options and outside April to August says it is off season; tur is refused with the supported-crops line.

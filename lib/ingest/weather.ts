@@ -1,8 +1,10 @@
 // Pure helpers for weather ingestion and rain anomaly. No I/O, no Date.now().
 // Source: Open-Meteo (https://open-meteo.com, CC BY 4.0), daily values in Asia/Kolkata.
 
-/** IMD "heavy rain" starts at 64.5 mm in 24 h (IMD rainfall classes). */
-export const HEAVY_RAIN_MM_PER_DAY = 64.5
+import { CALC_CONFIG } from "../calc/config"
+
+/** IMD "heavy rain" threshold; the value lives in lib/calc/config.ts. */
+export const HEAVY_RAIN_MM_PER_DAY = CALC_CONFIG.HEAVY_RAIN_MM_PER_DAY
 /** Trailing window used for the rainfall anomaly split in the backtest. */
 export const RAIN_ANOMALY_WINDOW_DAYS = 14
 

@@ -89,6 +89,7 @@ Response 200 (status `ok`):
     "say": "..."
   },
   "debt_note": { "gap_per_qtl": 274, "best_option_id": "sell_far_pooled" },
+  "rain_note": null,
   "sms_queued": true
 }
 ```
@@ -101,9 +102,9 @@ Other statuses (still HTTP 200 so the agent can speak them):
 { "status": "off_season", "crop": "mango" }
 ```
 
-`off_season`: the crop has season months (mango, April to July) and there is no fresh price outside them. In season with no price it stays `no_price`. The agent says the crop is not in season and ends the price talk.
+`off_season`: the crop has season months (mango, April to August) and there is no fresh price outside them. In season with no price it stays `no_price`. The agent says the crop is not in season and ends the price talk.
 
-`storage_note` is present whenever the crop is storable and a WDRA warehouse is in reach, with or without a forecast; otherwise `null`. It never changes the ranking and carries no advice. `freshness_note` is `{ days_since_harvest, shelf_life_days, removed_option_ids }` when a shelf-life crop had options removed, else `null`.
+`storage_note` is present whenever the crop is storable and a WDRA warehouse is in reach, with or without a forecast; otherwise `null`. It never changes the ranking and carries no advice. `freshness_note` is `{ days_since_harvest, shelf_life_days, removed_option_ids }` when a shelf-life crop had options removed, else `null`. `rain_note` is `{ district, heavy_rain_dates, total_mm, say }` when the district has a day of 64.5 mm or more in the next 7 days of stored forecast, else `null`; it never changes the ranking (CALC_SPEC section 11).
 
 Side effects: upsert `farmers` by phone, insert `sale_requests` (inputs, `quality`, `days_since_harvest`, full response JSON including `storage_note`), send one Kannada advice SMS after building the response (failure logged, never thrown). There is no English advice SMS. SMS kinds in `sms_log`: `advice`, `loan`, `pool_confirm`, all Kannada only.
 

@@ -31,6 +31,8 @@ All live in `lib/calc/config.ts`. Values marked ASSUMPTION are placeholders unti
 | `LOAN_MIN` | 100000 | SBI agri pledge-loan minimum (WDRA FAQ) |
 | `STORE_MONTHS` | 1 | Horizon for the store option (4 weeks) |
 | `PRICE_STALE_DAYS` | 7 | Mandis with older prices are excluded |
+| `HEAVY_RAIN_MM_PER_DAY` | 64.5 | IMD "heavy rain" threshold, mm in 24 h (section 11) |
+| `RAIN_OUTLOOK_DAYS` | 7 | Days from today (IST) checked for heavy rain (section 11) |
 | `PRICE_OLD_DAYS` | 2 | Older than this → spoken caveat |
 | `STORE_DELAY_DAYS_PER_MONTH` | 30 | Days a store month adds to the freshness check (section 9) |
 
@@ -190,3 +192,11 @@ Changed 12 Dec 2026: tomato transit loss 3% → 3.25%, the market-stage post-har
 - unknown crop → 200 with `status: "unsupported_crop"` and `supported_crops`
 - no non-stale local price → 200 with `status: "no_price"`
 - village not found → 200 with `status: "needs_clarification"`, `field: "village"`
+
+## 11. Rain warning
+
+Input: the `weather_daily` rows for the farmer's district from today (Asia/Kolkata) for `RAIN_OUTLOOK_DAYS` days, filled by `npm run weather` from Open-Meteo. Never fetched during a call (invariant 8).
+
+A day is a heavy-rain day when `rain_mm >= HEAVY_RAIN_MM_PER_DAY` (64.5 mm, IMD class "heavy"). If at least one day qualifies, the response carries `rain_note = { district, heavy_rain_dates, total_mm, say }`, else `null`. `total_mm` is the sum over the window, rounded to 1 decimal.
+
+The note never changes options, amounts, ranking or confidence, and carries no advice. It is not saved in the SMS. A weather read failure gives `rain_note: null`; the request still succeeds. Pure function: `rainNote()` in `lib/calc/rain.ts`. Tests in `tests/rain.test.ts` and `tests/advise.test.ts`.

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   upsertFarmer: vi.fn(),
   saveSaleRequest: vi.fn(),
   sendSms: vi.fn(),
+  getRainOutlook: vi.fn(),
   afterTasks: [] as (() => unknown)[],
 }))
 
@@ -30,6 +31,10 @@ vi.mock("../lib/data/advise", () => ({
   loadWarehouseForAdvice: mocks.loadWarehouseForAdvice,
   upsertFarmer: mocks.upsertFarmer,
   saveSaleRequest: mocks.saveSaleRequest,
+}))
+
+vi.mock("../lib/data/weather", () => ({
+  getRainOutlook: mocks.getRainOutlook,
 }))
 
 vi.mock("../lib/sms/client", () => ({
@@ -102,6 +107,7 @@ describe("POST /api/advise", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.afterTasks.length = 0
+    mocks.getRainOutlook.mockResolvedValue({ district: "Kolar", heavyRainDates: [], totalMm: 0 })
     process.env.BOLNA_TOOL_SECRET = SECRET
   })
 
@@ -173,45 +179,50 @@ describe("POST /api/advise", () => {
     expect(json.status).toBe("no_price")
   })
 
-  it("returns 200 ok with golden Case A numbers and snake_case debt_note", async () => {
-    mocks.loadWarehouseForAdvice.mockResolvedValue({ name: "Test Warehouse", distanceKm: 0 })
-    mocks.resolveVillage.mockResolvedValue({
-      id: "v1",
-      name: "Mulbagal",
-      district: "Kolar",
-      location: { lat: 13.16, lng: 78.39 },
-      fpo_id: "fpo1",
-    })
-    mocks.loadPricesWithForecast.mockResolvedValue({ localForecast: { r10: -0.03, r50: 0.06, r90: 0.12, years_of_data: 3 }, prices: [
-      {
-        mandi_id: "m1",
-        mandi_name: "Kolar",
+  /** Golden Case A (CALC_SPEC): ragi 15 qtl, Kolar local, Chintamani far, 35 qtl open nearby. */
+  function setupCaseA() {
+      mocks.loadWarehouseForAdvice.mockResolvedValue({ name: "Test Warehouse", distanceKm: 0 })
+      mocks.resolveVillage.mockResolvedValue({
+        id: "v1",
+        name: "Mulbagal",
         district: "Kolar",
-        crop_id: "ragi",
-        price_date: "2026-11-27",
-        modal_price: 2000,
-        price_age_days: 1,
-        commission_pct: null,
-        distance_km: 12,
-      },
-      {
-        mandi_id: "m2",
-        mandi_name: "Chintamani",
-        district: "Chikkaballapur",
-        crop_id: "ragi",
-        price_date: "2026-11-27",
-        modal_price: 2300,
-        price_age_days: 1,
-        commission_pct: null,
-        distance_km: 55,
-      },
-    ] })
-    mocks.loadOpenRequestsForPool.mockResolvedValue([
-      { id: "r1", quantity_qtl: 35, location: null, sale_week: "2026-11-23" },
-    ])
-    mocks.upsertFarmer.mockResolvedValue("farmer-1")
-    mocks.saveSaleRequest.mockResolvedValue(undefined)
-    mocks.sendSms.mockResolvedValue({ queued: true })
+        location: { lat: 13.16, lng: 78.39 },
+        fpo_id: "fpo1",
+      })
+      mocks.loadPricesWithForecast.mockResolvedValue({ localForecast: { r10: -0.03, r50: 0.06, r90: 0.12, years_of_data: 3 }, prices: [
+        {
+          mandi_id: "m1",
+          mandi_name: "Kolar",
+          district: "Kolar",
+          crop_id: "ragi",
+          price_date: "2026-11-27",
+          modal_price: 2000,
+          price_age_days: 1,
+          commission_pct: null,
+          distance_km: 12,
+        },
+        {
+          mandi_id: "m2",
+          mandi_name: "Chintamani",
+          district: "Chikkaballapur",
+          crop_id: "ragi",
+          price_date: "2026-11-27",
+          modal_price: 2300,
+          price_age_days: 1,
+          commission_pct: null,
+          distance_km: 55,
+        },
+      ] })
+      mocks.loadOpenRequestsForPool.mockResolvedValue([
+        { id: "r1", quantity_qtl: 35, location: null, sale_week: "2026-11-23" },
+      ])
+      mocks.upsertFarmer.mockResolvedValue("farmer-1")
+      mocks.saveSaleRequest.mockResolvedValue(undefined)
+      mocks.sendSms.mockResolvedValue({ queued: true })
+  }
+
+  it("returns 200 ok with golden Case A numbers and snake_case debt_note", async () => {
+    setupCaseA()
 
     const res = await POST(
       makeReq({
@@ -259,6 +270,31 @@ describe("POST /api/advise", () => {
       expect.objectContaining({ id: json.request_id, callId: "call-1", farmerId: "farmer-1" })
     )
     expect(mocks.sendSms).toHaveBeenCalledTimes(1) // Kannada advice SMS only
+  })
+
+  it("adds rain_note when heavy rain is forecast, without changing the ranking", async () => {
+    setupCaseA()
+    mocks.getRainOutlook.mockResolvedValue({ district: "Kolar", heavyRainDates: ["2026-12-17", "2026-12-18"], totalMm: 151.2 })
+    const res = await POST(makeReq({ crop: "ragi", quantity_quintals: "15", village: "Mulbagal" }))
+    const json = await res.json()
+    expect(json.rain_note).toEqual({
+      district: "Kolar",
+      heavy_rain_dates: ["2026-12-17", "2026-12-18"],
+      total_mm: 151.2,
+      say: "Heavy rain, 64.5 mm or more in a day, is forecast in Kolar district on 17 Dec and 18 Dec.",
+    })
+    expect(json.options.map((o: { id: string }) => o.id)).toEqual(["sell_far_pooled", "sell_far_alone", "store_loan", "sell_local"])
+    expect(mocks.getRainOutlook).toHaveBeenCalledWith(expect.objectContaining({ district: "Kolar", days: 7 }))
+  })
+
+  it("weather failure never fails advice: rain_note is null", async () => {
+    setupCaseA()
+    mocks.getRainOutlook.mockRejectedValue(new Error("db down"))
+    const res = await POST(makeReq({ crop: "ragi", quantity_quintals: "15", village: "Mulbagal" }))
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.status).toBe("ok")
+    expect(json.rain_note).toBeNull()
   })
 
   it("normalizes crop case, defers nothing without caller_phone, sms_queued=false", async () => {
@@ -387,6 +423,7 @@ describe("POST /api/advise: M4 statuses and fields", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.afterTasks.length = 0
+    mocks.getRainOutlook.mockResolvedValue({ district: "Kolar", heavyRainDates: [], totalMm: 0 })
     process.env.BOLNA_TOOL_SECRET = SECRET
     mocks.resolveVillage.mockResolvedValue(village)
     mocks.loadOpenRequestsForPool.mockResolvedValue([])
