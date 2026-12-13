@@ -10,7 +10,7 @@ import {
   loadWarehouseForAdvice,
 } from "@/lib/data/advise"
 import { CALC_CONFIG, CROPS, FORECAST_CONFIG, SUPPORTED_CROPS } from "@/lib/calc/config"
-import { buildAdvice, toApiOption, type ApiOption } from "@/lib/advise/build-advice"
+import { buildAdvice, toApiResponse } from "@/lib/advise/build-advice"
 import { persistAdvice } from "@/lib/advise/persist"
 import { adviseRequestId } from "@/lib/advise/request-id"
 import { kolkataDate, kolkataISOWeek, kolkataSaleWeek, kolkataMonth } from "@/lib/calc/time"
@@ -151,61 +151,17 @@ export async function POST(req: Request) {
   })
 
   // All options, sorted by net, each with its spoken flag (API.md, CALC_SPEC §5)
-  const options: ApiOption[] = advice.ranked.all.map((o) => toApiOption(o, localMandi))
-  const apiDebtNote = advice.debtNote
-    ? {
-        gap_per_qtl: advice.debtNote.gapPerQtls,
-        best_option_id: advice.debtNote.bestOptionId,
-        ...(advice.debtNote.bestOptionId === "store_loan" &&
-        advice.debtNote.loanCoversDebt !== undefined
-          ? { loan_covers_debt: advice.debtNote.loanCoversDebt }
-          : {}),
-      }
-    : null
-
-  const responseBody = {
-    status: "ok" as const,
-    request_id: requestId,
+  const responseBody = toApiResponse({
+    requestId,
     crop,
-    quantity_quintals: qtl,
-    options,
-    pool_available: advice.ranked.poolAvailable,
+    qtl,
+    localMandi,
+    advice,
     quality: grade ?? null,
-    days_since_harvest: daysSinceHarvest ?? null,
-    freshness_note:
-      advice.freshness && advice.freshness.removed.length > 0
-        ? {
-            days_since_harvest: advice.freshness.daysSinceHarvest,
-            shelf_life_days: advice.freshness.shelfLifeDays,
-            removed_option_ids: advice.freshness.removed,
-          }
-        : null,
-    debt_note: apiDebtNote,
-    storage_note: advice.storageNote
-      ? {
-          warehouse: advice.storageNote.warehouse,
-          distance_km: advice.storageNote.distanceKm,
-          loan_rupees: advice.storageNote.loanRs,
-          interest_rupees: advice.storageNote.interestRs,
-          storage_charge_rupees: advice.storageNote.storageChargeRs,
-          pool_qty_for_loan: advice.storageNote.poolQtyForLoan,
-          loan_eligible_alone: advice.storageNote.loanEligibleAlone,
-          ...(advice.storageNote.loanCoversDebt !== undefined
-            ? { loan_covers_debt: advice.storageNote.loanCoversDebt }
-            : {}),
-          say: advice.storageNote.say,
-        }
-      : null,
-    rain_note: rain
-      ? {
-          district: rain.district,
-          heavy_rain_dates: rain.heavyRainDates,
-          total_mm: rain.totalMm,
-          say: rain.say,
-        }
-      : null,
-    sms_queued: Boolean(callerPhone),
-  }
+    daysSinceHarvest: daysSinceHarvest ?? null,
+    rain,
+    smsQueued: Boolean(callerPhone),
+  })
 
   // 7. Side effects after the response: farmer upsert, sale_request save, SMS.
   //    farmers.id is a NOT NULL FK on sale_requests, so only with caller_phone.

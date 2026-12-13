@@ -11,6 +11,7 @@ import { kolkataISOWeek, kolkataSaleWeek, daysToSaleWeekEnd } from "../calc/time
 import { priceForQuality, freshnessFilter, type Quality, type Freshness } from "../calc/quality"
 import { storageNote, type StorageNote } from "../calc/storage"
 import type { MandiPriceRow, ForecastRow, OpenRequest } from "../data/advise"
+import type { RainNote } from "../calc/rain"
 
 /**
  * Pure advice assembly. All data is passed in (no I/O). Route handler
@@ -260,4 +261,78 @@ export function toApiOption(o: SellLocalOutput | SellFarAloneOutput | SellFarPoo
   }
 
   return base
+}
+
+/**
+ * The `status: "ok"` body of /api/advise (API.md). Shared by the route and
+ * scripts/seed-demo.ts so stored demo responses match live ones exactly.
+ */
+export function toApiResponse({
+  requestId,
+  crop,
+  qtl,
+  localMandi,
+  advice,
+  quality,
+  daysSinceHarvest,
+  rain,
+  smsQueued,
+}: {
+  requestId: string
+  crop: string
+  qtl: number
+  localMandi: MandiPriceRow
+  advice: AdviceResult
+  quality: Quality | null
+  daysSinceHarvest: number | null
+  rain: RainNote | null
+  smsQueued: boolean
+}) {
+  const options: ApiOption[] = advice.ranked.all.map((o) => toApiOption(o, localMandi))
+  const d = advice.debtNote
+  const st = advice.storageNote
+  return {
+    status: "ok" as const,
+    request_id: requestId,
+    crop,
+    quantity_quintals: qtl,
+    options,
+    pool_available: advice.ranked.poolAvailable,
+    quality,
+    days_since_harvest: daysSinceHarvest,
+    freshness_note:
+      advice.freshness && advice.freshness.removed.length > 0
+        ? {
+            days_since_harvest: advice.freshness.daysSinceHarvest,
+            shelf_life_days: advice.freshness.shelfLifeDays,
+            removed_option_ids: advice.freshness.removed,
+          }
+        : null,
+    debt_note: d
+      ? {
+          gap_per_qtl: d.gapPerQtls,
+          best_option_id: d.bestOptionId,
+          ...(d.bestOptionId === "store_loan" && d.loanCoversDebt !== undefined
+            ? { loan_covers_debt: d.loanCoversDebt }
+            : {}),
+        }
+      : null,
+    storage_note: st
+      ? {
+          warehouse: st.warehouse,
+          distance_km: st.distanceKm,
+          loan_rupees: st.loanRs,
+          interest_rupees: st.interestRs,
+          storage_charge_rupees: st.storageChargeRs,
+          pool_qty_for_loan: st.poolQtyForLoan,
+          loan_eligible_alone: st.loanEligibleAlone,
+          ...(st.loanCoversDebt !== undefined ? { loan_covers_debt: st.loanCoversDebt } : {}),
+          say: st.say,
+        }
+      : null,
+    rain_note: rain
+      ? { district: rain.district, heavy_rain_dates: rain.heavyRainDates, total_mm: rain.totalMm, say: rain.say }
+      : null,
+    sms_queued: smsQueued,
+  }
 }
