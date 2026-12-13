@@ -74,9 +74,9 @@ export async function Landing() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="relative min-h-[460px] overflow-hidden rounded-bento bg-[#b33] sm:min-h-[520px] xl:min-h-[600px]">
+              <div className="relative min-h-[460px] overflow-hidden rounded-bento bg-soft sm:min-h-[520px] xl:min-h-[600px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/photos/tomato-crates.jpg" alt={t.heroPhotoAlt} className="absolute inset-0 h-full w-full object-cover" />
+                <img src="/photos/tomato-crates.jpg" alt={t.heroPhotoAlt} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
                 <p className="absolute left-0 top-0 m-0 max-w-[78%] rounded-br-bento bg-surface pb-4 pl-5 pr-6 pt-4 sm:pl-6 sm:pt-5 font-heading text-2xl font-medium leading-snug sm:text-3xl">
                   {t.heroLine}{" "}
                   <span className="rounded-full border-2 border-lime px-2 [box-decoration-break:clone] sm:whitespace-nowrap">{t.heroPill}</span>
