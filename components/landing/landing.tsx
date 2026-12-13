@@ -58,7 +58,7 @@ export async function Landing() {
           <div className="flex flex-wrap items-center gap-3">
             <LangToggle lang={lang} label={all.lang.label} />
             <a href="/login" className={`${btn} min-h-11 bg-sky-strong px-5 text-sm text-ink hover:bg-sky hover:text-ink`}>
-              {t.tryDemo} <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ink" />
+              {t.operatorLogin} <span aria-hidden="true">→</span>
             </a>
           </div>
         </header>

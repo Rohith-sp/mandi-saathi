@@ -114,7 +114,7 @@ export const en = {
     theCall: "The call",
     pooling: "Pooling",
     forFpos: "For FPOs",
-    tryDemo: "Try the demo dashboard",
+    operatorLogin: "Operator login",
     heroTitle: "The mandi price is not what reaches the farmer",
     watch: "Watch a call →",
     heroPhotoAlt: "Crates of red tomatoes at a wholesale market",

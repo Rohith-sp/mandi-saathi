@@ -114,7 +114,7 @@ export const kn: Dict = {
     theCall: "ಕರೆ",
     pooling: "ಗುಂಪು ಮಾಡುವುದು",
     forFpos: "FPO ಗಳಿಗೆ",
-    tryDemo: "ಡೆಮೊ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೋಡಿ",
+    operatorLogin: "ಆಪರೇಟರ್ ಲಾಗಿನ್",
     heroTitle: "ಮಂಡಿ ಬೆಲೆ ಪೂರ್ತಿ ರೈತನ ಕೈಗೆ ಸಿಗುವುದಿಲ್ಲ",
     watch: "ಒಂದು ಕರೆ ನೋಡಿ →",
     heroPhotoAlt: "ಸಗಟು ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಕೆಂಪು ಟೊಮೇಟೊ ಕ್ರೇಟ್‌ಗಳು",
