@@ -57,6 +57,11 @@ export interface DashboardRequest {
   village_name: string
   status: string
   pool_interest: boolean | null
+  /** good | medium | low; null when the farmer was not asked (migration 0013). */
+  quality: string | null
+  days_since_harvest: number | null
+  /** yes | no | not_asked; null when the question was not reached. */
+  loan_interest: string | null
   created_at: string
   farmer_phone_masked: string
 }
@@ -109,6 +114,7 @@ export interface DashboardPoolDetail {
     pickup_place: string | null
     vehicle_note: string | null
     target_mandi_name: string | null
+    target_warehouse_name: string | null
   }
   members: DashboardPoolMember[]
   /** Set when the members query failed; the page shows it instead of "0 members". */
@@ -161,7 +167,7 @@ export async function listRequests({
   let query = supabase
     .from("sale_requests")
     .select(
-      `id, crop_id, quantity_qtl, debt_rupees, status, pool_interest, created_at,
+      `id, crop_id, quantity_qtl, debt_rupees, status, pool_interest, quality, days_since_harvest, loan_interest, created_at,
        crops (name_en, name_kn),
        farmers (phone, villages (name))`
     )
@@ -190,6 +196,9 @@ export async function listRequests({
       village_name: one(farmer?.villages)?.name ?? "",
       status: String(row.status),
       pool_interest: (row.pool_interest as boolean | null) ?? null,
+      quality: (row.quality as string | null) ?? null,
+      days_since_harvest: (row.days_since_harvest as number | null) ?? null,
+      loan_interest: (row.loan_interest as string | null) ?? null,
       created_at: String(row.created_at),
       farmer_phone_masked: maskPhone(farmer?.phone),
     }
@@ -271,7 +280,7 @@ export async function getPoolWithMembers({
   const [poolRes, membersRes] = await Promise.all([
     supabase
       .from("pools")
-      .select("id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note, mandis (name)")
+      .select("id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note, mandis (name), warehouses (name)")
       .eq("id", poolId)
       .eq("fpo_id", fpoId)
       .maybeSingle(),
@@ -288,6 +297,7 @@ export async function getPoolWithMembers({
   if (poolRes.error || !pool) return null
 
   const mandi = one(pool.mandis as Embedded<{ name?: string }>)
+  const warehouse = one(pool.warehouses as Embedded<{ name?: string }>)
   const formattedPool: DashboardPoolDetail["pool"] = {
     id: String(pool.id),
     type: String(pool.type),
@@ -297,6 +307,7 @@ export async function getPoolWithMembers({
     pickup_place: (pool.pickup_place as string | null) ?? null,
     vehicle_note: (pool.vehicle_note as string | null) ?? null,
     target_mandi_name: mandi?.name ?? null,
+    target_warehouse_name: warehouse?.name ?? null,
   }
 
   if (membersRes.error) {

@@ -4,6 +4,8 @@
  * characters; a multi-part one holds 67 per part, so 3 parts = 201 characters.
  */
 
+import { CALC_CONFIG } from "../calc/config"
+
 const MAX_CHARS = 3 * 67
 // The Kannada advice SMS may use a 4th part so all three spoken options fit.
 const ADVICE_KN_MAX_CHARS = 4 * 67
@@ -14,14 +16,14 @@ export function ucs2Segments(length: number): number {
 }
 
 export interface SmsTemplate {
-  kind: "advice" | "pool_confirm"
+  kind: "advice" | "pool_confirm" | "loan"
   to: string
   body: string
   segments: number
 }
 
-const CROP_KN: Record<string, string> = { ragi: "ರಾಗಿ", tomato: "ಟೊಮೇಟೊ", tur: "ತೊಗರಿ" }
-const CROP_EN: Record<string, string> = { ragi: "Ragi", tomato: "Tomato", tur: "Tur" }
+// Mango spelling needs Kannada review. Tur is kept for old requests.
+const CROP_KN: Record<string, string> = { ragi: "ರಾಗಿ", tomato: "ಟೊಮೇಟೊ", tur: "ತೊಗರಿ", mango: "ಮಾವು" }
 const CONFIDENCE_KN: Record<string, string> = {
   high: "ಹೆಚ್ಚು ಖಚಿತ",
   medium: "ಸ್ವಲ್ಪ ಖಚಿತ",
@@ -78,22 +80,6 @@ function optionLabelKn(o: AdviceSmsOption): string {
   }
 }
 
-function optionLabelEn(o: AdviceSmsOption): string {
-  const town = (o.mandi ?? "").replace(/\s*APMC\s*/g, " ").trim()
-  switch (o.id) {
-    case "sell_local":
-      return `Sell at ${town} mandi`
-    case "sell_far_alone":
-      return `Sell at ${town} mandi, alone`
-    case "sell_far_pooled":
-      return `Shared truck to ${town} mandi`
-    case "store_loan":
-      return "Store in warehouse, take loan, sell in about a month"
-    default:
-      return town
-  }
-}
-
 /**
  * Numbered option lines between a fixed head and tail. Drops the lowest
  * options until the body fits; the tail (pool note + "decision is yours")
@@ -125,24 +111,42 @@ export function adviceSmsTemplate(inputs: AdviceSmsInputs): SmsTemplate {
   return { kind: "advice", to, body, segments: ucs2Segments(body.length) }
 }
 
-/** GSM-7 parts: 160 chars single, 153 per part when split. */
-export function gsm7Segments(length: number): number {
-  return length <= 160 ? 1 : Math.ceil(length / 153)
-}
-
 /**
- * The same advice in English, plain GSM-7 text only ("Rs", no ₹) so it stays
- * cheap: ≤ 3 parts = 459 chars. Sent right after the Kannada SMS.
+ * Loan SMS (Kannada only, <= 4 UCS-2 parts): sent after the call when the
+ * farmer said yes to the warehouse-loan question. Crop, quantity, warehouse,
+ * loan, interest and storage charge for STORE_MONTHS; when the lot alone is
+ * under the loan minimum, how much must be stored together. Ends with the
+ * no-recommendation line. Wording needs Kannada review.
  */
-export function adviceSmsTemplateEn(inputs: AdviceSmsInputs): SmsTemplate {
-  const { to, crop, quantityQtls, options, poolAvailable } = inputs
-  const head = `Mandi Saathi: ${CROP_EN[crop] ?? crop}, ${quantityQtls} quintal\n`
-  const tail = `${poolAvailable ? "\nShared truck possible. Your FPO will call you." : ""}\nThese are estimates. The decision is yours.`
-  const lines = options
-    .slice(0, 3)
-    .map((o) => `${optionLabelEn(o)}: Rs ${o.sayAmountRs.toLocaleString("en-IN")} (${o.confidence} confidence)`)
-  const body = fitBody(head, lines, tail, 3 * 153, "...")
-  return { kind: "advice", to, body, segments: gsm7Segments(body.length) }
+export function loanSmsTemplate(inputs: {
+  to: string
+  crop: string
+  quantityQtls: number
+  warehouse: string
+  loanRs: number
+  interestRs: number
+  storageChargeRs: number
+  loanEligibleAlone: boolean
+  poolQtyForLoan: number
+}): SmsTemplate {
+  const { to, crop, quantityQtls, warehouse, loanRs, interestRs, storageChargeRs } = inputs
+  const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`
+  const months = CALC_CONFIG.STORE_MONTHS
+  const lines = [
+    `ಮಂಡಿ ಸಾಥಿ ಸಾಲ: ${CROP_KN[crop] ?? crop} ${quantityQtls} ಕ್ವಿಂಟಾಲ್`,
+    `ಗೋದಾಮು: ${warehouse}`,
+    `ಸಾಲ ಸುಮಾರು ${rs(loanRs)}`,
+    `ಬಡ್ಡಿ (${months} ತಿಂಗಳು) ${rs(interestRs)}`,
+    `ಗೋದಾಮು ಶುಲ್ಕ (${months} ತಿಂಗಳು) ${rs(storageChargeRs)}`,
+  ]
+  if (!inputs.loanEligibleAlone) {
+    lines.push(
+      `ಕನಿಷ್ಠ ₹1 ಲಕ್ಷ ಸಾಲಕ್ಕೆ ಸುಮಾರು ${inputs.poolQtyForLoan} ಕ್ವಿಂಟಾಲ್ ಒಟ್ಟಾಗಿ ಇಡಬೇಕು; ರೈತ ಸಂಘ ಸಹಾಯ ಮಾಡುತ್ತೆ.`
+    )
+  }
+  lines.push("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")
+  const body = lines.join("\n")
+  return { kind: "loan", to, body, segments: ucs2Segments(body.length) }
 }
 
 /**
@@ -184,9 +188,9 @@ export function poolConfirmSmsTemplate(inputs: {
 }
 
 /**
- * Validate segment count: advice SMS up to 4 parts, others up to 3.
+ * Validate segment count: advice and loan SMS up to 4 parts, others up to 3.
  */
 export function validateTemplate(template: SmsTemplate): { ok: boolean; segments: number } {
-  const limit = template.kind === "advice" ? 4 : 3
+  const limit = template.kind === "advice" || template.kind === "loan" ? 4 : 3
   return { ok: template.segments <= limit, segments: template.segments }
 }

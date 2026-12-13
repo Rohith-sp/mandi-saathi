@@ -40,6 +40,9 @@ export default async function PoolDetailPage({
           <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
             Pool #{pool.id.slice(0, 8)}
             {pool.target_mandi_name ? <span className="text-muted-2"> → {pool.target_mandi_name}</span> : null}
+            {pool.type === "warehouse" && pool.target_warehouse_name ? (
+              <span className="text-muted-2"> → {pool.target_warehouse_name}</span>
+            ) : null}
           </h1>
           <p className="text-sm text-muted-2">
             {pool.type === "truck" ? "Shared truck pool" : "Warehouse pool"}
@@ -64,10 +67,17 @@ export default async function PoolDetailPage({
               <dt className="text-muted-2">Status</dt>
               <dd className="font-medium">{pool.status}</dd>
             </div>
-            <div className={detailRow}>
-              <dt className="text-muted-2">Target mandi</dt>
-              <dd className="font-medium">{pool.target_mandi_name || "—"}</dd>
-            </div>
+            {pool.type === "warehouse" ? (
+              <div className={detailRow}>
+                <dt className="text-muted-2">Warehouse (WDRA)</dt>
+                <dd className="font-medium">{pool.target_warehouse_name || "—"}</dd>
+              </div>
+            ) : (
+              <div className={detailRow}>
+                <dt className="text-muted-2">Target mandi</dt>
+                <dd className="font-medium">{pool.target_mandi_name || "—"}</dd>
+              </div>
+            )}
           </dl>
         </div>
 

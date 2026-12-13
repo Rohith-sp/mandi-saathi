@@ -75,7 +75,7 @@ sequenceDiagram
     A-->>B: Ranked options with amounts
     B->>F: Reads options, asks about pooling
     B->>A: Post-call webhook
-    A->>G: Advice SMS (Kannada + English)
+    A->>G: Advice SMS (Kannada)
     G->>F: SMS
     Note over A,D: Pooling job groups nearby requests into a shared truck
     O->>A: Confirms pool on dashboard
@@ -138,7 +138,7 @@ npm run geocode      # geocode mandis
 The app runs on Vercel, deployed from `main`. On 12 Dec 2026 the full flow was verified on real phones:
 1. A farmer gives a missed call and receives a callback.
 2. The advice call reads the ranked options and records interest in pooling.
-3. The farmer receives the same options by SMS, in Kannada and English.
+3. The farmer receives the same options by SMS, in Kannada. If the crop can be stored near a warehouse and the farmer asks, a second SMS gives the warehouse loan details.
 4. The pooling job proposes a shared truck, and the FPO operator confirms it.
 5. Each member gets a confirmation call and a pickup SMS.
 
@@ -148,12 +148,12 @@ Setup steps are in [LAUNCH_GUIDE.md](docs/LAUNCH_GUIDE.md).
 
 This is a prototype for one district. Known limitations:
 
-- **Coverage.** Mandis, villages and warehouses are seeded for Kolar district only. Supported crops are tomato, ragi and tur.
-- **Price data.** Prices come from data.gov.in (AGMARKNET) and are only as fresh as mandi reporting. Mandis with prices older than 7 days are left out. Tur has no recent Kolar prices (it is seasonal), so tur requests return `no_price`.
+- **Coverage.** Mandis, villages and warehouses are seeded for Kolar district only. Supported crops are tomato, ragi and mango. Tur was dropped on mentor advice; its rows are kept but switched off.
+- **Price data.** Prices come from data.gov.in (AGMARKNET) and are only as fresh as mandi reporting. Mandis with prices older than 7 days are left out. Mango is seasonal: outside its season the call says so (`off_season`) instead of quoting a stale price.
 - **Forecasts.** Ranges are statistical (P10–P90 from price history), not a model of weather or policy. They are reliable only where long history exists; tomato is the best covered crop.
 - **Storage and loan option.** This option needs a forecast for the local mandi and a WDRA-registered warehouse within 80 km. Only one such warehouse (KSWC Bangarpet) is seeded, and only Chintamani APMC has a ragi forecast. In December 2026 the option is computed for ragi but ranks below the three spoken options, because prices are forecast to stay flat.
 - **Cost constants.** Commission, transport, storage and loan figures in `lib/calc/config.ts` are estimates. They have not yet been checked with FPOs or farmers.
-- **Language.** Calls and SMS are in Kannada, with English SMS as a copy. Other languages are not supported.
+- **Language.** Calls and SMS are in Kannada. The website has an English/Kannada switch; its Kannada text is machine-drafted and awaits native review. Other languages are not supported.
 - **Infrastructure.** SMS is sent through a single Android phone acting as a gateway, so it depends on that phone staying online. The daily price ingest runs on a scheduled machine outside GitHub Actions, because data.gov.in refuses connections from GitHub runners.
 - **Voice provider limits.** On the Bolna trial plan, outbound calls reach verified numbers only.
 - **Pool calls.** A member who does not answer the pool confirmation call is not called again; the operator follows up.

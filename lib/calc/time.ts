@@ -51,3 +51,19 @@ export function kolkataSaleWeek(today: Date): string {
   utc.setUTCDate(utc.getUTCDate() - dayFromMonday)
   return utc.toISOString().slice(0, 10)
 }
+
+/** Calendar month (1-12) of `today` in Asia/Kolkata. */
+export function kolkataMonth(today: Date): number {
+  return Number(kolkataDate(today).slice(5, 7))
+}
+
+/**
+ * Days from today to the Sunday that ends the current sale week, Asia/Kolkata
+ * (Sunday = 0, Monday = 6). A pool sells at some point in that week, so this
+ * is the longest a pooled lot can wait.
+ */
+export function daysToSaleWeekEnd(today: Date): number {
+  const [y, m, d] = kolkataDate(today).split("-").map(Number)
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  return (7 - dow) % 7
+}

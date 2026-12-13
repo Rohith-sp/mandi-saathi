@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from "vitest"
-import { adviceSmsTemplate, adviceSmsTemplateEn, poolConfirmSmsTemplate, validateTemplate } from "../lib/sms/templates"
+import { adviceSmsTemplate, loanSmsTemplate, poolConfirmSmsTemplate, validateTemplate } from "../lib/sms/templates"
 import { gatewayErrorCode, sendSms, toE164India } from "../lib/sms/client"
 
 describe("SMS templates", () => {
@@ -30,7 +30,7 @@ describe("SMS templates", () => {
     })
   })
 
-  describe("advice SMS pair (Kannada + English)", () => {
+  describe("advice SMS (Kannada only)", () => {
     const demo = {
       to: "+919999999999",
       crop: "tomato",
@@ -57,15 +57,6 @@ describe("SMS templates", () => {
       expect(validateTemplate(t).ok).toBe(true)
     })
 
-    it("English SMS is plain GSM-7 text with all three options and the closing", () => {
-      const t = adviceSmsTemplateEn(demo)
-      expect(t.body).toContain("1. Shared truck to Bangarpet mandi: Rs 20,100 (medium confidence)")
-      expect(t.body).toContain("3. Sell at Srinivasapur mandi: Rs 13,200 (medium confidence)")
-      expect(t.body.endsWith("The decision is yours.")).toBe(true)
-      expect(t.body).not.toMatch(/[^\x20-\x7E\n]/)
-      expect(t.segments).toBeLessThanOrEqual(3)
-    })
-
     it("drops lowest options first and never cuts the closing", () => {
       const t = adviceSmsTemplate({
         ...demo,
@@ -73,6 +64,50 @@ describe("SMS templates", () => {
       })
       expect(t.body.length).toBeLessThanOrEqual(268)
       expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
+    })
+  })
+
+  describe("loanSmsTemplate", () => {
+    const base = {
+      to: "+919999999999",
+      crop: "ragi",
+      quantityQtls: 15,
+      warehouse: "KSWC Bangarpet",
+      loanRs: 22500,
+      interestRs: 131,
+      storageChargeRs: 150,
+      loanEligibleAlone: false,
+      poolQtyForLoan: 67,
+    }
+
+    it("is Kannada only, kind loan, fits 4 parts and ends with the closing", () => {
+      const t = loanSmsTemplate(base)
+      expect(t.kind).toBe("loan")
+      expect(t.body).toContain("ಗೋದಾಮು: KSWC Bangarpet")
+      expect(t.body).toContain("₹22,500")
+      expect(t.body).toContain("₹131")
+      expect(t.body).toContain("₹150")
+      expect(t.body).toContain("ಸುಮಾರು 67 ಕ್ವಿಂಟಾಲ್ ಒಟ್ಟಾಗಿ ಇಡಬೇಕು; ರೈತ ಸಂಘ ಸಹಾಯ ಮಾಡುತ್ತೆ.")
+      expect(t.body.endsWith("ನಿರ್ಧಾರ ನಿಮ್ಮದು.")).toBe(true)
+      expect(t.body.replace("KSWC Bangarpet", "")).not.toMatch(/[A-Za-z]/)
+      expect(validateTemplate(t).ok).toBe(true)
+    })
+
+    it("omits the pooling line when the lot alone reaches the loan minimum", () => {
+      const t = loanSmsTemplate({ ...base, quantityQtls: 80, loanEligibleAlone: true })
+      expect(t.body).not.toContain("ಒಟ್ಟಾಗಿ")
+      expect(validateTemplate(t).ok).toBe(true)
+    })
+
+    it("fits 4 parts with the longest seeded warehouse name and large amounts", () => {
+      const t = loanSmsTemplate({
+        ...base,
+        warehouse: "CWC Bangalore-I, Yeshwanthpur",
+        loanRs: 1234567,
+        interestRs: 7201,
+        storageChargeRs: 8000,
+      })
+      expect(validateTemplate(t).ok).toBe(true)
     })
   })
 

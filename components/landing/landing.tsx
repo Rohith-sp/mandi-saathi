@@ -31,7 +31,7 @@ const credits = [
 ]
 
 // Pilot crops as [English, Kannada]; English mode shows both, Kannada mode only Kannada.
-const pilotCrops = [["Ragi", "ರಾಗಿ"], ["Tur", "ತೊಗರಿ"], ["Tomato", "ಟೊಮೆಟೊ"]]
+const pilotCrops = [["Ragi", "ರಾಗಿ"], ["Tomato", "ಟೊಮೆಟೊ"], ["Mango", "ಮಾವು"]]
 
 const pill = "inline-flex min-h-10 items-center rounded-full px-4 text-sm no-underline transition-colors"
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold no-underline transition-[background-color,transform] duration-150 active:scale-[0.97]"

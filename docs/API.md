@@ -25,10 +25,14 @@ Request:
   "taluk": "Mulbagal",
   "district": "",
   "debt_rupees": 20000,
+  "quality": "good",
+  "days_since_harvest": 3,
   "caller_phone": "+9198XXXXXXXX",
   "call_id": "bolna-execution-id"
 }
 ```
+`quality` (`good`, `medium`, `low`) and `days_since_harvest` (integer 0 to 365) are optional, skippable questions; `""`, `"None"` and any unrecognised value count as not asked. Quality picks the price (good = max, medium = modal, low = min; CALC_SPEC section 8). Days since harvest removes options that outlast the crop's shelf life (CALC_SPEC section 9). Supported crops: ragi, tomato, mango (`crops.active`); tur is refused as `unsupported_crop`.
+
 `caller_phone` and `call_id` come from Bolna call context (verify the variable names in Bolna docs). `debt_rupees` defaults to 0. Optional `taluk` and `district` narrow the village lookup; `""`, `"None"` and `"null"` count as absent.
 
 Village lookup (`village_candidates`, migration 0007, + `resolveVillage`):
@@ -70,6 +74,20 @@ Response 200 (status `ok`):
     }
   ],
   "pool_available": true,
+  "quality": "good",
+  "days_since_harvest": 3,
+  "freshness_note": null,
+  "storage_note": {
+    "warehouse": "KSWC Bangarpet",
+    "distance_km": 10,
+    "loan_rupees": 22500,
+    "interest_rupees": 131,
+    "storage_charge_rupees": 150,
+    "pool_qty_for_loan": 67,
+    "loan_eligible_alone": false,
+    "loan_covers_debt": true,
+    "say": "..."
+  },
   "debt_note": { "gap_per_qtl": 274, "best_option_id": "sell_far_pooled" },
   "sms_queued": true
 }
@@ -77,12 +95,17 @@ Response 200 (status `ok`):
 
 Other statuses (still HTTP 200 so the agent can speak them):
 ```json
-{ "status": "unsupported_crop", "supported_crops": ["ragi","tur","tomato"] }
+{ "status": "unsupported_crop", "supported_crops": ["ragi","tomato","mango"] }
 { "status": "needs_clarification", "field": "village" }
 { "status": "no_price" }
+{ "status": "off_season", "crop": "mango" }
 ```
 
-Side effects: upsert `farmers` by phone, insert `sale_requests` (inputs + full options JSON), send SMS after building the response (failure logged, never thrown).
+`off_season`: the crop has season months (mango, April to July) and there is no fresh price outside them. In season with no price it stays `no_price`. The agent says the crop is not in season and ends the price talk.
+
+`storage_note` is present whenever the crop is storable and a WDRA warehouse is in reach, with or without a forecast; otherwise `null`. It never changes the ranking and carries no advice. `freshness_note` is `{ days_since_harvest, shelf_life_days, removed_option_ids }` when a shelf-life crop had options removed, else `null`.
+
+Side effects: upsert `farmers` by phone, insert `sale_requests` (inputs, `quality`, `days_since_harvest`, full response JSON including `storage_note`), send one Kannada advice SMS after building the response (failure logged, never thrown). There is no English advice SMS. SMS kinds in `sms_log`: `advice`, `loan`, `pool_confirm`, all Kannada only.
 
 `store_loan` is available for storable crops with a forecast and a reachable WDRA-marked warehouse. Its `warehouse` and `distance_km` identify the facility and the estimated one-way road distance.
 
@@ -105,7 +128,7 @@ Native execution webhook (legacy `execution_id` and `telephony_data.duration` al
   "telephony_data": { "to_number": "...", "from_number": "...", "duration": 142 }
 }
 ```
-Behaviour: acknowledge intermediate statuses without updating records. At a terminal status, find `sale_requests` by `call_id` equal to the execution ID, set `pool_interest` (`yes`→true, `no`→false, `not_asked`→null), and store the duration if provided. Unknown execution ID returns 200.
+Behaviour: acknowledge intermediate statuses without updating records. At a terminal status, find `sale_requests` by `call_id` equal to the execution ID, set `pool_interest` (`yes`→true, `no`→false, `not_asked`→null), set `loan_interest` (`yes`, `no`, `not_asked`), and store the duration if provided. On `loan_interest = yes`, when the request's saved response has a `storage_note` and the farmer has a phone, send one Kannada loan SMS (kind `loan`: crop, quantity, warehouse, loan, interest, storage charge, and the pooling line when `loan_eligible_alone` is false). Sent once per request; a failed send is logged and the webhook still returns 200. Unknown execution ID returns 200.
 
 Response: `200 {"ok":true}`.
 
@@ -116,7 +139,7 @@ Runs the pooling job. Called by GitHub Actions every 3 hours (Vercel Hobby crons
 
 Auth: Cron secret.
 
-Behaviour (see ARCHITECTURE §Pooling): group open requests, insert `pools` with status `proposed` and `pool_members` with response `pending`. Idempotent: a request already in a non-cancelled pool is skipped.
+Behaviour (see ARCHITECTURE §Pooling and CALC_SPEC 4.5 for the warehouse pool rule): group open requests, insert `pools` with status `proposed` and `pool_members` with response `pending`. Idempotent: a request already in a non-cancelled pool is skipped.
 
 Response: `200 {"created": 2, "skipped": 5}`.
 

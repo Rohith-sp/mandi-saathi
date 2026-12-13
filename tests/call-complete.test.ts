@@ -5,7 +5,9 @@ const mocks = vi.hoisted(() => ({
   createServiceClient: vi.fn(),
   findMemberByCallId: vi.fn(),
   recordMemberResponse: vi.fn(),
+  sendSms: vi.fn(),
 }))
+vi.mock("../lib/sms/client", () => ({ sendSms: mocks.sendSms }))
 
 vi.mock("../lib/supabase/server", () => ({ createServiceClient: mocks.createServiceClient }))
 vi.mock("../lib/pooling/db", () => ({ findMemberByCallId: mocks.findMemberByCallId }))
@@ -101,5 +103,66 @@ describe("Bolna execution webhook", () => {
 
     expect(response.status).toBe(200)
     expect(update).toHaveBeenCalledWith({ pool_interest: true, call_duration_s: 95 })
+  })
+
+  describe("loan_interest", () => {
+    const note = {
+      warehouse: "KSWC Bangarpet",
+      loan_rupees: 22500,
+      interest_rupees: 131,
+      storage_charge_rupees: 150,
+      pool_qty_for_loan: 67,
+      loan_eligible_alone: false,
+    }
+    function setup(row: object) {
+      const find = vi.fn().mockReturnValue({ maybeSingle: async () => ({ data: row }) })
+      const update = vi.fn().mockReturnValue({ eq: async () => ({ error: null }) })
+      mocks.createServiceClient.mockReturnValue({ from: () => ({ select: () => ({ eq: find }), update }) })
+      mocks.findMemberByCallId.mockResolvedValue({ data: null, error: null })
+      return update
+    }
+    const call = (loan: unknown) =>
+      POST(webhook({ id: "exec-3", status: "completed", extracted_data: { loan_interest: loan }, conversation_duration: 50 }))
+    const row = (over: object = {}) => ({
+      id: "request-1", crop_id: "ragi", quantity_qtl: 15, farmer_id: "f1", loan_interest: null,
+      options: { storage_note: note }, farmers: { phone: "+919876543210" }, ...over,
+    })
+
+    it("yes: saves it and sends one Kannada loan SMS", async () => {
+      const update = setup(row())
+      const response = await call("yes")
+      expect(response.status).toBe(200)
+      expect(update).toHaveBeenCalledWith({ loan_interest: "yes", call_duration_s: 50 })
+      expect(mocks.sendSms).toHaveBeenCalledTimes(1)
+      const arg = mocks.sendSms.mock.calls[0][0]
+      expect(arg.kind).toBe("loan")
+      expect(arg.to).toBe("+919876543210")
+      expect(arg.body).toContain("KSWC Bangarpet")
+    })
+
+    it("no: saves it, sends nothing", async () => {
+      const update = setup(row())
+      await call("no")
+      expect(update).toHaveBeenCalledWith({ loan_interest: "no", call_duration_s: 50 })
+      expect(mocks.sendSms).not.toHaveBeenCalled()
+    })
+
+    it("yes without a storage_note: no SMS", async () => {
+      setup(row({ options: {} }))
+      expect((await call("yes")).status).toBe(200)
+      expect(mocks.sendSms).not.toHaveBeenCalled()
+    })
+
+    it("repeat yes does not resend", async () => {
+      setup(row({ loan_interest: "yes" }))
+      await call("yes")
+      expect(mocks.sendSms).not.toHaveBeenCalled()
+    })
+
+    it("SMS failure never fails the webhook", async () => {
+      setup(row())
+      mocks.sendSms.mockRejectedValue(new Error("gateway down"))
+      expect((await call("yes")).status).toBe(200)
+    })
   })
 })

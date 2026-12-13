@@ -32,12 +32,14 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
   "parameters": {
     "type": "object",
     "properties": {
-      "crop": { "type": "string", "description": "One of: ragi, tur, tomato (English id)" },
+      "crop": { "type": "string", "description": "One of: ragi, tomato, mango (English id)" },
       "quantity_quintals": { "type": "number", "description": "Quantity in quintals, after converting bags" },
       "village": { "type": "string", "description": "Village or town name as the farmer said it, in English letters" },
       "taluk": { "type": "string", "description": "Taluk the farmer named, in English letters. Leave empty if he did not say one" },
       "district": { "type": "string", "description": "District, only if the farmer said it. Leave empty otherwise; never guess it" },
       "debt_rupees": { "type": "number", "description": "Amount owed to the trader in rupees, 0 if not given" },
+      "quality": { "type": "string", "description": "good, medium or low, only if the farmer said it. Leave empty otherwise; never guess it" },
+      "days_since_harvest": { "type": "number", "description": "Days since the crop was harvested, only if the farmer said it. Leave empty otherwise" },
       "caller_phone": { "type": "string", "description": "Copy user_number from Bolna call context when present. Never ask the caller." },
       "call_id": { "type": "string", "description": "Copy execution_id from Bolna call context verbatim when present." }
     },
@@ -56,6 +58,8 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
       "taluk": "%(taluk)s",
       "district": "%(district)s",
       "debt_rupees": "%(debt_rupees)s",
+      "quality": "%(quality)s",
+      "days_since_harvest": "%(days_since_harvest)s",
       "caller_phone": "%(caller_phone)s",
       "call_id": "%(call_id)s"
     }
@@ -76,6 +80,7 @@ Extractions tab → add:
 | Key | Type | Instruction |
 |---|---|---|
 | `pool_interest` | enum: yes / no / not_asked | Did the farmer agree to join a shared truck or pooled storage when asked? If the question was not asked, not_asked. |
+| `loan_interest` | enum: yes / no / not_asked | Did the farmer say yes to getting the warehouse-storage loan details by SMS? If the question was not asked (no storage_note in the tool result), not_asked. |
 | `call_outcome` | enum: options_given / no_price / dropped / distress | What happened on the call? |
 
 Post-call webhook URL: `https://<your-app>.vercel.app/api/bolna/call-complete`, with Headers (JSON) `{"x-api-secret": "<BOLNA_TOOL_SECRET>"}`. A `?token=` in the URL is rejected (401).

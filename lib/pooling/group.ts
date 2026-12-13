@@ -7,10 +7,13 @@
  * 2. Within a group, sort by quantity desc, then id asc. Take first unassigned as seed.
  * 3. Walk remaining unassigned within POOL_RADIUS_KM of seed (nearest first,
  *    ties by id), add each only if total ≤ TRUCK_CAPACITY_QTL.
- * 4. If total ≥ TRUCK_CAPACITY_QTL × POOL_MIN_FILL → truck pool, target = far
- *    mandi with the highest average pooled net (CALC_SPEC §4.3) for members.
- * 5. Else if storable and total × local price × LTV ≥ LOAN_MIN → warehouse pool,
- *    target = nearest WDRA-registered warehouse.
+ * 4. Warehouse pool (storable crop, reachable WDRA warehouse): when the truck
+ *    would not be full and ALL nearby members together (no truck cap, a
+ *    warehouse holds thousands of quintals) have total × local price × LTV ≥
+ *    LOAN_MIN, the group deposits together at the nearest WDRA warehouse so the
+ *    loan becomes reachable (CALC_SPEC §10). Ragi at ₹2000 needs about 67 qtl.
+ * 5. Else if total ≥ TRUCK_CAPACITY_QTL × POOL_MIN_FILL → truck pool, target =
+ *    far mandi with the highest average pooled net (CALC_SPEC §4.3) for members.
  * 6. Repeat with next unassigned seed.
  */
 
@@ -149,9 +152,34 @@ export function groupPools(inputs: GroupingInputs): {
         }
       }
 
-      const memberIds = members.map((m) => m.id)
       const minFill = CALC_CONFIG.TRUCK_CAPACITY_QTL * CALC_CONFIG.POOL_MIN_FILL
       const local = nearestPrice(cropPrices, seed.lat, seed.lng)
+
+      // Warehouse pool first: uncapped membership, only for a truck that would
+      // not be full (a full truck is already a good pool).
+      if (cropInfo.storable && local && local.priceRsPerQtl > 0 && totalQtls < CALC_CONFIG.TRUCK_CAPACITY_QTL) {
+        const everyone = [
+          seed,
+          ...candidates.map((c) => c.r),
+        ]
+        const everyoneQtls = everyone.reduce((sum, r) => sum + r.quantityQtls, 0)
+        const wh = selectWarehouseTarget(warehouses, seed.lat, seed.lng)
+        if (wh && everyoneQtls * local.priceRsPerQtl * CALC_CONFIG.LOAN_LTV >= CALC_CONFIG.LOAN_MIN) {
+          pools.push({
+            type: "warehouse",
+            fpoId,
+            cropId,
+            saleWeek,
+            memberIds: everyone.map((m) => m.id),
+            totalQtls: everyoneQtls,
+            targetWarehouseId: wh.id,
+          })
+          for (const m of everyone) assigned.add(m.id)
+          continue
+        }
+      }
+
+      const memberIds = members.map((m) => m.id)
 
       if (totalQtls >= minFill) {
         const target = selectTruckTarget({
@@ -169,24 +197,6 @@ export function groupPools(inputs: GroupingInputs): {
           memberIds,
           totalQtls,
           targetMandiId: target?.mandiId,
-        })
-        for (const id of memberIds) assigned.add(id)
-      } else if (
-        cropInfo.storable &&
-        local &&
-        local.priceRsPerQtl > 0 &&
-        totalQtls * local.priceRsPerQtl * CALC_CONFIG.LOAN_LTV >= CALC_CONFIG.LOAN_MIN
-      ) {
-        const targetWarehouse = selectWarehouseTarget(warehouses, seed.lat, seed.lng)
-        if (!targetWarehouse) continue
-        pools.push({
-          type: "warehouse",
-          fpoId,
-          cropId,
-          saleWeek,
-          memberIds,
-          totalQtls,
-          targetWarehouseId: targetWarehouse.id,
         })
         for (const id of memberIds) assigned.add(id)
       }

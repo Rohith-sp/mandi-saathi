@@ -7,7 +7,9 @@ import type {
   StoreLoanOutput,
 } from "../calc/options"
 import { rankOptions, debtNote, type RankedOutput, type DebtNote } from "../calc/rank"
-import { kolkataISOWeek, kolkataSaleWeek } from "../calc/time"
+import { kolkataISOWeek, kolkataSaleWeek, daysToSaleWeekEnd } from "../calc/time"
+import { priceForQuality, freshnessFilter, type Quality, type Freshness } from "../calc/quality"
+import { storageNote, type StorageNote } from "../calc/storage"
 import type { MandiPriceRow, ForecastRow, OpenRequest } from "../data/advise"
 
 /**
@@ -25,6 +27,10 @@ export interface AdviceInputs {
   forecast: ForecastRow | null
   warehouse?: { name: string; distanceKm: number; chargePerQtPerMonth?: number }
   openRequests: OpenRequest[]
+  /** Farmer-stated grade; undefined = not asked (modal price). */
+  quality?: Quality
+  /** Days since harvest; undefined = not asked (no freshness filter). */
+  daysSinceHarvest?: number
   today: Date
 }
 
@@ -37,10 +43,14 @@ export interface AdviceResult {
   poolBasis: "observed" | "assumed"
   saleWeek: string
   isoWeek: number
+  /** Present when the crop is storable and a WDRA warehouse is in reach. */
+  storageNote: StorageNote | null
+  /** Present when a freshness filter ran for this crop and lot age. */
+  freshness: Freshness | null
 }
 
 export function buildAdvice(inputs: AdviceInputs): AdviceResult {
-  const { crop, qtl, debt, localMandi, farCandidates, forecast, warehouse, openRequests, today } = inputs
+  const { crop, qtl, debt, localMandi, farCandidates, forecast, warehouse, openRequests, quality, daysSinceHarvest, today } = inputs
   const cropInfo = CROPS[crop]
   const commissionLocal = localMandi.commission_pct ?? CALC_CONFIG.COMMISSION_PCT
 
@@ -57,12 +67,26 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
   const poolBasis: "observed" | "assumed" = poolQtyRaw >= poolMinFill ? "observed" : "assumed"
   const assumedPoolQty = poolQtyRaw < poolMinFill ? poolMinFill : poolQty
 
+  const localPrice = priceForQuality(
+    { modalPrice: localMandi.modal_price, minPrice: localMandi.min_price, maxPrice: localMandi.max_price },
+    quality
+  )
+  const freshness = freshnessFilter({
+    crop,
+    daysSinceHarvest,
+    daysToSaleWeekEnd: daysToSaleWeekEnd(today),
+    ids: cropInfo.storable
+      ? ["sell_far_alone", "sell_far_pooled", "store_loan"]
+      : ["sell_far_alone", "sell_far_pooled"],
+  })
+  const removed = new Set<string>(freshness?.removed ?? [])
+
   // sell_local
   const local: SellLocalOutput = {
     ...sellLocal({
       qtl,
       mandi: localMandi.mandi_name,
-      priceRsPerQtl: localMandi.modal_price,
+      priceRsPerQtl: localPrice,
       priceAgeDays: localMandi.price_age_days,
       commissionPct: commissionLocal,
     }),
@@ -74,14 +98,20 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
   let farMandi: MandiPriceRow | undefined
   let farAlone: SellFarAloneOutput | undefined
   let farPooled: SellFarPooledOutput | undefined
+  let bestFarScore = -Infinity
 
   for (const far of farCandidates) {
+    if (removed.has("sell_far_alone") && removed.has("sell_far_pooled")) break
+    const farPrice = priceForQuality(
+      { modalPrice: far.modal_price, minPrice: far.min_price, maxPrice: far.max_price },
+      quality
+    )
     const commissionFar = far.commission_pct ?? CALC_CONFIG.COMMISSION_PCT
     const alone: SellFarAloneOutput = {
       ...sellFarAlone({
         qtl,
         mandi: far.mandi_name,
-        priceRsPerQtl: far.modal_price,
+        priceRsPerQtl: farPrice,
         priceAgeDays: far.price_age_days,
         distanceKm: far.distance_km,
         transitLossPct: cropInfo.transitLossPct,
@@ -93,7 +123,7 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
       ...sellFarPooled({
         qtl,
         mandi: far.mandi_name,
-        priceRsPerQtl: far.modal_price,
+        priceRsPerQtl: farPrice,
         priceAgeDays: far.price_age_days,
         distanceKm: far.distance_km,
         transitLossPct: cropInfo.transitLossPct,
@@ -104,19 +134,25 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
       priceDate: far.price_date,
     }
 
-    if (!farMandi || pooled.netRs > (farPooled?.netRs ?? -Infinity)) {
+    // Best far mandi by the pooled net, or by the alone net when the lot is
+    // too old to wait for a pool.
+    const poolOk = !removed.has("sell_far_pooled")
+    const aloneOk = !removed.has("sell_far_alone")
+    const score = poolOk ? pooled.netRs : alone.netRs
+    if (!farMandi || score > bestFarScore) {
+      bestFarScore = score
       farMandi = far
-      farAlone = alone
-      farPooled = pooled
+      farAlone = aloneOk ? alone : undefined
+      farPooled = poolOk ? pooled : undefined
     }
   }
 
   // store_loan requires a forecast and a verified warehouse within reach.
   let storeLoanOpt: StoreLoanOutput | undefined
-  if (cropInfo.storable && forecast && warehouse) {
+  if (cropInfo.storable && forecast && warehouse && !removed.has("store_loan")) {
     storeLoanOpt = storeLoan({
       qtl,
-      priceRsPerQtl: localMandi.modal_price,
+      priceRsPerQtl: localPrice,
       priceAgeDays: localMandi.price_age_days,
       r10: forecast.r10,
       r50: forecast.r50,
@@ -149,6 +185,15 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
         })
       : null
 
+  const storage =
+    cropInfo.storable && warehouse
+      ? storageNote({ qtl, priceRsPerQtl: localPrice, debt, warehouse: {
+          name: warehouse.name,
+          distanceKm: warehouse.distanceKm,
+          chargePerQtPerMonth: warehouse.chargePerQtPerMonth,
+        } })
+      : null
+
   return {
     ranked,
     debtNote: note,
@@ -158,6 +203,8 @@ export function buildAdvice(inputs: AdviceInputs): AdviceResult {
     poolBasis,
     saleWeek,
     isoWeek,
+    storageNote: storage,
+    freshness,
   }
 }
 

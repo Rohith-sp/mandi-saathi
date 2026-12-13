@@ -40,6 +40,7 @@ export type Database = {
       }
       crops: {
         Row: {
+          active: boolean
           id: string
           name_en: string
           name_kn: string
@@ -49,6 +50,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           id: string
           name_en: string
           name_kn: string
@@ -57,6 +59,7 @@ export type Database = {
           transit_loss_pct?: number
         }
         Update: {
+          active?: boolean
           id?: string
           name_en?: string
           name_kn?: string
@@ -386,6 +389,7 @@ export type Database = {
       }
       prices: {
         Row: {
+          arrivals_tonnes: number | null
           crop_id: string
           mandi_id: string
           max_price: number
@@ -396,6 +400,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          arrivals_tonnes?: number | null
           crop_id: string
           mandi_id: string
           max_price: number
@@ -405,6 +410,7 @@ export type Database = {
           source?: string
         }
         Update: {
+          arrivals_tonnes?: number | null
           crop_id?: string
           mandi_id?: string
           max_price?: number
@@ -430,19 +436,64 @@ export type Database = {
           },
         ]
       }
+      retail_prices: {
+        Row: {
+          created_at: string
+          crop_id: string
+          id: string
+          note: string | null
+          price_date: string
+          price_rs_per_kg: number
+          source_url: string
+          store: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crop_id: string
+          id?: string
+          note?: string | null
+          price_date: string
+          price_rs_per_kg: number
+          source_url: string
+          store: string
+        }
+        Update: {
+          created_at?: string
+          crop_id?: string
+          id?: string
+          note?: string | null
+          price_date?: string
+          price_rs_per_kg?: number
+          source_url?: string
+          store?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retail_prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_requests: {
         Row: {
           call_duration_s: number | null
           call_id: string | null
           created_at: string
           crop_id: string
+          days_since_harvest: number | null
           debt_rupees: number
           farmer_id: string
           fpo_id: string | null
           id: string
+          loan_interest: string | null
           location: unknown
           options: NonNullable<Json>
           pool_interest: boolean | null
+          quality: string | null
           quantity_qtl: number
           sale_week: string
           status: string
@@ -453,13 +504,16 @@ export type Database = {
           call_id?: string | null
           created_at?: string
           crop_id: string
+          days_since_harvest?: number | null
           debt_rupees?: number
           farmer_id: string
           fpo_id?: string | null
           id?: string
+          loan_interest?: string | null
           location: unknown
           options: NonNullable<Json>
           pool_interest?: boolean | null
+          quality?: string | null
           quantity_qtl: number
           sale_week: string
           status?: string
@@ -469,13 +523,16 @@ export type Database = {
           call_id?: string | null
           created_at?: string
           crop_id?: string
+          days_since_harvest?: number | null
           debt_rupees?: number
           farmer_id?: string
           fpo_id?: string | null
           id?: string
+          loan_interest?: string | null
           location?: unknown
           options?: NonNullable<Json>
           pool_interest?: boolean | null
+          quality?: string | null
           quantity_qtl?: number
           sale_week?: string
           status?: string
@@ -613,8 +670,133 @@ export type Database = {
         }
         Relationships: []
       }
+      weather_daily: {
+        Row: {
+          date: string
+          district: string
+          fetched_at: string
+          is_forecast: boolean
+          rain_mm: number | null
+          source: string
+          tmax_c: number | null
+          tmin_c: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          date: string
+          district: string
+          fetched_at?: string
+          is_forecast?: boolean
+          rain_mm?: number | null
+          source?: string
+          tmax_c?: number | null
+          tmin_c?: number | null
+        }
+        Update: {
+          date?: string
+          district?: string
+          fetched_at?: string
+          is_forecast?: boolean
+          rain_mm?: number | null
+          source?: string
+          tmax_c?: number | null
+          tmin_c?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
+      analytics_arrivals_monthly: {
+        Row: {
+          arrivals_tonnes: number | null
+          avg_modal_price: number | null
+          crop_id: string | null
+          month: string | null
+          price_rows: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      analytics_seasonality: {
+        Row: {
+          avg_modal_price: number | null
+          crop_id: string | null
+          first_date: string | null
+          iso_week: number | null
+          last_date: string | null
+          price_index: number | null
+          price_rows: number | null
+          years: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      analytics_spread_monthly: {
+        Row: {
+          avg_mandis: number | null
+          avg_spread_pct: number | null
+          avg_spread_rs_per_qtl: number | null
+          crop_id: string | null
+          days: number | null
+          month: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      analytics_volatility_12m: {
+        Row: {
+          crop_id: string | null
+          cv_pct: number | null
+          first_date: string | null
+          last_date: string | null
+          mandi_id: string | null
+          mandi_name: string | null
+          mean_price: number | null
+          price_days: number | null
+          stddev_price: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "prices_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prices_mandi_id_fkey"
+            columns: ["mandi_id"]
+            isOneToOne: false
+            referencedRelation: "mandis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       latest_prices: {
         Row: {
           crop_id: string | null
@@ -733,6 +915,8 @@ export type Database = {
           district: string
           mandi_id: string
           mandi_name: string
+          max_price: number
+          min_price: number
           modal_price: number
           price_age_days: number
           price_date: string

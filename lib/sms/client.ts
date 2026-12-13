@@ -32,7 +32,7 @@ export async function sendSms({
 }: {
   to: string
   body: string
-  kind: "advice" | "pool_confirm"
+  kind: "advice" | "pool_confirm" | "loan"
   farmerId?: string
   supabase: ReturnType<typeof createServiceClient>
 }): Promise<SmsResult> {
@@ -111,7 +111,7 @@ export function gatewayErrorCode(err: unknown): string {
 async function logSmsFailure(inputs: {
   supabase: ReturnType<typeof createServiceClient>
   farmerId?: string
-  kind: "advice" | "pool_confirm"
+  kind: "advice" | "pool_confirm" | "loan"
   error: string
 }): Promise<void> {
   try {

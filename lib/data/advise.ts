@@ -41,6 +41,8 @@ export interface MandiPriceRow {
   crop_id: string
   price_date: string
   modal_price: number
+  min_price?: number | null
+  max_price?: number | null
   price_age_days: number
   commission_pct: number | null
   distance_km: number
@@ -98,6 +100,8 @@ interface PricesWithForecastRpcRow {
   r50: number | string | null
   r90: number | string | null
   years_of_data: number | string | null
+  min_price: number | string | null
+  max_price: number | string | null
 }
 
 interface OpenRequestsNearRpcRow {
@@ -252,6 +256,8 @@ export async function loadPricesWithForecast({
       crop_id: row.crop_id,
       price_date: row.price_date,
       modal_price: Number(row.modal_price),
+      min_price: row.min_price === null ? null : Number(row.min_price),
+      max_price: row.max_price === null ? null : Number(row.max_price),
       price_age_days: Number(row.price_age_days),
       commission_pct: row.commission_pct === null ? null : Number(row.commission_pct),
       distance_km: Number(row.distance_km),
@@ -333,6 +339,8 @@ export async function saveSaleRequest({
   lng,
   saleWeek,
   options,
+  quality,
+  daysSinceHarvest,
 }: {
   supabase: Db
   id: string
@@ -346,6 +354,8 @@ export async function saveSaleRequest({
   lng: number
   saleWeek: string
   options: object
+  quality?: string | null
+  daysSinceHarvest?: number | null
 }): Promise<void> {
   const row = {
     id,
@@ -360,6 +370,8 @@ export async function saveSaleRequest({
     // The advise response is plain JSON-serialisable data; TS interfaces lack
     // the index signature the generated Json type needs.
     options: options as NonNullable<Json>,
+    quality: quality ?? null,
+    days_since_harvest: daysSinceHarvest ?? null,
     pool_interest: null,
     status: "open",
   }

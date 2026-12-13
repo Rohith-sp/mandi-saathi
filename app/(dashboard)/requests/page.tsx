@@ -87,14 +87,17 @@ export default async function RequestsPage({
               <TableHead className="text-right">Qty (qtl)</TableHead>
               <TableHead className="text-right">Debt</TableHead>
               <TableHead className="text-center">Status</TableHead>
+              <TableHead className="text-center">Quality</TableHead>
+              <TableHead className="text-right">Days since harvest</TableHead>
               <TableHead className="text-center">Pool</TableHead>
+              <TableHead className="text-center">Loan info</TableHead>
               <TableHead className="text-right">Date</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {requests.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-2">
+                <TableCell colSpan={11} className="text-center py-8 text-muted-2">
                   No sale requests found. Requests appear here after farmers call in.
                 </TableCell>
               </TableRow>
@@ -119,10 +122,25 @@ export default async function RequestsPage({
                       {r.status}
                     </Badge>
                   </TableCell>
+                  <TableCell className="text-center text-sm capitalize">
+                    {r.quality ?? <span className="text-muted-2">—</span>}
+                  </TableCell>
+                  <TableCell className="text-right text-sm">
+                    {r.days_since_harvest ?? <span className="text-muted-2">—</span>}
+                  </TableCell>
                   <TableCell className="text-center text-sm">
                     {r.pool_interest === true ? (
                       <span className="text-deep font-medium">Yes</span>
                     ) : r.pool_interest === false ? (
+                      <span className="text-muted-2">No</span>
+                    ) : (
+                      <span className="text-muted-2">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-center text-sm">
+                    {r.loan_interest === "yes" ? (
+                      <span className="text-deep font-medium">Yes</span>
+                    ) : r.loan_interest === "no" ? (
                       <span className="text-muted-2">No</span>
                     ) : (
                       <span className="text-muted-2">—</span>

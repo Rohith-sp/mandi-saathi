@@ -5,16 +5,20 @@ import { createServiceClient } from "@/lib/supabase/server"
 import { maskPhone } from "@/lib/data/mask"
 import { findMemberByCallId } from "@/lib/pooling/db"
 import { recordMemberResponse } from "@/lib/pooling/respond"
+import { sendSms } from "@/lib/sms/client"
+import { loanSmsTemplate } from "@/lib/sms/templates"
 
 const executionId = z.string().trim().min(1).max(200)
 const duration = z.coerce.number().min(0).transform(Math.round).nullish()
 // LLM extractions are free text ("Yes", "no.", "not asked"). Normalise them, and drop
 // anything unrecognised instead of rejecting the webhook and losing the duration.
-const poolInterest = z.preprocess((value) => {
+const yesNo = z.preprocess((value) => {
   if (typeof value !== "string") return undefined
   const word = value.toLowerCase().replace(/[^a-z_ ]/g, "").trim().replace(/\s+/g, "_")
   return ["yes", "no", "not_asked"].includes(word) ? word : undefined
 }, z.enum(["yes", "no", "not_asked"]).optional())
+const poolInterest = yesNo
+const loanInterest = yesNo
 const callOutcome = z.preprocess(
   (value) => (typeof value === "string" ? value.trim().toLowerCase().slice(0, 100) : undefined),
   z.string().optional(),
@@ -23,7 +27,7 @@ const callOutcome = z.preprocess(
 // in `objective` (or `subjective` for free text):
 //   { all_result: { pool_interest: { objective: "yes", ... } } }
 // Flatten that to { pool_interest: "yes" }. A flat { pool_interest: "yes" } also works.
-const EXTRACTION_KEYS = ["pool_interest", "call_outcome"] as const
+const EXTRACTION_KEYS = ["pool_interest", "loan_interest", "call_outcome"] as const
 function answerOf(value: unknown): unknown {
   if (value && typeof value === "object") {
     const v = value as { objective?: unknown; subjective?: unknown }
@@ -55,7 +59,7 @@ const callCompleteSchema = z.object({
   conversation_duration: duration,
   extracted_data: z.preprocess(
     flattenExtractions,
-    z.object({ pool_interest: poolInterest, call_outcome: callOutcome }).nullish(),
+    z.object({ pool_interest: poolInterest, loan_interest: loanInterest, call_outcome: callOutcome }).nullish(),
   ),
   telephony_data: z
     .object({
@@ -106,7 +110,7 @@ export async function POST(req: Request) {
   // 2. Advice call: find sale_requests by call_id = execution_id.
   const { data: existing, error: findError } = await supabase
     .from("sale_requests")
-    .select("id")
+    .select("id, crop_id, quantity_qtl, options, farmer_id, loan_interest, farmers (phone)")
     .eq("call_id", callId)
     .maybeSingle()
   if (findError) {
@@ -121,11 +125,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  const updates: { pool_interest?: boolean | null; call_duration_s?: number } = {}
+  const updates: {
+    pool_interest?: boolean | null
+    loan_interest?: string
+    call_duration_s?: number
+  } = {}
   if (extracted_data?.pool_interest !== undefined) {
     const pi = extracted_data.pool_interest
     updates.pool_interest = pi === "yes" ? true : pi === "no" ? false : null
   }
+  const loanAnswer = extracted_data?.loan_interest
+  if (loanAnswer !== undefined) updates.loan_interest = loanAnswer
   const durationSeconds = body.conversation_duration ?? telephony_data?.duration
   if (durationSeconds != null) {
     updates.call_duration_s = durationSeconds
@@ -138,5 +148,42 @@ export async function POST(req: Request) {
     }
   }
 
+  // Loan SMS: a yes to the warehouse-loan question, once per request.
+  // SMS failure never fails the webhook (sendSms never throws; guard anyway).
+  if (loanAnswer === "yes" && existing.loan_interest !== "yes") {
+    try {
+      await sendLoanSms(supabase, existing)
+    } catch {
+      console.error("call-complete: loan sms failed")
+    }
+  }
+
   return NextResponse.json({ ok: true })
+}
+
+interface LoanRequestRow {
+  crop_id: string
+  quantity_qtl: number | string
+  options: unknown
+  farmer_id: string
+  farmers?: { phone?: string } | { phone?: string }[] | null
+}
+
+/** storage_note saved with the request by /api/advise (snake_case, API.md). */
+async function sendLoanSms(supabase: ReturnType<typeof createServiceClient>, row: LoanRequestRow) {
+  const note = (row.options as { storage_note?: Record<string, unknown> | null } | null)?.storage_note
+  const farmer = Array.isArray(row.farmers) ? row.farmers[0] : row.farmers
+  if (!note || !farmer?.phone) return
+  const template = loanSmsTemplate({
+    to: farmer.phone,
+    crop: row.crop_id,
+    quantityQtls: Number(row.quantity_qtl),
+    warehouse: String(note.warehouse),
+    loanRs: Number(note.loan_rupees),
+    interestRs: Number(note.interest_rupees),
+    storageChargeRs: Number(note.storage_charge_rupees),
+    loanEligibleAlone: Boolean(note.loan_eligible_alone),
+    poolQtyForLoan: Number(note.pool_qty_for_loan),
+  })
+  await sendSms({ to: farmer.phone, body: template.body, kind: "loan", farmerId: row.farmer_id, supabase })
 }

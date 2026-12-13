@@ -3,12 +3,12 @@ import "server-only"
 import type { createServiceClient } from "../supabase/server"
 import { saveSaleRequest, upsertFarmer } from "../data/advise"
 import { sendSms } from "../sms/client"
-import { adviceSmsTemplate, adviceSmsTemplateEn } from "../sms/templates"
+import { adviceSmsTemplate } from "../sms/templates"
 import type { AdviceResult } from "./build-advice"
 
 /**
  * Side effects of /api/advise, run after the response is sent (next/server
- * `after`). Upserts the farmer, saves the sale request, then sends the SMS.
+ * `after`). Upserts the farmer, saves the sale request, then sends the Kannada advice SMS.
  * Never throws: DB errors are logged (no phone/debt), SMS failures are
  * logged to sms_log by sendSms.
  */
@@ -25,6 +25,8 @@ export async function persistAdvice({
   lat,
   lng,
   advice,
+  quality,
+  daysSinceHarvest,
   responseBody,
 }: {
   supabase: ReturnType<typeof createServiceClient>
@@ -39,6 +41,8 @@ export async function persistAdvice({
   lat: number
   lng: number
   advice: AdviceResult
+  quality: string | null
+  daysSinceHarvest: number | null
   responseBody: object
 }): Promise<void> {
   let farmerId: string | undefined
@@ -57,6 +61,8 @@ export async function persistAdvice({
       lng,
       saleWeek: advice.saleWeek,
       options: responseBody,
+      quality,
+      daysSinceHarvest,
     })
   } catch (err) {
     console.error("advise persist failed:", err instanceof Error ? err.message : "unknown")
@@ -75,10 +81,9 @@ export async function persistAdvice({
     poolAvailable: advice.ranked.poolAvailable,
   }
   try {
-    // Two SMS per call: the full advice in Kannada, then the same in English.
-    for (const template of [adviceSmsTemplate(smsInputs), adviceSmsTemplateEn(smsInputs)]) {
-      await sendSms({ to: callerPhone, body: template.body, kind: "advice", farmerId, supabase })
-    }
+    // One advice SMS, Kannada only. The loan SMS goes after the call, on a yes.
+    const template = adviceSmsTemplate(smsInputs)
+    await sendSms({ to: callerPhone, body: template.body, kind: "advice", farmerId, supabase })
   } catch (err) {
     console.error("advise sms failed:", err instanceof Error ? err.message : "unknown")
   }

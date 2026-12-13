@@ -26,20 +26,26 @@ All live in `lib/calc/config.ts`. Values marked ASSUMPTION are placeholders unti
 | `POOL_RADIUS_KM` | 15 | |
 | `FAR_MANDI_MAX_KM` | 80 | Mandis beyond this are ignored |
 | `WAREHOUSE_COST_PER_QTL_MONTH` | 10 | ASSUMPTION. Overridden by `warehouses.charge_per_qtl_month` |
-| `LOAN_RATE_PA` | 0.07 | KCC pledge-loan rate |
-| `LOAN_LTV` | 0.75 | |
-| `LOAN_MIN` | 100000 | SBI agri pledge-loan minimum |
+| `LOAN_RATE_PA` | 0.07 | e-NWR pledge-loan rate (WDRA FAQ, see 4.4 sources) |
+| `LOAN_LTV` | 0.75 | 25% margin on e-NWR loans (WDRA FAQ) |
+| `LOAN_MIN` | 100000 | SBI agri pledge-loan minimum (WDRA FAQ) |
 | `STORE_MONTHS` | 1 | Horizon for the store option (4 weeks) |
 | `PRICE_STALE_DAYS` | 7 | Mandis with older prices are excluded |
 | `PRICE_OLD_DAYS` | 2 | Older than this → spoken caveat |
+| `STORE_DELAY_DAYS_PER_MONTH` | 30 | Days a store month adds to the freshness check (section 9) |
 
 Crop table (`crops` in DB, mirrored in config for tests):
 
-| crop | storable | transit_loss_pct (far mandi) | storage_loss_pct_per_month |
-|---|---|---|---|
-| ragi | true | 0 | 0.005 |
-| tur | true | 0 | 0.005 |
-| tomato | false | 0.0325 | n/a |
+| crop | active | storable | transit_loss_pct (far mandi) | storage_loss_pct_per_month | shelf life |
+|---|---|---|---|---|---|
+| ragi | yes | true | 0 | 0.005 | none |
+| tur | **no** (row kept, `crops.active=false`, migration 0012) | true | 0 | 0.005 | none |
+| tomato | yes | false | 0.0325 | n/a | 11 days |
+| mango | yes | false | 0.025 | n/a | TODO |
+
+Sources: tomato shelf life 11 days, ICAR-IIHR ambient-storage trials (epubs.icar.org.in, Indian J. Agric. Sci.). Mango transit loss 2.5%, NABCONS 2022 post-harvest loss study (reached through a secondary summary; the official annexure was not retrieved, re-check). Mango ambient shelf life: no NHB/ICAR figure found, so TODO and no freshness filter for mango. Migration 0012 also corrects the DB tomato `transit_loss_pct` from 0.03 to 0.0325 to match this table.
+
+Mango season: `MANGO_SEASON_MONTHS = [4,5,6,7]` (April to July). Basis: arrival dates in a data.gov.in history sample for Kolar-area mandis (Srinivasapur, Malur, Mulbagal, Bangarpet, Chintamani, Chikkaballapura) fall mostly May to July, a few Jan to Apr. The daily feed has no mango rows. TODO: confirm once the feed has a full season. Outside these months with no fresh price, `/api/advise` returns `off_season`; inside them, `no_price`.
 
 ## 3. Inputs
 
@@ -102,6 +108,13 @@ Flags:
 
 If not eligible alone, the option is still returned with `requires_pool: true`.
 
+Sources for the loan constants: WDRA e-Kisan Upaj Nidhi FAQ (https://wdra.gov.in/faqs-e-kisan-upaj-nidhi): SBI agri pledge loan minimum Rs 1 lakh (Q8), 25% margin on e-NWR loans (so LTV 0.75, Q4), up to Rs 3 lakh at 7% subject to interest subvention. `LOAN_MIN`, `LOAN_RATE_PA` and `LOAN_LTV` are unchanged. The storage charge default (10 Rs/qtl/month) is still an ASSUMPTION: no WDRA warehouse tariff was found. Benchmark only: CWC/FCI storage about Rs 5.07 per 50 kg bag per month, about Rs 10.14/qtl/month. Set `warehouses.charge_per_qtl_month` when a real tariff is known.
+
+### 4.5 storage_note (information, not a ranked option)
+For a storable crop with a warehouse in reach, `/api/advise` returns `storage_note` whether or not a forecast exists. It never changes the ranking. Fields: warehouse name, `distance_km` (rounded), `loan_rupees = LOAN_LTV * q * P`, `interest_rupees` for `STORE_MONTHS`, `storage_charge_rupees = charge * q * STORE_MONTHS`, `pool_qty_for_loan`, `loan_eligible_alone`, `loan_covers_debt` (only when debt > 0) and an English `say` line. `P` is the quality-picked local price (section 8). Tomato and mango never get one.
+
+Warehouse pool rule (`lib/pooling/group.ts`): for a storable crop, when the capped truck total is below `TRUCK_CAPACITY_QTL` and a reachable WDRA warehouse exists, if all unassigned requests within `POOL_RADIUS_KM` (uncapped) at the local price times `LOAN_LTV` reach `LOAN_MIN`, they form one warehouse pool. Otherwise the truck rule applies. Ragi at Rs 2000/qtl needs 67 qtl (4 x 17 = 68 qtl forms a pool; 3 x 21 = 63 qtl does not).
+
 ## 5. Ranking and output
 
 1. Compute all applicable options.
@@ -126,7 +139,24 @@ gap_per_qtl = round((best_net - sell_local_net) / q)
 ```
 Return `debt_note = { gap_per_qtl, best_option_id }`. If gap ≤ 0, return null. For store_loan also return `loan_covers_debt = loan >= debt` (only meaningful when pooled).
 
-## 8. Golden test cases
+## 8. Quality grade
+
+Optional input `quality` (good, medium, low). It picks the price used for every option of the request: good = `max_price`, medium = `modal_price`, low = `min_price` of the mandi row. Not stated, or a mandi row without min/max, uses modal. Same price source for local, far and store_loan. Golden (Case A below, ragi 15 qtl, local min 1800 / modal 2000 / max 2200): sell_local net is 31,840 (good), 28,900 (medium), 25,960 (low). Tests in `tests/m4.test.ts`.
+
+## 9. Freshness
+
+Optional input `days_since_harvest` (integer 0 to 365). Crops with a `shelfLifeDays` (tomato, 11) drop an option when `days_since_harvest + delay > shelf_life`:
+
+| option | delay (days) |
+|---|---|
+| sell_local | 0, never removed |
+| sell_far_alone | 0 |
+| sell_far_pooled | days to the Sunday that ends the sale week (worst case: Monday 6, Sunday 0) |
+| store_loan | `STORE_MONTHS * STORE_DELAY_DAYS_PER_MONTH` |
+
+No filter when the crop has no shelf life or the farmer did not say. If pooled is removed, the far mandi is chosen on the alone net. The response carries `freshness_note` listing removed option ids. Golden: tomato, 9 days since harvest, request on Monday 2026-11-23: pooled (6 days) removed, 15 > 11. A 2-day lot keeps all options.
+
+## 10. Golden test cases
 
 Use the default config. These numbers were computed from the formulas above and must match exactly.
 

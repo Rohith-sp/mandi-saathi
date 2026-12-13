@@ -51,28 +51,78 @@ export const CALC_CONFIG = {
   STORE_BAND_MEDIUM_MAX: 0.2, // store_loan band <= this -> medium
   FORECAST_MIN_YEARS: 3, // forecast from fewer years -> low
 
+  // Quality grade price pick (CALC_SPEC section 8): good = max, medium = modal,
+  // low = min of the day's mandi price row. Default (not asked) = medium.
+  // Days a sale option takes before money, for the freshness filter (section 9).
+  // store_loan holds the lot for STORE_MONTHS, so its delay is derived below.
+  STORE_DELAY_DAYS_PER_MONTH: 30,
+
   // Input validation bound (CALC_SPEC §3: q <= 500).
   MAX_QUANTITY_QTLS: 500,
 } as const
 
 export type CalcConfig = typeof CALC_CONFIG
 
-// Crop properties mirroring the `crops` table in the DB.
-// Do not invent crops; these match supabase/migrations/0001_init.sql.
-export const CROPS: Record<string, {
+// Crop properties mirroring the `crops` table in the DB (migrations 0001, 0012).
+// Do not invent crops or numbers; each non-obvious value cites its source.
+export interface CropInfo {
+  /** Offered on the call. Tur is off (kept: prices and requests point to it). */
+  active: boolean
   storable: boolean
   transitLossPct: number // fractional transit loss for far mandi
   storageLossPctPerMonth: number // fractional storage loss per month
-}> = {
-  ragi: { storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
-  tur: { storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
+  /**
+   * Days a lot stays sellable at ambient temperature after harvest.
+   * Undefined = no freshness filter for this crop (CALC_SPEC section 9).
+   */
+  shelfLifeDays?: number
+  /**
+   * Calendar months (1-12, Asia/Kolkata) when the crop is on the market.
+   * With no fresh price outside these months, /api/advise says `off_season`.
+   * Undefined = year-round.
+   */
+  seasonMonths?: readonly number[]
+}
+
+// Mango on-market months (April-July). Source: sample of data.gov.in history
+// resource rows for Kolar-area APMCs (Srinivasapur, Malur, Mulabagilu, Bangarpet,
+// Chintamani, Chickkaballapura): arrival dates fall May-July, a few in Jan-Apr.
+// TODO: confirm full month distribution once the history feed is stable; widen
+// this list if mango trades outside April-July.
+const MANGO_SEASON_MONTHS = [4, 5, 6, 7] as const
+
+export const CROPS: Record<string, CropInfo> = {
+  ragi: { active: true, storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
+  tur: { active: false, storable: true, transitLossPct: 0, storageLossPctPerMonth: 0.005 },
   // transitLossPct: market-stage post-harvest loss for tomato, 3.25%, from the
   // NABCONS 2022 study for MoFPI (as reported; official table not retrieved).
   // See docs/data-notes.md "Cost constant validation".
-  tomato: { storable: false, transitLossPct: 0.0325, storageLossPctPerMonth: 0 },
+  // shelfLifeDays: 11 days at 28-30 C in CFB boxes or plastic crates, ICAR-IIHR
+  // trial on hybrid NS-2535 (Indian J. Agric. Sci., epubs.icar.org.in
+  // /index.php/IJAgS/article/download/74930/31510/189814). One trial, one hybrid.
+  tomato: {
+    active: true,
+    storable: false,
+    transitLossPct: 0.0325,
+    storageLossPctPerMonth: 0,
+    shelfLifeDays: 11,
+  },
+  // transitLossPct: market-stage post-harvest loss for mango, 2.50%, NABCONS
+  // 2022 study for MoFPI, as reported by global-agriculture.com (farm 6.03% +
+  // market 2.50% = 8.53%); official annexure not retrieved, same status as tomato.
+  // shelfLifeDays: TODO. No NHB/ICAR ambient shelf-life figure found (CISH
+  // 25-40 days is reefer storage). No freshness filter for mango until sourced.
+  mango: {
+    active: true,
+    storable: false,
+    transitLossPct: 0.025,
+    storageLossPctPerMonth: 0,
+    seasonMonths: MANGO_SEASON_MONTHS,
+  },
 }
 
-export const SUPPORTED_CROPS = Object.keys(CROPS)
+/** Crops the call accepts. Anything else is `unsupported_crop`. */
+export const SUPPORTED_CROPS = Object.keys(CROPS).filter((id) => CROPS[id].active)
 
 // ---------------------------------------------------------------------------
 // Forecast job constants (scripts/compute-forecasts.ts, scripts/backtest.ts).

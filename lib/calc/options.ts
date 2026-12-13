@@ -4,6 +4,7 @@
 
 import { CALC_CONFIG } from "./config"
 import type { Confidence } from "./confidence"
+import { loanTerms } from "./storage"
 import { saleConfidence, storeLoanConfidence, capPooledConfidence } from "./confidence"
 
 export type OptionId =
@@ -271,8 +272,7 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
   } = input
 
   const V = qtl * priceRsPerQtl
-  const loan = CALC_CONFIG.LOAN_LTV * V
-  const interest = (loan * CALC_CONFIG.LOAN_RATE_PA * CALC_CONFIG.STORE_MONTHS) / 12
+  const { loan, interest, loanEligibleAlone, poolQtyForLoan } = loanTerms(qtl, priceRsPerQtl)
   const storageLoss = storageLossPctPerMonth * CALC_CONFIG.STORE_MONTHS
   const warehouseCost = warehouseChargeRsPerQtlMonth * qtl * CALC_CONFIG.STORE_MONTHS
   const tripCostPerLoad = CALC_CONFIG.LOCAL_TRIP_COST +
@@ -292,11 +292,6 @@ export function storeLoan(input: StoreLoanInput): StoreLoanOutput {
   // A zero or negative P50 makes the band meaningless: never above low.
   const band = net50 > 0 ? (net90 - net10) / net50 : Number.POSITIVE_INFINITY
   const confidence = storeLoanConfidence({ band, priceAgeDays, yearsOfData })
-
-  const loanEligibleAlone = loan >= CALC_CONFIG.LOAN_MIN
-  const poolQtyForLoan = Math.ceil(
-    CALC_CONFIG.LOAN_MIN / CALC_CONFIG.LOAN_LTV / priceRsPerQtl
-  )
 
   return {
     id: "store_loan",

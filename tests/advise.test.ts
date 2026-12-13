@@ -258,7 +258,7 @@ describe("POST /api/advise", () => {
     expect(mocks.saveSaleRequest).toHaveBeenCalledWith(
       expect.objectContaining({ id: json.request_id, callId: "call-1", farmerId: "farmer-1" })
     )
-    expect(mocks.sendSms).toHaveBeenCalledTimes(2) // Kannada + English
+    expect(mocks.sendSms).toHaveBeenCalledTimes(1) // Kannada advice SMS only
   })
 
   it("normalizes crop case, defers nothing without caller_phone, sms_queued=false", async () => {
@@ -367,5 +367,91 @@ describe("upsertFarmer", () => {
       { phone: "+919800000001", village_id: "v1" },
       { onConflict: "phone" }
     )
+  })
+})
+
+describe("POST /api/advise: M4 statuses and fields", () => {
+  const SECRET = "test-bolna-secret"
+  const village = { id: "v1", name: "Mulbagal", district: "Kolar", location: { lat: 13.16, lng: 78.39 }, fpo_id: "fpo1" }
+  const req = (body: object) =>
+    new Request("http://localhost/api/advise", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-secret": SECRET },
+      body: JSON.stringify(body),
+    })
+  const localRow = {
+    mandi_id: "m1", mandi_name: "Kolar", district: "Kolar", crop_id: "ragi", price_date: "2026-11-27",
+    modal_price: 2000, min_price: 1800, max_price: 2200, price_age_days: 1, commission_pct: null, distance_km: 12,
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.afterTasks.length = 0
+    process.env.BOLNA_TOOL_SECRET = SECRET
+    mocks.resolveVillage.mockResolvedValue(village)
+    mocks.loadOpenRequestsForPool.mockResolvedValue([])
+    mocks.loadWarehouseForAdvice.mockResolvedValue({ name: "KSWC Bangarpet", distanceKm: 9.6 })
+  })
+
+  it("refuses tur as unsupported_crop and lists mango", async () => {
+    const json = await (await POST(req({ crop: "tur", quantity_quintals: 5, village: "Mulbagal" }))).json()
+    expect(json.status).toBe("unsupported_crop")
+    expect(json.supported_crops).toContain("mango")
+    expect(json.supported_crops).not.toContain("tur")
+  })
+
+  it("mango with no fresh price: off_season in December, no_price in June", async () => {
+    mocks.loadPricesWithForecast.mockResolvedValue({ prices: [], localForecast: null })
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      vi.setSystemTime(new Date("2026-12-13T05:00:00Z"))
+      const off = await (await POST(req({ crop: "mango", quantity_quintals: 10, village: "Mulbagal" }))).json()
+      expect(off).toEqual({ status: "off_season", crop: "mango" })
+      vi.setSystemTime(new Date("2026-06-10T05:00:00Z"))
+      const inSeason = await (await POST(req({ crop: "mango", quantity_quintals: 10, village: "Mulbagal" }))).json()
+      expect(inSeason.status).toBe("no_price")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("returns storage_note for ragi, picks price by quality, echoes quality and days", async () => {
+    mocks.loadPricesWithForecast.mockResolvedValue({ prices: [localRow], localForecast: null })
+    const json = await (
+      await POST(req({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal", quality: "Good", days_since_harvest: "3", debt_rupees: 20000 }))
+    ).json()
+    expect(json.status).toBe("ok")
+    expect(json.quality).toBe("good")
+    expect(json.days_since_harvest).toBe(3)
+    expect(json.options.find((o: { id: string }) => o.id === "sell_local").net_rupees).toBe(31840)
+    expect(json.storage_note).toMatchObject({
+      warehouse: "KSWC Bangarpet",
+      distance_km: 10,
+      loan_rupees: 24750, // 0.75 * 15 * 2200
+      loan_eligible_alone: false,
+      pool_qty_for_loan: 61, // ceil(100000 / (0.75 * 2200)), graded price
+      loan_covers_debt: true,
+    })
+    expect(json.freshness_note).toBeNull()
+  })
+
+  it("treats empty or unknown quality and days as not asked", async () => {
+    mocks.loadPricesWithForecast.mockResolvedValue({ prices: [localRow], localForecast: null })
+    const json = await (
+      await POST(req({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal", quality: "", days_since_harvest: "None" }))
+    ).json()
+    expect(json.quality).toBeNull()
+    expect(json.days_since_harvest).toBeNull()
+    expect(json.options.find((o: { id: string }) => o.id === "sell_local").net_rupees).toBe(28900)
+  })
+
+  it("no storage_note when no warehouse is in reach, and none for tomato", async () => {
+    mocks.loadPricesWithForecast.mockResolvedValue({ prices: [localRow], localForecast: null })
+    mocks.loadWarehouseForAdvice.mockResolvedValue(undefined)
+    const ragi = await (await POST(req({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal" }))).json()
+    expect(ragi.storage_note).toBeNull()
+    mocks.loadPricesWithForecast.mockResolvedValue({ prices: [{ ...localRow, crop_id: "tomato" }], localForecast: null })
+    const tomato = await (await POST(req({ crop: "tomato", quantity_quintals: 15, village: "Mulbagal" }))).json()
+    expect(tomato.storage_note).toBeNull()
   })
 })

@@ -13,7 +13,7 @@ import { CALC_CONFIG, CROPS, FORECAST_CONFIG, SUPPORTED_CROPS } from "@/lib/calc
 import { buildAdvice, toApiOption, type ApiOption } from "@/lib/advise/build-advice"
 import { persistAdvice } from "@/lib/advise/persist"
 import { adviseRequestId } from "@/lib/advise/request-id"
-import { kolkataISOWeek, kolkataSaleWeek } from "@/lib/calc/time"
+import { kolkataISOWeek, kolkataSaleWeek, kolkataMonth } from "@/lib/calc/time"
 
 // Bolna sends "" (or "None"/"null") for a parameter the agent left empty.
 const optionalHint = z.preprocess((v) => {
@@ -22,12 +22,25 @@ const optionalHint = z.preprocess((v) => {
   return t === "" || /^(none|null|undefined)$/i.test(t) ? undefined : t
 }, z.string().min(1).optional())
 
+// Skippable questions: an empty or unrecognised answer means "not asked".
+const quality = z.preprocess((v) => {
+  const t = typeof v === "string" ? v.trim().toLowerCase() : ""
+  return ["good", "medium", "low"].includes(t) ? t : undefined
+}, z.enum(["good", "medium", "low"]).optional())
+const daysSinceHarvest = z.preprocess((v) => {
+  if (typeof v === "string" && v.trim() === "") return undefined
+  const n = Number(v)
+  return v === undefined || v === null || !Number.isFinite(n) || n < 0 ? undefined : Math.round(n)
+}, z.number().int().nonnegative().max(365).optional())
+
 const adviseSchema = z.object({
   crop: z.string().trim().toLowerCase().min(1),
   quantity_quintals: z.coerce.number().positive().max(CALC_CONFIG.MAX_QUANTITY_QTLS), // Bolna sends strings
   village: z.string().trim().min(1),
   taluk: optionalHint, // optional hints; narrow same-name villages
   district: optionalHint,
+  quality,
+  days_since_harvest: daysSinceHarvest,
   debt_rupees: z.coerce.number().nonnegative().default(0),
   caller_phone: z.string().trim().optional(),
   call_id: z.string().trim().optional(),
@@ -57,7 +70,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const { crop, quantity_quintals: qtl, village, taluk, district, debt_rupees: debt } = body
+  const { crop, quantity_quintals: qtl, village, taluk, district, debt_rupees: debt, quality: grade, days_since_harvest: daysSinceHarvest } = body
   const callerPhone = body.caller_phone || null
   const callId = body.call_id || null
   const requestId = adviseRequestId(callId) // stable across Bolna retries
@@ -101,7 +114,14 @@ export async function POST(req: Request) {
     }),
     CROPS[crop].storable ? loadWarehouseForAdvice({ supabase, lat, lng }) : undefined,
   ])
-  if (prices.length === 0) return NextResponse.json({ status: "no_price" })
+  if (prices.length === 0) {
+    // No fresh price: out of season for a seasonal crop is its own spoken status.
+    const season = CROPS[crop].seasonMonths
+    if (season && !season.includes(kolkataMonth(today))) {
+      return NextResponse.json({ status: "off_season", crop })
+    }
+    return NextResponse.json({ status: "no_price" })
+  }
 
   const [localMandi, ...farCandidates] = prices // nearest first
 
@@ -115,6 +135,8 @@ export async function POST(req: Request) {
     forecast: localForecast,
     warehouse,
     openRequests,
+    quality: grade,
+    daysSinceHarvest,
     today,
   })
 
@@ -138,7 +160,32 @@ export async function POST(req: Request) {
     quantity_quintals: qtl,
     options,
     pool_available: advice.ranked.poolAvailable,
+    quality: grade ?? null,
+    days_since_harvest: daysSinceHarvest ?? null,
+    freshness_note:
+      advice.freshness && advice.freshness.removed.length > 0
+        ? {
+            days_since_harvest: advice.freshness.daysSinceHarvest,
+            shelf_life_days: advice.freshness.shelfLifeDays,
+            removed_option_ids: advice.freshness.removed,
+          }
+        : null,
     debt_note: apiDebtNote,
+    storage_note: advice.storageNote
+      ? {
+          warehouse: advice.storageNote.warehouse,
+          distance_km: advice.storageNote.distanceKm,
+          loan_rupees: advice.storageNote.loanRs,
+          interest_rupees: advice.storageNote.interestRs,
+          storage_charge_rupees: advice.storageNote.storageChargeRs,
+          pool_qty_for_loan: advice.storageNote.poolQtyForLoan,
+          loan_eligible_alone: advice.storageNote.loanEligibleAlone,
+          ...(advice.storageNote.loanCoversDebt !== undefined
+            ? { loan_covers_debt: advice.storageNote.loanCoversDebt }
+            : {}),
+          say: advice.storageNote.say,
+        }
+      : null,
     sms_queued: Boolean(callerPhone),
   }
 
@@ -160,6 +207,8 @@ export async function POST(req: Request) {
         lat,
         lng,
         advice,
+        quality: grade ?? null,
+        daysSinceHarvest: daysSinceHarvest ?? null,
         responseBody,
       })
     )

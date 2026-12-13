@@ -30,7 +30,10 @@ describe("calc config", () => {
 
   it("lists the supported crops", () => {
     expect(SUPPORTED_CROPS).toContain("ragi")
-    expect(SUPPORTED_CROPS).toContain("tur")
+    expect(SUPPORTED_CROPS).toContain("mango")
+    expect(SUPPORTED_CROPS).not.toContain("tur") // off in M4, row kept
+    expect(CROPS.tur).toBeDefined()
+    expect(CROPS.mango.storable).toBe(false)
     expect(SUPPORTED_CROPS).toContain("tomato")
     expect(CROPS.ragi.storable).toBe(true)
     expect(CROPS.tomato.storable).toBe(false)

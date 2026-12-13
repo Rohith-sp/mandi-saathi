@@ -107,7 +107,7 @@ Data checked on 13 Dec before planning:
   - First, check that mango has prices at Kolar-area mandis (Srinivasapur first) and in which months.
   - Migration 0012 adds an `active` flag to `crops`, turns tur off and adds mango with `storable = false`. Keep the tur row, because prices and requests point to it. Take mango transit loss from the NABCONS report, the same source as tomato.
   - Update together:
-    - the config mirror, the zod crop enum, the SMS `CROP_KN`/`CROP_EN` maps and the voice-agent extraction enum;
+    - the config mirror, the zod crop enum, the SMS `CROP_KN` map and the voice-agent extraction enum;
     - the Bolna supported-crops line (manual step);
     - the landing page's "Pilot crops" line and the deck.
   - Add an `off_season` status to `/api/advise` (HTTP 200, spoken), with matching updates to `API.md` and the prompt. Mango is seasonal, so a December call must say so, not "no price".
