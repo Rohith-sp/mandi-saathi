@@ -1,5 +1,7 @@
 import { getOperatorContext, getPoolWithMembers } from "@/lib/data/dashboard"
 import { ConfirmPoolForm } from "./confirm-form"
+import { fmt } from "@/lib/i18n"
+import { getT } from "@/lib/i18n/server"
 
 export default async function PoolDetailPage({
   params,
@@ -7,6 +9,8 @@ export default async function PoolDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  const { t: all } = await getT()
+  const t = all.poolDetail
   const { fpoId, readOnly } = await getOperatorContext()
   const poolData = fpoId
     ? await getPoolWithMembers({
@@ -18,7 +22,7 @@ export default async function PoolDetailPage({
   if (!poolData) {
     return (
       <div className="py-10 text-center">
-        <h1 className="text-xl font-bold text-ink">Pool not found</h1>
+        <h1 className="text-xl font-bold text-ink">{t.notFound}</h1>
       </div>
     )
   }
@@ -32,49 +36,51 @@ export default async function PoolDetailPage({
         ? "bg-sky text-ink"
         : "bg-soft text-muted"
   const detailRow = "flex justify-between gap-3"
+  const statusLabel = all.status[pool.status as keyof typeof all.status] ?? pool.status
+  const typeLabel = t.types[pool.type as keyof typeof t.types] ?? pool.type
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-            Pool #{pool.id.slice(0, 8)}
+            {fmt(all.pools.poolNo, { id: pool.id.slice(0, 8) })}
             {pool.target_mandi_name ? <span className="text-muted-2"> → {pool.target_mandi_name}</span> : null}
             {pool.type === "warehouse" && pool.target_warehouse_name ? (
               <span className="text-muted-2"> → {pool.target_warehouse_name}</span>
             ) : null}
           </h1>
           <p className="text-sm text-muted-2">
-            {pool.type === "truck" ? "Shared truck pool" : "Warehouse pool"}
+            {pool.type === "truck" ? t.truckPool : t.warehousePool}
           </p>
         </div>
-        <span className={`w-fit rounded-full px-4 py-1.5 text-sm font-medium ${statusTone}`}>{pool.status}</span>
+        <span className={`w-fit rounded-full px-4 py-1.5 text-sm font-medium ${statusTone}`}>{statusLabel}</span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-bento bg-soft p-5">
-          <h2 className="font-heading text-base font-semibold text-ink mb-3">Pool details</h2>
+          <h2 className="font-heading text-base font-semibold text-ink mb-3">{t.details}</h2>
           <dl className="space-y-2 text-sm">
             <div className={detailRow}>
-              <dt className="text-muted-2">Type</dt>
-              <dd className="font-medium">{pool.type}</dd>
+              <dt className="text-muted-2">{t.type}</dt>
+              <dd className="font-medium">{typeLabel}</dd>
             </div>
             <div className={detailRow}>
-              <dt className="text-muted-2">Total quantity</dt>
-              <dd className="font-medium">{pool.total_qtl} qtl</dd>
+              <dt className="text-muted-2">{t.totalQty}</dt>
+              <dd className="font-medium">{pool.total_qtl} {all.common.qtl}</dd>
             </div>
             <div className={detailRow}>
-              <dt className="text-muted-2">Status</dt>
-              <dd className="font-medium">{pool.status}</dd>
+              <dt className="text-muted-2">{t.status}</dt>
+              <dd className="font-medium">{statusLabel}</dd>
             </div>
             {pool.type === "warehouse" ? (
               <div className={detailRow}>
-                <dt className="text-muted-2">Warehouse (WDRA)</dt>
+                <dt className="text-muted-2">{t.warehouse}</dt>
                 <dd className="font-medium">{pool.target_warehouse_name || "—"}</dd>
               </div>
             ) : (
               <div className={detailRow}>
-                <dt className="text-muted-2">Target mandi</dt>
+                <dt className="text-muted-2">{t.targetMandi}</dt>
                 <dd className="font-medium">{pool.target_mandi_name || "—"}</dd>
               </div>
             )}
@@ -82,18 +88,18 @@ export default async function PoolDetailPage({
         </div>
 
         <div className="rounded-bento bg-soft p-5">
-          <h2 className="font-heading text-base font-semibold text-ink mb-3">Pickup</h2>
+          <h2 className="font-heading text-base font-semibold text-ink mb-3">{t.pickup}</h2>
           <dl className="space-y-2 text-sm">
             <div className={detailRow}>
-              <dt className="text-muted-2">Date</dt>
+              <dt className="text-muted-2">{t.date}</dt>
               <dd className="font-medium">{pool.pickup_date || "—"}</dd>
             </div>
             <div className={detailRow}>
-              <dt className="text-muted-2">Place</dt>
+              <dt className="text-muted-2">{t.place}</dt>
               <dd className="font-medium">{pool.pickup_place || "—"}</dd>
             </div>
             <div className={detailRow}>
-              <dt className="text-muted-2">Vehicle</dt>
+              <dt className="text-muted-2">{t.vehicle}</dt>
               <dd className="font-medium">{pool.vehicle_note || "—"}</dd>
             </div>
           </dl>
@@ -101,13 +107,13 @@ export default async function PoolDetailPage({
       </div>
 
       <div className="rounded-bento border border-line bg-white p-5">
-        <h2 className="font-heading text-base font-semibold text-ink mb-2">Members</h2>
+        <h2 className="font-heading text-base font-semibold text-ink mb-2">{t.members}</h2>
         {membersError ? (
           <p role="alert" className="text-sm text-red-700 bg-red-50 p-2 rounded-xl mb-2">
-            Could not load members. Refresh to try again.
+            {t.membersError}
           </p>
         ) : (
-          <p className="text-sm text-muted-2 mb-2">{members.length} member(s)</p>
+          <p className="text-sm text-muted-2 mb-2">{fmt(t.memberCount, { n: members.length })}</p>
         )}
         <div className="space-y-1">
           {members.map((m) => (
@@ -116,7 +122,7 @@ export default async function PoolDetailPage({
               className="flex items-center justify-between gap-3 py-2 text-sm border-b border-line last:border-0"
             >
               <span className="text-ink">
-                {m.farmer_phone_masked} ({m.quantity_qtl} qtl)
+                {m.farmer_phone_masked} ({m.quantity_qtl} {all.common.qtl})
               </span>
               <span
                 className={`text-xs font-medium ${
@@ -128,12 +134,12 @@ export default async function PoolDetailPage({
                 }`}
               >
                 {m.response === "pending"
-                  ? "Pending"
+                  ? t.responses.pending
                   : m.response === "yes"
-                    ? "Yes"
+                    ? t.responses.yes
                     : m.response === "no"
-                      ? "No"
-                      : "No answer"}
+                      ? t.responses.no
+                      : t.responses.none}
               </span>
             </div>
           ))}
@@ -142,8 +148,8 @@ export default async function PoolDetailPage({
 
       {pool.status === "proposed" && !readOnly && (
         <div className="rounded-bento bg-sky p-5">
-          <h2 className="font-heading text-base font-semibold text-ink mb-4">Confirm Pool</h2>
-          <ConfirmPoolForm poolId={pool.id} />
+          <h2 className="font-heading text-base font-semibold text-ink mb-4">{t.confirmTitle}</h2>
+          <ConfirmPoolForm poolId={pool.id} t={all.confirm} />
         </div>
       )}
     </div>

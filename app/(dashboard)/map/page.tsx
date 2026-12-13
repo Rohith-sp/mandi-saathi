@@ -7,8 +7,9 @@ import { getT } from "@/lib/i18n/server"
 
 export default async function MapPage() {
   const fpoId = await getOperatorFpoId()
-  const { t: all } = await getT()
+  const { lang, t: all } = await getT()
   const t = all.map
+  const isKn = lang === "kn"
   const requests = fpoId ? await listMapRequests({ fpoId, limit: MAP_REQUESTS_LIMIT }) : []
   const [villages, mandis] = fpoId
     ? await Promise.all([listVillagePoints(fpoId, MAP_REQUESTS_LIMIT), listMandiPoints()])
@@ -59,7 +60,7 @@ export default async function MapPage() {
                 <tr key={r.id}>
                   <td className="px-4 py-3 text-ink">{r.village_name}</td>
                   <td className="px-4 py-3 text-ink">
-                    <span lang="kn" className="font-kn">{r.crop_name_kn}</span> ({r.crop_name_en})
+                    <span lang="kn" className="font-kn">{r.crop_name_kn}</span>{isKn ? null : ` (${r.crop_name_en})`}
                   </td>
                   <td className="px-4 py-3 text-right text-ink font-medium">
                     {r.quantity_qtl} {all.common.qtl}

@@ -4,15 +4,10 @@ import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { fmt } from "@/lib/i18n/core"
+import type { Dict } from "@/lib/i18n"
 
-// Readable text for the error codes POST /api/pools/[id]/confirm returns.
-const ERROR_MESSAGES: Record<string, string> = {
-  pool_not_proposed:
-    "This pool is no longer waiting for confirmation (it may already be confirmed). Refresh to see its status.",
-  unauthorized: "Your session has expired. Sign in again.",
-  forbidden: "Your account is not linked to this pool's FPO.",
-  not_found: "Pool not found.",
-}
+// Readable text for the error codes POST /api/pools/[id]/confirm returns: t.errors.
 
 async function readJson(res: Response): Promise<Record<string, unknown> | null> {
   if (!res.headers.get("content-type")?.includes("application/json")) return null
@@ -23,7 +18,7 @@ async function readJson(res: Response): Promise<Record<string, unknown> | null> 
   }
 }
 
-export function ConfirmPoolForm({ poolId }: { poolId: string }) {
+export function ConfirmPoolForm({ poolId, t }: { poolId: string; t: Dict["confirm"] }) {
   const router = useRouter()
   const ids = useId()
   const dateId = `${ids}-date`
@@ -55,15 +50,15 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
       const json = await readJson(res)
       if (!res.ok) {
         const code = typeof json?.error === "string" ? json.error : ""
-        setError(ERROR_MESSAGES[code] ?? `Could not confirm pool (HTTP ${res.status}).`)
+        setError((t.errors as Record<string, string>)[code] ?? fmt(t.httpError, { status: res.status }))
         if (code === "pool_not_proposed") router.refresh()
       } else {
         const calls = typeof json?.calls_started === "number" ? json.calls_started : 0
-        setResultMsg(`Started ${calls} confirmation call(s).`)
+        setResultMsg(fmt(t.started, { n: calls }))
         router.refresh()
       }
     } catch {
-      setError("Network error while confirming pool")
+      setError(t.network)
     } finally {
       setSubmitting(false)
     }
@@ -74,7 +69,7 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label htmlFor={dateId} className="block text-sm font-medium text-muted mb-1">
-            Pickup date
+            {t.pickupDate}
           </label>
           <Input
             id={dateId}
@@ -86,26 +81,26 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
         </div>
         <div>
           <label htmlFor={placeId} className="block text-sm font-medium text-muted mb-1">
-            Pickup place
+            {t.pickupPlace}
           </label>
           <Input
             id={placeId}
             required
             value={pickupPlace}
             onChange={(e) => setPickupPlace(e.target.value)}
-            placeholder="e.g. Mulbagal bus stand"
+            placeholder={t.placePlaceholder}
           />
         </div>
       </div>
       <div>
         <label htmlFor={vehicleId} className="block text-sm font-medium text-muted mb-1">
-          Vehicle note
+          {t.vehicleNote}
         </label>
         <Input
           id={vehicleId}
           value={vehicleNote}
           onChange={(e) => setVehicleNote(e.target.value)}
-          placeholder="e.g. Tata 407, KA-07-XXXX"
+          placeholder={t.vehiclePlaceholder}
         />
       </div>
       {error && (
@@ -115,7 +110,7 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
         <div className="text-sm text-deep bg-lime-soft p-3 rounded-xl">{resultMsg}</div>
       )}
       <Button type="submit" disabled={submitting} className="w-full">
-        {submitting ? "Starting calls..." : "Confirm pool and notify members"}
+        {submitting ? t.submitting : t.submit}
       </Button>
     </form>
   )

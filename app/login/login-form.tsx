@@ -8,7 +8,8 @@ import { DEMO_LOGIN } from "@/lib/demo-login"
 import { Logo } from "@/components/brand/logo"
 import { Mascot } from "@/components/brand/mascot"
 import { LangToggle } from "@/components/brand/lang-toggle"
-import { fmt, type Dict, type Lang } from "@/lib/i18n"
+import { fmt, type Lang } from "@/lib/i18n/core"
+import type { Dict } from "@/lib/i18n"
 
 function describeAuthError(err: { message: string; status?: number }, t: Dict["login"]): string {
   const msg = err.message.toLowerCase()

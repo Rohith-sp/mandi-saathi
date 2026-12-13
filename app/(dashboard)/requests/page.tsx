@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { REQUESTS_PAGE_SIZE } from "../config"
 import { parseRequestFilters, requestsHref } from "./filters"
+import { fmt } from "@/lib/i18n"
+import { getT } from "@/lib/i18n/server"
 
 export default async function RequestsPage({
   searchParams,
@@ -14,6 +16,11 @@ export default async function RequestsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const filters = parseRequestFilters(await searchParams)
+  const { lang, t: all } = await getT()
+  const t = all.requests
+  const yn = all.yesNo
+  const isKn = lang === "kn"
+  const locale = isKn ? "kn-IN" : "en-IN"
   const fpoId = await getOperatorFpoId()
   const result = fpoId
     ? await listRequests({
@@ -33,21 +40,19 @@ export default async function RequestsPage({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Sale Requests</h1>
-          <p className="text-sm text-muted-2">
-            Farmer sale requests from your FPO
-          </p>
+          <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">{t.title}</h1>
+          <p className="text-sm text-muted-2">{t.subtitle}</p>
         </div>
         <form method="GET" className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <label htmlFor="filter-crop" className="sr-only">Crop</label>
+          <label htmlFor="filter-crop" className="sr-only">{t.cropLabel}</label>
           <Input
             id="filter-crop"
             name="crop"
             defaultValue={filters.crop ?? ""}
-            placeholder="Crop id (e.g. ragi)..."
+            placeholder={t.cropPlaceholder}
             className="w-full sm:w-44"
           />
-          <label htmlFor="filter-week" className="sr-only">Sale week (Monday)</label>
+          <label htmlFor="filter-week" className="sr-only">{t.weekLabel}</label>
           <Input
             id="filter-week"
             name="week"
@@ -55,50 +60,50 @@ export default async function RequestsPage({
             defaultValue={filters.week ?? ""}
             className="w-full sm:w-44"
           />
-          <label htmlFor="filter-status" className="sr-only">Status</label>
+          <label htmlFor="filter-status" className="sr-only">{t.statusLabel}</label>
           <select
             id="filter-status"
             name="status"
             defaultValue={filters.status ?? ""}
             className="min-h-11 rounded-xl border border-input-line bg-white px-3 text-sm text-ink"
           >
-            <option value="">All statuses</option>
-            <option value="open">Open</option>
-            <option value="pooled">Pooled</option>
-            <option value="closed">Closed</option>
+            <option value="">{t.allStatuses}</option>
+            <option value="open">{t.statuses.open}</option>
+            <option value="pooled">{t.statuses.pooled}</option>
+            <option value="closed">{t.statuses.closed}</option>
           </select>
-          <Button type="submit">Apply</Button>
+          <Button type="submit">{t.apply}</Button>
         </form>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Requests on this page" value={requests.length} />
-        <StatCard label="Open on this page" value={openOnPage} />
-        <StatCard label="Pooled on this page" value={pooledOnPage} />
+        <StatCard label={t.statOnPage} value={requests.length} />
+        <StatCard label={t.statOpen} value={openOnPage} />
+        <StatCard label={t.statPooled} value={pooledOnPage} />
       </div>
 
       <div className="overflow-x-auto rounded-bento border border-line bg-white p-2">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-20">Farmer</TableHead>
-              <TableHead>Village</TableHead>
-              <TableHead className="text-center">Crop</TableHead>
-              <TableHead className="text-right">Qty (qtl)</TableHead>
-              <TableHead className="text-right">Debt</TableHead>
-              <TableHead className="text-center">Status</TableHead>
-              <TableHead className="text-center">Quality</TableHead>
-              <TableHead className="text-right">Days since harvest</TableHead>
-              <TableHead className="text-center">Pool</TableHead>
-              <TableHead className="text-center">Loan info</TableHead>
-              <TableHead className="text-right">Date</TableHead>
+              <TableHead className="w-20">{t.thFarmer}</TableHead>
+              <TableHead>{t.thVillage}</TableHead>
+              <TableHead className="text-center">{t.thCrop}</TableHead>
+              <TableHead className="text-right">{t.thQty}</TableHead>
+              <TableHead className="text-right">{t.thDebt}</TableHead>
+              <TableHead className="text-center">{t.thStatus}</TableHead>
+              <TableHead className="text-center">{t.thQuality}</TableHead>
+              <TableHead className="text-right">{t.thDays}</TableHead>
+              <TableHead className="text-center">{t.thPool}</TableHead>
+              <TableHead className="text-center">{t.thLoan}</TableHead>
+              <TableHead className="text-right">{t.thDate}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {requests.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={11} className="text-center py-8 text-muted-2">
-                  No sale requests found. Requests appear here after farmers call in.
+                  {t.empty}
                 </TableCell>
               </TableRow>
             ) : (
@@ -109,7 +114,7 @@ export default async function RequestsPage({
                   </TableCell>
                   <TableCell>{r.village_name || "—"}</TableCell>
                   <TableCell className="text-center text-sm">
-                    <span lang="kn" className="font-kn">{r.crop_name_kn}</span> ({r.crop_name_en})
+                    <span lang="kn" className="font-kn">{r.crop_name_kn}</span>{isKn ? null : ` (${r.crop_name_en})`}
                   </TableCell>
                   <TableCell className="text-right text-sm font-medium">
                     {r.quantity_qtl}
@@ -119,35 +124,35 @@ export default async function RequestsPage({
                   </TableCell>
                   <TableCell className="text-center text-sm">
                     <Badge tone={r.status === "open" ? "open" : r.status === "pooled" ? "pooled" : "neutral"}>
-                      {r.status}
+                      {t.statuses[r.status as keyof typeof t.statuses] ?? r.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-center text-sm capitalize">
-                    {r.quality ?? <span className="text-muted-2">—</span>}
+                  <TableCell className="text-center text-sm">
+                    {r.quality ? (t.quality[r.quality as keyof typeof t.quality] ?? r.quality) : <span className="text-muted-2">—</span>}
                   </TableCell>
                   <TableCell className="text-right text-sm">
                     {r.days_since_harvest ?? <span className="text-muted-2">—</span>}
                   </TableCell>
                   <TableCell className="text-center text-sm">
                     {r.pool_interest === true ? (
-                      <span className="text-deep font-medium">Yes</span>
+                      <span className="text-deep font-medium">{yn.yes}</span>
                     ) : r.pool_interest === false ? (
-                      <span className="text-muted-2">No</span>
+                      <span className="text-muted-2">{yn.no}</span>
                     ) : (
                       <span className="text-muted-2">—</span>
                     )}
                   </TableCell>
                   <TableCell className="text-center text-sm">
                     {r.loan_interest === "yes" ? (
-                      <span className="text-deep font-medium">Yes</span>
+                      <span className="text-deep font-medium">{yn.yes}</span>
                     ) : r.loan_interest === "no" ? (
-                      <span className="text-muted-2">No</span>
+                      <span className="text-muted-2">{yn.no}</span>
                     ) : (
                       <span className="text-muted-2">—</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right text-sm text-muted-2">
-                    {new Date(r.created_at).toLocaleDateString("en-IN")}
+                    {new Date(r.created_at).toLocaleDateString(locale)}
                   </TableCell>
                 </TableRow>
               ))
@@ -157,18 +162,18 @@ export default async function RequestsPage({
       </div>
 
       {(result.page > 1 || result.hasMore) && (
-        <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
+        <nav aria-label={t.pagination} className="flex items-center justify-between text-sm">
           {result.page > 1 ? (
             <Link href={requestsHref(filters, result.page - 1)} className="inline-flex min-h-11 items-center font-medium text-deep underline">
-              Previous
+              {t.previous}
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-muted-2">Page {result.page}</span>
+          <span className="text-muted-2">{fmt(t.page, { n: result.page })}</span>
           {result.hasMore ? (
             <Link href={requestsHref(filters, result.page + 1)} className="inline-flex min-h-11 items-center font-medium text-deep underline">
-              Next
+              {t.next}
             </Link>
           ) : (
             <span />
