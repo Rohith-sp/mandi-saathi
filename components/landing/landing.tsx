@@ -77,9 +77,9 @@ export async function Landing() {
               <div className="relative min-h-[460px] overflow-hidden rounded-bento bg-[#b33] sm:min-h-[520px] xl:min-h-[600px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/photos/tomato-crates.jpg" alt={t.heroPhotoAlt} className="absolute inset-0 h-full w-full object-cover" />
-                <p className="absolute left-0 top-0 m-0 max-w-[78%] rounded-br-bento bg-surface pb-4 pr-6 font-heading text-2xl font-medium leading-snug sm:text-3xl">
+                <p className="absolute left-0 top-0 m-0 max-w-[78%] rounded-br-bento bg-surface pb-4 pl-5 pr-6 pt-4 sm:pl-6 sm:pt-5 font-heading text-2xl font-medium leading-snug sm:text-3xl">
                   {t.heroLine}{" "}
-                  <span className="whitespace-nowrap rounded-full border-2 border-lime px-2">{t.heroPill}</span>
+                  <span className="rounded-full border-2 border-lime px-2 [box-decoration-break:clone] sm:whitespace-nowrap">{t.heroPill}</span>
                 </p>
                 <div className="absolute right-3 top-3 hidden flex-col items-end gap-2 sm:flex">
                   <span className="rounded-full bg-surface px-3.5 py-1.5 text-xs"><span className="text-muted-2">{t.chipCrop}</span> {t.chipCropValue}</span>
@@ -182,7 +182,7 @@ export async function Landing() {
             <div id="fpo" className="relative min-h-[460px] scroll-mt-36 overflow-hidden rounded-bento bg-deep">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/photos/farmers-field.jpg" alt={t.fieldsPhotoAlt} className="absolute inset-0 h-full w-full object-cover" />
-              <span className="absolute right-0 top-0 rounded-bl-bento bg-surface pb-4 pl-5">
+              <span className="absolute right-0 top-0 rounded-bl-bento bg-surface pb-3 pl-4 pr-4 pt-4">
                 <span className="inline-flex rounded-full bg-deep px-3.5 py-1.5 text-sm text-white">{t.fpoBadge}</span>
               </span>
               <div className="absolute inset-x-3 bottom-3 rounded-[22px] bg-surface p-6">
