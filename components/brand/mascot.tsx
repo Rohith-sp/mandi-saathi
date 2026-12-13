@@ -55,7 +55,7 @@ export function Mascot({
       ref={ref}
       width={size}
       height={size}
-      viewBox={full ? "0 0 200 200" : "8 8 184 184"}
+      viewBox={full ? "0 0 200 200" : "14 9 172 172"}
       className={`ms ms-${variant} shrink-0 overflow-visible ${hop ? "ms-hop" : ""} ${className}`}
       role={title ? "img" : undefined}
       aria-label={title}

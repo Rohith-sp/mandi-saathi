@@ -61,7 +61,7 @@ export async function Landing() {
         <header className="sticky top-0 z-40 -mx-4 -mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/70 bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 md:-mx-10 md:px-10 xl:-mx-14 xl:px-14">
           <Link href="/" className="group no-underline">
             <span className="inline-flex items-center gap-2.5">
-              <LogoMark />
+              <LogoMark size={44} />
               <span className="sr-only font-heading text-xl font-bold text-ink sm:not-sr-only">Mandi Saathi</span>
             </span>
             <span lang="kn" className="sr-only">ಮಂಡಿ ಸಾಥಿ</span>
@@ -79,7 +79,7 @@ export async function Landing() {
         <main className="flex flex-col gap-14 md:gap-20">
           <section aria-labelledby="hero-title" className="flex flex-col gap-8">
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
-              <Mascot size={96} className="hidden shrink-0 sm:block" />
+              <Mascot size={136} className="hidden shrink-0 sm:block" />
               <h1 id="hero-title" className="m-0 max-w-4xl font-heading text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-6xl">
                 {t.heroTitle}
               </h1>
