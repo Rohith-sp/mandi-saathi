@@ -145,11 +145,12 @@ Data checked on 13 Dec before planning:
   - Done: `rain_note` in `/api/advise` (CALC_SPEC section 11), `npm run weather` on the laptop timer. Rainfall-anomaly split not built or backtested for the prototype; revisit once a monsoon of weather history is stored.
   - Done when the rain warning plays on a test call and the backtest result is in `docs/`.
 
-- [ ] **T4.6 Private retail comparison.** *Mentor: "BigBasket and private orgs, compare prices".*
+- [x] **T4.6 Private retail comparison.** *Mentor: "BigBasket and private orgs, compare prices".*
   - Add a `retail_prices` table (store, crop, price, date, source), filled by hand from prices the stores publish online, each row with its date and source. No scraping and no store visits for now.
   - The Prices page shows retail price, mandi price and the farmer's share.
   - A private buyer becomes a selling option only when it gives a written farm-gate price.
   - Done when the Prices page shows at least one dated retail row for each pilot crop.
+  - Done 2026-12-13: tomato (BigBasket 32, DMart 31, Swiggy Instamart 38, via the rozmo.in tracker because store pages refuse automated reads), ragi flour (BigBasket 88; flour, not grain), mango Neelam (BigBasket 122, off season). Sources and caveats are in each row's note.
 
 - [ ] **T4.7 Analytics page.** *Mentor: "big data analytics", "Ministry of Agriculture data".*
   - Add a dashboard page built from SQL views over the full price history:
