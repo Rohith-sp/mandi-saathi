@@ -23,7 +23,7 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen bg-canvas p-3 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-[1840px] rounded-shell bg-surface p-4 sm:p-6 lg:p-8 xl:px-12">
-        <div className="sticky top-0 z-40 -mx-4 rounded-t-shell border-b border-line/70 bg-surface/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-12 xl:px-12">
+        <div className="sticky top-0 z-40 -mx-4 border-b border-line/70 bg-surface/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-12 xl:px-12">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <Link href="/overview" className="inline-flex min-h-11 items-center">
             <Logo />

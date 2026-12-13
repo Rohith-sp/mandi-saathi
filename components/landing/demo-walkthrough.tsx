@@ -191,7 +191,7 @@ export function DemoWalkthrough({ lang, t }: { lang: Lang; t: W }) {
 
 function Phone({ step, prevUpto, lang, t }: { step: Step; prevUpto: number; lang: Lang; t: W }) {
   return (
-    <div className="relative h-[540px] w-[280px] shrink-0 rounded-[2.75rem] bg-ink p-3 shadow-[0_24px_50px_-20px_rgba(15,31,23,0.55)]">
+    <div className="relative h-[540px] w-full max-w-[280px] shrink-0 rounded-[2.75rem] bg-ink p-3 shadow-[0_24px_50px_-20px_rgba(15,31,23,0.55)]">
       <div className="relative flex h-full flex-col overflow-hidden rounded-[2.1rem] bg-surface">
         <div className="flex justify-between px-6 pb-1 pt-3 text-[11px] font-medium text-muted-2">
           <span>9:41</span>

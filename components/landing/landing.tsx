@@ -1,10 +1,16 @@
+import Image from "next/image"
 import Link from "next/link"
-import { Logo } from "@/components/brand/logo"
+import { Logo, LogoMark } from "@/components/brand/logo"
 import { Mascot } from "@/components/brand/mascot"
 import { LangToggle } from "@/components/brand/lang-toggle"
 import { Rich } from "@/lib/i18n/rich"
 import { getT } from "@/lib/i18n/server"
 import { DemoWalkthrough } from "./demo-walkthrough"
+import { SectionNav } from "./section-nav"
+import tomatoCrates from "@/public/photos/tomato-crates.jpg"
+import ragi from "@/public/photos/ragi.jpg"
+import truck from "@/public/photos/truck.jpg"
+import farmersField from "@/public/photos/farmers-field.jpg"
 
 // Bento layout (13 Dec redesign): one white shell on a grey-green canvas,
 // rounded cards in deep green, lime and soft blue, photo cards with
@@ -33,32 +39,39 @@ const credits = [
 // Pilot crops as [English, Kannada]; English mode shows both, Kannada mode only Kannada.
 const pilotCrops = [["Ragi", "ರಾಗಿ"], ["Tomato", "ಟೊಮೆಟೊ"], ["Mango", "ಮಾವು"]]
 
-const pill = "inline-flex shrink-0 whitespace-nowrap min-h-10 items-center rounded-full px-4 text-sm no-underline transition-colors"
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold no-underline transition-[background-color,transform] duration-150 active:scale-[0.97]"
 const H2 = "m-0 font-heading text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl"
+const eyebrow = "inline-flex self-start rounded-full bg-soft px-3.5 py-1.5 text-sm font-medium text-deep"
+const section = "flex scroll-mt-36 flex-col gap-6"
+const footHead = "m-0 text-sm font-semibold text-ink"
 
 export async function Landing() {
   const { lang, t: all } = await getT()
   const t = all.landing
   const isKn = lang === "kn"
+  const navItems = [
+    { id: "problem", label: t.theProblem },
+    { id: "call", label: t.theCall },
+    { id: "pooling", label: t.pooling },
+    { id: "demo", label: t.howItWorks },
+  ]
   return (
     <div className="min-h-screen bg-canvas px-3 py-4 text-ink sm:px-6 sm:py-8">
-      <div className="mx-auto flex max-w-[1840px] flex-col gap-14 rounded-shell bg-surface px-4 pb-10 pt-5 sm:px-8 md:gap-20 md:px-10 xl:px-14">
-        <header className="sticky top-0 z-40 -mx-4 -mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-t-shell border-b border-line/70 bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 md:-mx-10 md:px-10 xl:-mx-14 xl:px-14">
+      <div className="mx-auto flex max-w-[1840px] flex-col gap-14 overflow-clip rounded-shell bg-surface px-4 pb-10 pt-5 sm:px-8 md:gap-20 md:px-10 xl:px-14">
+        <header className="sticky top-0 z-40 -mx-4 -mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line/70 bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 md:-mx-10 md:px-10 xl:-mx-14 xl:px-14">
           <Link href="/" className="no-underline">
-            <Logo />
+            <span className="inline-flex items-center gap-2.5">
+              <LogoMark />
+              <span className="sr-only font-heading text-xl font-bold text-ink sm:not-sr-only">Mandi Saathi</span>
+            </span>
             <span lang="kn" className="sr-only">ಮಂಡಿ ಸಾಥಿ</span>
           </Link>
-          <nav aria-label={all.nav.primary} className="order-3 -mx-1 hidden w-[calc(100%+0.5rem)] gap-2 sm:flex overflow-x-auto px-1 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0">
-            <a href="#demo" className={`${pill} bg-sky font-medium text-ink hover:bg-sky-strong hover:text-ink`}>{t.howItWorks}</a>
-            <a href="#call" className={`${pill} bg-soft text-ink hover:bg-lime-soft hover:text-ink`}>{t.theCall}</a>
-            <a href="#pooling" className={`${pill} bg-soft text-ink hover:bg-lime-soft hover:text-ink`}>{t.pooling}</a>
-            <a href="#fpo" className={`${pill} bg-soft text-ink hover:bg-lime-soft hover:text-ink`}>{t.forFpos}</a>
-          </nav>
-          <div className="flex flex-wrap items-center gap-3">
+          <SectionNav label={all.nav.primary} items={navItems} />
+          <div className="flex items-center gap-2 sm:gap-3">
             <LangToggle lang={lang} label={all.lang.label} />
-            <a href="/login" className={`${btn} min-h-11 bg-sky-strong px-5 text-sm text-ink hover:bg-sky hover:text-ink`}>
-              {t.operatorLogin} <span aria-hidden="true">→</span>
+            <a href="/login" className={`${btn} min-h-11 bg-sky-strong px-4 text-sm text-ink hover:bg-sky hover:text-ink sm:px-5`}>
+              <span className="sm:hidden">{t.loginShort}</span>
+              <span className="hidden sm:inline">{t.operatorLogin}</span> <span aria-hidden="true">→</span>
             </a>
           </div>
         </header>
@@ -70,18 +83,17 @@ export async function Landing() {
               <h1 id="hero-title" className="m-0 max-w-4xl font-heading text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-6xl">
                 {t.heroTitle}
               </h1>
-              <a href="#demo" className="text-base italic text-ink underline decoration-input-line underline-offset-4 hover:decoration-ink">{t.watch}</a>
+              <a href="#demo" className="w-full text-base italic text-ink underline decoration-input-line underline-offset-4 hover:decoration-ink">{t.watch}</a>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
               <div className="relative min-h-[460px] overflow-hidden rounded-bento bg-soft sm:min-h-[520px] xl:min-h-[600px]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/photos/tomato-crates.jpg" alt={t.heroPhotoAlt} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+                <Image src={tomatoCrates} alt={t.heroPhotoAlt} fill loading="eager" fetchPriority="high" placeholder="blur" sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
                 <p className="absolute left-0 top-0 m-0 max-w-[78%] rounded-br-bento bg-surface pb-4 pl-5 pr-6 pt-4 sm:pl-6 sm:pt-5 font-heading text-2xl font-medium leading-snug sm:text-3xl">
                   {t.heroLine}{" "}
                   <span className="rounded-full border-2 border-lime px-2 [box-decoration-break:clone] sm:whitespace-nowrap">{t.heroPill}</span>
                 </p>
-                <div className="absolute right-3 top-3 hidden flex-col items-end gap-2 sm:flex">
+                <div className="absolute bottom-3 right-3 hidden flex-col items-end gap-2 sm:flex lg:hidden xl:flex">
                   <span className="rounded-full bg-surface px-3.5 py-1.5 text-xs"><span className="text-muted-2">{t.chipCrop}</span> {t.chipCropValue}</span>
                   <span className="rounded-full bg-surface px-3.5 py-1.5 text-xs"><span className="text-muted-2">{t.chipPrices}</span> {t.chipPricesValue}</span>
                 </div>
@@ -92,9 +104,10 @@ export async function Landing() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-4 rounded-bento bg-lime p-4 sm:flex-row sm:p-6">
-                <figure className="m-0 flex min-w-0 flex-1 flex-col gap-3 rounded-[24px] bg-surface p-5">
+              <div className="flex flex-col gap-4 rounded-bento bg-lime p-4 sm:flex-row sm:p-6 lg:flex-col xl:flex-row">
+                <figure className="m-0 flex min-w-0 flex-1 flex-col justify-between gap-4 rounded-[24px] bg-surface p-5">
                   <figcaption className="text-center font-heading text-xl font-semibold">{t.onTheCall}</figcaption>
+                  <div className="flex flex-col gap-3">
                   <p lang="kn" className="m-0 max-w-[90%] rounded-2xl rounded-bl-sm bg-soft px-3 py-2 font-kn text-sm">
                     {t.kannadaQ}
                     {!isKn && <span lang="en" className="block font-sans text-xs text-muted-2">Which crop do you want to sell?</span>}
@@ -103,10 +116,11 @@ export async function Landing() {
                     {t.kannadaA}
                     {!isKn && <span lang="en" className="block font-sans text-xs text-lime">Tomato, 15 quintals</span>}
                   </p>
-                  <ul className="m-0 mt-auto list-none p-0 text-sm">
+                  </div>
+                  <ul className="m-0 list-none p-0 text-sm">
                     {exampleAmounts.map((amount, n) => (
                       <li key={n} className="flex justify-between gap-3 border-b border-line py-2 last:border-0">
-                        <span>
+                        <span className="min-w-0">
                           {t.exampleLabels[n]}
                           <span className="block text-xs text-muted-2">{t.confidence} {t.exampleConf[n]}</span>
                         </span>
@@ -116,16 +130,14 @@ export async function Landing() {
                   </ul>
                   <p className="m-0 text-xs text-muted-2">{t.exampleNote}</p>
                 </figure>
-                <div className="grid min-h-[300px] gap-4 sm:w-48 sm:grid-rows-2">
+                <div className="grid min-h-[300px] gap-4 sm:w-48 sm:shrink-0 sm:grid-rows-2 lg:min-h-[200px] lg:w-auto lg:grid-cols-2 lg:grid-rows-1 xl:min-h-[300px] xl:w-48 xl:grid-cols-1 xl:grid-rows-2">
                   <div className="relative overflow-hidden rounded-[22px] bg-sky-strong">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/photos/ragi.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <Image src={ragi} alt="" fill placeholder="blur" sizes="(min-width: 640px) 192px, 100vw" className="object-cover" />
                     <p className="absolute inset-x-0 top-0 m-0 rounded-bl-[18px] bg-sky-strong px-3.5 py-3 font-heading text-base font-semibold leading-snug">{t.ragiLoan}</p>
                     <span className="absolute bottom-3 left-3 rounded-full bg-surface px-3 py-1 text-xs">{t.ragiTag}</span>
                   </div>
                   <div className="relative overflow-hidden rounded-[22px] bg-deep">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/photos/truck.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <Image src={truck} alt="" fill placeholder="blur" sizes="(min-width: 640px) 192px, 100vw" className="object-cover" />
                     <p className="absolute inset-x-0 bottom-0 m-0 rounded-tr-[18px] bg-deep px-3.5 py-3 font-heading text-base font-semibold leading-snug text-white">{t.truckPool}</p>
                   </div>
                 </div>
@@ -133,18 +145,11 @@ export async function Landing() {
             </div>
           </section>
 
-          <section id="demo" aria-labelledby="demo-title" className="scroll-mt-36 rounded-bento bg-soft p-5 sm:p-8 md:p-10">
-            <span className="inline-flex rounded-full bg-surface px-3.5 py-1.5 text-sm">{t.walkthroughBadge}</span>
-            <h2 id="demo-title" className={`${H2} mt-4 max-w-2xl`}>{t.walkthroughTitle}</h2>
-            <div className="mt-8">
-              <DemoWalkthrough lang={lang} t={all.walk} />
-            </div>
-          </section>
-
-          <section aria-labelledby="problem-title" className="flex flex-col gap-6">
+          <section id="problem" aria-labelledby="problem-title" className={section}>
+            <span className={eyebrow}>{t.problemBadge}</span>
             <h2 id="problem-title" className={`${H2} max-w-3xl`}>
               {t.problemA}{" "}
-              <span className="rounded-full bg-lime px-3">₹5,000–20,000</span> {t.problemB}
+              <span className="whitespace-nowrap rounded-full bg-lime px-3">₹5,000–20,000</span> {t.problemB}
             </h2>
             <p className="m-0 text-sm text-muted-2">{t.problemSource}</p>
             <dl className="m-0 grid gap-5 md:grid-cols-3">
@@ -157,80 +162,110 @@ export async function Landing() {
               ))}
             </dl>
             <div className="grid gap-5 md:grid-cols-3">
-              {t.reasons.map(([t, d]) => (
-                <div key={t} className="rounded-bento border border-line p-6">
-                  <h3 className="m-0 text-lg font-semibold">{t}</h3>
-                  <p className="m-0 mt-2 leading-relaxed text-muted-2">{d}</p>
+              {t.reasons.map(([title, text]) => (
+                <div key={title} className="rounded-bento border border-line p-6">
+                  <h3 className="m-0 text-lg font-semibold">{title}</h3>
+                  <p className="m-0 mt-2 leading-relaxed text-muted-2">{text}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          <section id="call" aria-labelledby="call-title" className="grid scroll-mt-36 gap-5 lg:grid-cols-2">
-            <div className="flex flex-col gap-5 rounded-bento bg-soft p-6 sm:p-8">
-              <span className="self-start rounded-full bg-surface px-3.5 py-1.5 text-sm">{t.farmerBadge}</span>
-              <h2 id="call-title" className={H2}>{t.callTitle}</h2>
-              <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-                {t.call.map(([verb, text]) => (
-                  <li key={verb} className="rounded-[20px] bg-surface p-4">
-                    <span className="font-heading text-lg font-semibold text-deep">{verb}</span>
+          <section id="call" aria-labelledby="call-title" className={section}>
+            <span className={eyebrow}>{t.farmerBadge}</span>
+            <h2 id="call-title" className={`${H2} max-w-3xl`}>{t.callTitle}</h2>
+            <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+              <ol className="m-0 grid list-none gap-3 rounded-bento bg-soft p-4 sm:grid-cols-2 sm:p-6">
+                {t.call.map(([verb, text], n) => (
+                  <li key={verb} className="rounded-[20px] bg-surface p-5">
+                    <span className="font-heading text-lg font-semibold text-deep">
+                      <span className="mr-2 text-muted-2">{n + 1}</span>
+                      {verb}
+                    </span>
                     <p className="m-0 mt-1.5 text-sm leading-relaxed text-muted">{text}</p>
                   </li>
                 ))}
               </ol>
-            </div>
-            <div id="fpo" className="relative min-h-[460px] scroll-mt-36 overflow-hidden rounded-bento bg-deep">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/photos/farmers-field.jpg" alt={t.fieldsPhotoAlt} className="absolute inset-0 h-full w-full object-cover" />
-              <span className="absolute right-0 top-0 rounded-bl-bento bg-surface pb-3 pl-4 pr-4 pt-4">
-                <span className="inline-flex rounded-full bg-deep px-3.5 py-1.5 text-sm text-white">{t.fpoBadge}</span>
-              </span>
-              <div className="absolute inset-x-3 bottom-3 rounded-[22px] bg-surface p-6">
-                <h2 className="m-0 font-heading text-2xl font-semibold leading-tight sm:text-3xl">{t.fpoTitle}</h2>
-                <p className="m-0 mt-2 text-sm leading-relaxed text-muted">
-                  {t.fpoText}
-                </p>
-                <a href="/login" className={`${btn} mt-4 min-h-11 bg-deep text-sm text-white hover:bg-ink hover:text-white`}>{t.openDemo}</a>
+              <div className="flex flex-col gap-4 rounded-bento bg-deep p-6 text-on-dark sm:p-8">
+                <h3 className="m-0 font-heading text-2xl font-semibold">{t.rulesTitle}</h3>
+                <ul className="m-0 list-none p-0">
+                  {t.rules.map((r) => (
+                    <li key={r} className="border-t border-line-dark py-3 leading-relaxed text-on-dark-muted">{r}</li>
+                  ))}
+                </ul>
               </div>
             </div>
           </section>
 
-          <section id="pooling" aria-labelledby="pooling-title" className="grid scroll-mt-36 gap-5 md:grid-cols-[1.2fr_1fr]">
-            <div className="flex flex-col gap-5 rounded-bento border border-line p-6 sm:p-8">
-              <h2 id="pooling-title" className={H2}>{t.poolingTitle}</h2>
-              <p className="m-0 text-lg leading-relaxed text-muted">
-                <Rich text={t.poolingText} boldClassName="font-bold text-ink" />
-              </p>
-              <p className="m-0 text-sm text-muted-2">
-                {t.pilotCrops}{" "}
-                {pilotCrops.map(([e, k], n) => (
-                  <span key={e}>
-                    {!isKn && <>{e} </>}
-                    <span lang="kn" className="font-kn">{k}</span>
-                    {n < pilotCrops.length - 1 ? ", " : ". "}
-                  </span>
-                ))}
-                {t.pricesFrom}
-              </p>
+          <section id="pooling" aria-labelledby="pooling-title" className={section}>
+            <span className={eyebrow}>{t.poolingBadge}</span>
+            <h2 id="pooling-title" className={`${H2} max-w-3xl`}>{t.poolingTitle}</h2>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="flex flex-col justify-between gap-5 rounded-bento border border-line p-6 sm:p-8">
+                <p className="m-0 text-lg leading-relaxed text-muted xl:text-xl">
+                  <Rich text={t.poolingText} boldClassName="font-bold text-ink" />
+                </p>
+                <p className="m-0 text-sm text-muted-2">
+                  {t.pilotCrops}{" "}
+                  {pilotCrops.map(([e, k], n) => (
+                    <span key={e}>
+                      {!isKn && <>{e} </>}
+                      <span lang="kn" className="font-kn">{k}</span>
+                      {n < pilotCrops.length - 1 ? ", " : ". "}
+                    </span>
+                  ))}
+                  {t.pricesFrom}
+                </p>
+              </div>
+              <div className="relative min-h-[420px] overflow-hidden rounded-bento bg-soft">
+                <Image src={farmersField} alt={t.fieldsPhotoAlt} fill placeholder="blur" sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+                <span className="absolute right-0 top-0 rounded-bl-bento bg-surface pb-3 pl-4 pr-4 pt-4">
+                  <span className="inline-flex rounded-full bg-deep px-3.5 py-1.5 text-sm text-white">{t.fpoBadge}</span>
+                </span>
+                <div className="absolute inset-x-3 bottom-3 rounded-[22px] bg-surface p-6">
+                  <h3 className="m-0 font-heading text-2xl font-semibold leading-tight sm:text-3xl">{t.fpoTitle}</h3>
+                  <p className="m-0 mt-2 text-sm leading-relaxed text-muted">{t.fpoText}</p>
+                  <a href="/login" className={`${btn} mt-4 min-h-11 bg-deep text-sm text-white hover:bg-ink hover:text-white`}>{t.openDemo}</a>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-col justify-between gap-6 rounded-bento bg-deep p-6 text-on-dark sm:p-8">
-              <h2 className="m-0 font-heading text-2xl font-semibold">{t.rulesTitle}</h2>
-              <ul className="m-0 list-none p-0">
-                {t.rules.map((r) => (
-                  <li key={r} className="border-t border-line-dark py-3 leading-relaxed text-on-dark-muted">{r}</li>
-                ))}
-              </ul>
+          </section>
+
+          <section id="demo" aria-labelledby="demo-title" className={section}>
+            <span className={eyebrow}>{t.walkthroughBadge}</span>
+            <h2 id="demo-title" className={`${H2} max-w-3xl`}>{t.walkthroughTitle}</h2>
+            <div className="rounded-bento bg-soft p-5 sm:p-8 md:p-10">
+              <DemoWalkthrough lang={lang} t={all.walk} />
             </div>
           </section>
         </main>
 
-        <footer className="flex flex-col gap-4 border-t border-line pt-6 text-sm text-muted-2">
-          <div className="flex flex-wrap justify-between gap-3">
-            <span>{t.footerTeam}</span>
-            <span>{t.footerStack}</span>
-            <span>{t.distress}</span>
+        <footer className="grid gap-8 border-t border-line pt-8 text-sm text-muted-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <div className="flex flex-col gap-3">
+            <Logo />
+            <p className="m-0 max-w-sm leading-relaxed text-muted">{t.footerTagline}</p>
+            <p className="m-0 text-xs">{t.footerTeam}</p>
           </div>
-          <p className="m-0 text-xs">
+          <nav aria-label={t.footerOnPage} className="flex flex-col gap-3">
+            <h2 className={footHead}>{t.footerOnPage}</h2>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {navItems.map(({ id, label }) => (
+                <li key={id}><a href={`#${id}`} className="text-muted-2 no-underline hover:text-ink hover:underline">{label}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex flex-col gap-3">
+            <h2 className={footHead}>{t.footerBuiltWith}</h2>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {t.footerStack.split(" · ").map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-3">
+            <h2 className={footHead}>{t.footerHelp}</h2>
+            <p className="m-0 leading-relaxed">{t.distress}</p>
+            <a href="/login" className="self-start text-ink no-underline hover:underline">{t.operatorLogin} <span aria-hidden="true">→</span></a>
+          </div>
+          <p className="col-span-full m-0 border-t border-line pt-5 text-xs leading-relaxed">
             {t.photosFrom}{" "}
             {credits.map(([author, license, url], n) => (
               <span key={url}>

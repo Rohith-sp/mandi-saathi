@@ -6,7 +6,7 @@ import { getLang } from "@/lib/i18n/server"
 
 const heading = Space_Grotesk({ subsets: ["latin"], variable: "--font-heading", display: "swap" })
 const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" })
-const kn = Noto_Sans_Kannada({ subsets: ["kannada"], variable: "--font-kn", display: "swap" })
+const kn = Noto_Sans_Kannada({ subsets: ["kannada"], variable: "--font-kn", display: "swap", preload: false })
 
 const SITE_URL = process.env.APP_URL || "https://mandi-saathi-livid.vercel.app"
 export async function generateMetadata(): Promise<Metadata> {
