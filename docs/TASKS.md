@@ -92,3 +92,76 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 1. Leave storage-loan advice for the follow-up pilot.
 2. Omit map and forecast screens from the recording if time is tight.
 3. Capture any verified phone and dashboard steps. Use the labeled API and pooling rehearsal for hosted steps that are still blocked.
+
+## M4 — Mentor feedback (from 13 Dec)
+
+Source: mentor review on 13 Dec. One PR per item, in this order. New migrations start at `0012`. Every formula change updates `CALC_SPEC.md` and the golden tests in the same PR. Every Bolna prompt change lists the exact manual steps in the PR and gets a Kannada review.
+
+Data checked on 13 Dec before planning:
+- No mango prices in the DB yet. The data.gov.in feed did not answer the check query, so coverage is still unknown.
+- Ragi has recent prices only at Chintamani (7 Dec), Bangarpet and Mulbagal (30 Nov). Ragi is the only storable crop once tur goes, so the loan depends on it.
+- The history feed has an `arrivals` field (used today only for dedupe). Neither feed has a grade field we use.
+- Warehouses: 1 in the DB (KSWC Bangarpet). The WDRA Karnataka list has 79 warehouses; 3 are within reach of Kolar (KSWC Bangarpet, CWC RV Layout, CWC Bangalore-I).
+
+- [ ] **T4.1 Mango in, tur out.** *Mentor: "instead of tur add mango".*
+  - First, check that mango has prices at Kolar-area mandis (Srinivasapur first) and in which months.
+  - Migration 0012 adds an `active` flag to `crops`, turns tur off and adds mango with `storable = false`. Keep the tur row, because prices and requests point to it. Take mango transit loss from the NABCONS report, the same source as tomato.
+  - Update together:
+    - the config mirror, the zod crop enum, the SMS `CROP_KN`/`CROP_EN` maps and the voice-agent extraction enum;
+    - the Bolna supported-crops line (manual step);
+    - the landing page's "Pilot crops" line and the deck.
+  - Add an `off_season` status to `/api/advise` (HTTP 200, spoken), with matching updates to `API.md` and the prompt. Mango is seasonal, so a December call must say so, not "no price".
+  - Done when a mango call either reads options or gives the off-season line, and tur is refused like any unsupported crop.
+
+- [ ] **T4.2 More mandis.** *Mentor: "more mandis".*
+  - Add every APMC within `FAR_MANDI_MAX_KM` road distance that has recent prices for the pilot crops, including Andhra border markets inside 80 km.
+  - Take names and locations from the feed and geocoding only.
+  - Widen the ingest filter, then backfill history.
+  - Done when `/api/advise` compares against every in-range mandi with a fresh price.
+
+- [ ] **T4.3 Warehouses and the warehouse loan.** *Mentor: "fix the loan, connect warehouses".*
+  - Seed the 3 in-reach WDRA warehouses with geocoded locations. Take charges from the published KSWC/CWC tariff, or keep the default marked ASSUMPTION.
+  - Re-check `LOAN_MIN` and `LOAN_RATE_PA` against a current bank source, with a citation in `CALC_SPEC.md`.
+  - Add a `storage_note` to the advise output, modelled on `debt_note`. It covers the loan amount, interest, quintals a pooled deposit needs (`pool_qty_for_loan`) and `loan_covers_debt`. The call reads it whenever the crop is storable and a warehouse is in reach, after the options. The ranking stays as it is (no recommendation).
+  - Prove that the warehouse-pool path in `lib/pooling/group.ts` forms a pool and confirms it end to end.
+  - Show warehouses on the dashboard map and pool pages.
+  - Done when a ragi call near Bangarpet hears the loan line, and a pooled ragi deposit reaches `LOAN_MIN` in a test.
+
+- [ ] **T4.4 Freshness and quality in the call.** *Mentor: "how fresh is the crop", "quality".*
+  - Add two skippable questions: quality (good / medium / low) and days since harvest.
+  - Quality picks which price the engine uses from the day's data: max for good, modal for medium, min for low. No new constant is needed.
+  - Freshness removes options that take longer than the crop's remaining shelf life; a pool waits for its sale week. Take shelf life from an NHB/ICAR source, or leave a TODO and skip that filter.
+  - Store both on `sale_requests` and show them on the Requests page.
+  - Done when the golden tests cover each grade and a stale-lot case.
+
+- [ ] **T4.5 Weather and season in forecasts.** *Mentor: "forecasting using weather and seasons".*
+  - Seasonality already exists: forecasts are per ISO week. Say so in docs and the deck.
+  - Add a `weather_daily` table per district, filled from Open-Meteo by the laptop ingest timer. It is never fetched during a call (invariant 8).
+  - Use weather two ways:
+    - a spoken rain warning for perishables when heavy rain is forecast in the sale week;
+    - forecast percentiles split by recent rainfall anomaly (no ML).
+  - Ship the split only if `npm run backtest` shows better coverage. Record the result either way.
+  - Done when the rain warning plays on a test call and the backtest result is in `docs/`.
+
+- [ ] **T4.6 Private retail comparison.** *Mentor: "BigBasket and private orgs, compare prices".*
+  - Add a `retail_prices` table (store, crop, price, date, source), filled from store visits and published listings. No scraping.
+  - The Prices page shows retail price, mandi price and the farmer's share.
+  - A private buyer becomes a selling option only when it gives a written farm-gate price.
+  - Done when the Prices page shows at least one dated retail row per pilot crop.
+
+- [ ] **T4.7 Analytics page.** *Mentor: "big data analytics", "Ministry of Agriculture data".*
+  - Add a dashboard page built from SQL views over the full price history:
+    - seasonality heatmap (crop × week);
+    - price spread between mandis;
+    - volatility;
+    - arrivals against price (store `arrivals` from the history feed in a new column).
+  - Credit AGMARKNET (Ministry of Agriculture) as the source. Do not call it "big data" in the deck: it is about 40k rows.
+  - Done when the page loads at 360 px and every chart cites its source and date range.
+
+- [ ] **T4.8 Mascot.** An original SVG character for Mandi Saathi.
+  - Use it in the landing hero, the walkthrough phone avatar, the login page, the favicon/OG image and empty states.
+  - Done when it renders sharp at 32 px and 360 px wide.
+
+Not code (team):
+- Contact the Farmers' Association CoE: data access and a pilot FPO.
+- Retail visits (Namdhari's, Reliance Fresh, BigBasket) to fill T4.6.
