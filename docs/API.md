@@ -31,9 +31,9 @@ Request:
   "call_id": "bolna-execution-id"
 }
 ```
-`quality` (`good`, `medium`, `low`) and `days_since_harvest` (integer 0 to 365) are optional, skippable questions; `""`, `"None"` and any unrecognised value count as not asked. Quality picks the price (good = max, medium = modal, low = min; CALC_SPEC section 8). Days since harvest removes options that outlast the crop's shelf life (CALC_SPEC section 9). Supported crops: ragi, tomato, mango (`crops.active`); tur is refused as `unsupported_crop`.
+`quality` (`good`, `medium`, `low`), `days_since_harvest` (integer 0 to 365) and `debt_rupees` (≥ 0; 0 means no debt) are required. A missing, empty (`""`, `"None"`) or unrecognised value returns 200 `{ "status": "needs_clarification", "field": "<name>" }`, checked in that order after the crop and before the village lookup, so the agent asks again. Quality picks the price (good = max, medium = modal, low = min; CALC_SPEC section 8). Days since harvest removes options that outlast the crop's shelf life (CALC_SPEC section 9). Supported crops: ragi, tomato, mango (`crops.active`); tur is refused as `unsupported_crop`.
 
-`caller_phone` and `call_id` come from Bolna call context (verify the variable names in Bolna docs). `debt_rupees` defaults to 0. Optional `taluk` and `district` narrow the village lookup; `""`, `"None"` and `"null"` count as absent.
+`caller_phone` and `call_id` come from Bolna call context (verify the variable names in Bolna docs). Optional `taluk` and `district` narrow the village lookup; `""`, `"None"` and `"null"` count as absent.
 
 Village lookup (`village_candidates`, migration 0007, + `resolveVillage`):
 - One exact name match (case-insensitive) → that village. Rows with the same name in the same district within 5 km are one town (polygons plus its HQ point); the HQ point wins.
@@ -98,6 +98,7 @@ Other statuses (still HTTP 200 so the agent can speak them):
 ```json
 { "status": "unsupported_crop", "supported_crops": ["ragi","tomato","mango"] }
 { "status": "needs_clarification", "field": "village" }
+{ "status": "needs_clarification", "field": "quality" }
 { "status": "no_price" }
 { "status": "off_season", "crop": "mango" }
 ```

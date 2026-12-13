@@ -24,7 +24,8 @@ const optionalHint = z.preprocess((v) => {
   return t === "" || /^(none|null|undefined)$/i.test(t) ? undefined : t
 }, z.string().min(1).optional())
 
-// Skippable questions: an empty or unrecognised answer means "not asked".
+// Required answers. An empty or unrecognised value parses to undefined and the
+// handler returns needs_clarification for that field, so the agent asks again.
 const quality = z.preprocess((v) => {
   const t = typeof v === "string" ? v.trim().toLowerCase() : ""
   return ["good", "medium", "low"].includes(t) ? t : undefined
@@ -35,6 +36,12 @@ const daysSinceHarvest = z.preprocess((v) => {
   return v === undefined || v === null || !Number.isFinite(n) || n < 0 ? undefined : Math.round(n)
 }, z.number().int().nonnegative().max(365).optional())
 
+const debtRupees = z.preprocess((v) => {
+  if (typeof v === "string" && (v.trim() === "" || /^(none|null|undefined)$/i.test(v.trim()))) return undefined
+  const n = Number(v)
+  return v === undefined || v === null || !Number.isFinite(n) || n < 0 ? undefined : n
+}, z.number().nonnegative().optional())
+
 const adviseSchema = z.object({
   crop: z.string().trim().toLowerCase().min(1),
   quantity_quintals: z.coerce.number().positive().max(CALC_CONFIG.MAX_QUANTITY_QTLS), // Bolna sends strings
@@ -43,7 +50,7 @@ const adviseSchema = z.object({
   district: optionalHint,
   quality,
   days_since_harvest: daysSinceHarvest,
-  debt_rupees: z.coerce.number().nonnegative().default(0),
+  debt_rupees: debtRupees,
   caller_phone: z.string().trim().optional(),
   call_id: z.string().trim().optional(),
 })
@@ -81,6 +88,13 @@ export async function POST(req: Request) {
   if (!SUPPORTED_CROPS.includes(crop)) {
     return NextResponse.json({ status: "unsupported_crop", supported_crops: SUPPORTED_CROPS })
   }
+
+  // 3b. Every farmer answer is required (0 debt is an answer; empty is not)
+  if (grade === undefined) return NextResponse.json({ status: "needs_clarification", field: "quality" })
+  if (daysSinceHarvest === undefined) {
+    return NextResponse.json({ status: "needs_clarification", field: "days_since_harvest" })
+  }
+  if (debt === undefined) return NextResponse.json({ status: "needs_clarification", field: "debt_rupees" })
 
   const supabase = createServiceClient()
 

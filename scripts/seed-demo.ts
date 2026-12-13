@@ -12,9 +12,8 @@
  *
  * Every amount comes from the real advice engine (buildAdvice) on today's
  * prices, with the same warehouse and rain lookups and the same response
- * builder (toApiResponse) as /api/advise, minus the SMS step. Quality, days
- * since harvest and the loan answer vary per row so every dashboard column
- * has data. loan_interest is only "yes"/"no" where a storage_note was offered.
+ * builder (toApiResponse) as /api/advise, minus the SMS step. Every row has
+ * quality, days since harvest and debt, as the call now requires them. loan_interest is only "yes"/"no" where a storage_note was offered.
  * No mango rows: mango has no price outside April to August.
  *
  * Safety:
@@ -49,8 +48,8 @@ interface RequestPlan {
   qtl: number
   debt?: number
   weeksAgo: 0 | 1 | 2
-  quality?: "good" | "medium" | "low"
-  daysSinceHarvest?: number
+  quality: "good" | "medium" | "low"
+  daysSinceHarvest: number
   loan?: "yes" | "no" // answer to the warehouse-loan question, if one was offered
   pool?: { key: string; response: "yes" | "no" | "no_answer" }
 }
@@ -65,27 +64,27 @@ const POOLS: PoolPlan[] = [
 const REQUESTS: RequestPlan[] = [
   // Two weeks ago: tomato truck pool from Srinivaspur, everyone joined.
   { n: 101, taluk: "Srinivaspur", villageIndex: 3, crop: "tomato", qtl: 12, quality: "good", daysSinceHarvest: 1, weeksAgo: 2, pool: { key: "A", response: "yes" } },
-  { n: 102, taluk: "Srinivaspur", villageIndex: 11, crop: "tomato", qtl: 15, daysSinceHarvest: 2, weeksAgo: 2, pool: { key: "A", response: "yes" } },
-  { n: 103, taluk: "Srinivaspur", villageIndex: 19, crop: "tomato", qtl: 20, debt: 15000, quality: "medium", weeksAgo: 2, pool: { key: "A", response: "yes" } },
+  { n: 102, taluk: "Srinivaspur", villageIndex: 11, crop: "tomato", qtl: 15, daysSinceHarvest: 2, quality: "medium", weeksAgo: 2, pool: { key: "A", response: "yes" } },
+  { n: 103, taluk: "Srinivaspur", villageIndex: 19, crop: "tomato", qtl: 20, debt: 15000, quality: "medium", daysSinceHarvest: 3, weeksAgo: 2, pool: { key: "A", response: "yes" } },
   // Last week: ragi pool from Kolar taluk, one member dropped out.
-  { n: 104, taluk: "Kolar", villageIndex: 5, crop: "ragi", qtl: 20, quality: "good", loan: "yes", weeksAgo: 1, pool: { key: "B", response: "yes" } },
-  { n: 105, taluk: "Kolar", villageIndex: 14, crop: "ragi", qtl: 18, loan: "no", weeksAgo: 1, pool: { key: "B", response: "yes" } },
-  { n: 106, taluk: "Kolar", villageIndex: 22, crop: "ragi", qtl: 10, quality: "low", weeksAgo: 1, pool: { key: "B", response: "no" } },
+  { n: 104, taluk: "Kolar", villageIndex: 5, crop: "ragi", qtl: 20, quality: "good", loan: "yes", daysSinceHarvest: 20, weeksAgo: 1, pool: { key: "B", response: "yes" } },
+  { n: 105, taluk: "Kolar", villageIndex: 14, crop: "ragi", qtl: 18, loan: "no", quality: "medium", daysSinceHarvest: 35, weeksAgo: 1, pool: { key: "B", response: "yes" } },
+  { n: 106, taluk: "Kolar", villageIndex: 22, crop: "ragi", qtl: 10, quality: "low", daysSinceHarvest: 25, weeksAgo: 1, pool: { key: "B", response: "no" } },
   // Last week: tomato pool from Mulbagal that fell through.
   { n: 107, taluk: "Mulbagal", villageIndex: 4, crop: "tomato", qtl: 14, quality: "low", daysSinceHarvest: 4, weeksAgo: 1, pool: { key: "C", response: "no" } },
-  { n: 108, taluk: "Mulbagal", villageIndex: 9, crop: "tomato", qtl: 16, weeksAgo: 1, pool: { key: "C", response: "no_answer" } },
+  { n: 108, taluk: "Mulbagal", villageIndex: 9, crop: "tomato", qtl: 16, quality: "medium", daysSinceHarvest: 2, weeksAgo: 1, pool: { key: "C", response: "no_answer" } },
   // Last week: sold alone. (No tur rows: no Kolar-area mandi has a recent tur price.)
-  { n: 109, taluk: "Malur", villageIndex: 7, crop: "ragi", qtl: 16, quality: "medium", loan: "yes", weeksAgo: 1 },
-  { n: 110, taluk: "Bangarapet", villageIndex: 12, crop: "tomato", qtl: 8, daysSinceHarvest: 3, weeksAgo: 1 },
+  { n: 109, taluk: "Malur", villageIndex: 7, crop: "ragi", qtl: 16, quality: "medium", loan: "yes", daysSinceHarvest: 30, weeksAgo: 1 },
+  { n: 110, taluk: "Bangarapet", villageIndex: 12, crop: "tomato", qtl: 8, daysSinceHarvest: 3, quality: "good", weeksAgo: 1 },
   // This week: open requests on the dashboard (pool_interest false: never pooled).
   { n: 111, taluk: "Malur", villageIndex: 2, crop: "tomato", qtl: 10, quality: "good", daysSinceHarvest: 1, weeksAgo: 0 },
-  { n: 112, taluk: "Kolar", villageIndex: 30, crop: "tomato", qtl: 8, debt: 8000, daysSinceHarvest: 9, weeksAgo: 0 },
-  { n: 113, taluk: "Bangarapet", villageIndex: 25, crop: "ragi", qtl: 25, quality: "medium", loan: "yes", weeksAgo: 0 },
+  { n: 112, taluk: "Kolar", villageIndex: 30, crop: "tomato", qtl: 8, debt: 8000, daysSinceHarvest: 9, quality: "medium", weeksAgo: 0 },
+  { n: 113, taluk: "Bangarapet", villageIndex: 25, crop: "ragi", qtl: 25, quality: "medium", loan: "yes", daysSinceHarvest: 40, weeksAgo: 0 },
   { n: 114, taluk: "Mulbagal", villageIndex: 17, crop: "tomato", qtl: 12, quality: "medium", daysSinceHarvest: 2, weeksAgo: 0 },
-  { n: 115, taluk: "Srinivaspur", villageIndex: 28, crop: "ragi", qtl: 12, weeksAgo: 0 },
+  { n: 115, taluk: "Srinivaspur", villageIndex: 28, crop: "ragi", qtl: 12, quality: "good", daysSinceHarvest: 28, weeksAgo: 0 },
   { n: 116, taluk: "Bangarapet", villageIndex: 33, crop: "tomato", qtl: 18, quality: "low", daysSinceHarvest: 6, weeksAgo: 0 },
-  { n: 117, taluk: "Kolar", villageIndex: 40, crop: "ragi", qtl: 9, loan: "no", weeksAgo: 0 },
-  { n: 118, taluk: "Malur", villageIndex: 21, crop: "ragi", qtl: 14, debt: 20000, quality: "good", loan: "yes", weeksAgo: 0 },
+  { n: 117, taluk: "Kolar", villageIndex: 40, crop: "ragi", qtl: 9, loan: "no", quality: "medium", daysSinceHarvest: 15, weeksAgo: 0 },
+  { n: 118, taluk: "Malur", villageIndex: 21, crop: "ragi", qtl: 14, debt: 20000, quality: "good", loan: "yes", daysSinceHarvest: 45, weeksAgo: 0 },
 ]
 
 const DAY_MS = 86_400_000
@@ -213,8 +212,8 @@ async function seed(supabase: Db): Promise<void> {
       qtl: plan.qtl,
       localMandi,
       advice,
-      quality: plan.quality ?? null,
-      daysSinceHarvest: plan.daysSinceHarvest ?? null,
+      quality: plan.quality,
+      daysSinceHarvest: plan.daysSinceHarvest,
       rain: rainNote(rainOutlook),
       smsQueued: false,
     })
@@ -235,8 +234,8 @@ async function seed(supabase: Db): Promise<void> {
       lat,
       lng,
       saleWeek,
-      quality: plan.quality ?? null,
-      daysSinceHarvest: plan.daysSinceHarvest ?? null,
+      quality: plan.quality,
+      daysSinceHarvest: plan.daysSinceHarvest,
       options: responseBody,
     })
 

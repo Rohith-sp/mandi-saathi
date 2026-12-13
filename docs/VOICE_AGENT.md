@@ -37,13 +37,13 @@ Create via Tools → Custom function. If using "Generate from cURL", fix the gen
       "village": { "type": "string", "description": "Village or town name as the farmer said it, in English letters" },
       "taluk": { "type": "string", "description": "Taluk the farmer named, in English letters. Leave empty if he did not say one" },
       "district": { "type": "string", "description": "District, only if the farmer said it. Leave empty otherwise; never guess it" },
-      "debt_rupees": { "type": "number", "description": "Amount owed to the trader in rupees, 0 if not given" },
-      "quality": { "type": "string", "description": "good, medium or low, only if the farmer said it. Leave empty otherwise; never guess it" },
-      "days_since_harvest": { "type": "number", "description": "Days since the crop was harvested, only if the farmer said it. Leave empty otherwise" },
+      "debt_rupees": { "type": "number", "description": "Amount owed to the trader in rupees. 0 if he has no debt. Required; never guess it" },
+      "quality": { "type": "string", "description": "good, medium or low, as the farmer said it. Required; never guess it" },
+      "days_since_harvest": { "type": "number", "description": "Days since the crop was harvested, 0 if today. Required; never guess it" },
       "caller_phone": { "type": "string", "description": "Copy user_number from Bolna call context when present. Never ask the caller." },
       "call_id": { "type": "string", "description": "Copy execution_id from Bolna call context verbatim when present." }
     },
-    "required": ["crop", "quantity_quintals", "village"]
+    "required": ["crop", "quantity_quintals", "village", "debt_rupees", "quality", "days_since_harvest"]
   },
   "key": "custom_task",
   "value": {

@@ -111,13 +111,15 @@ describe("POST /api/advise", () => {
     process.env.BOLNA_TOOL_SECRET = SECRET
   })
 
-  function makeReq(body: unknown, secret: string | null = SECRET): Request {
+  // Required farmer answers. medium = modal price, so golden numbers are unchanged.
+  const ANSWERS = { quality: "medium", days_since_harvest: 0, debt_rupees: 0 }
+  function makeReq(body: object, secret: string | null = SECRET): Request {
     const headers: Record<string, string> = { "Content-Type": "application/json" }
     if (secret !== null) headers["x-api-secret"] = secret
     return new Request("http://localhost/api/advise", {
       method: "POST",
       headers,
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...ANSWERS, ...body }),
     })
   }
 
@@ -413,7 +415,7 @@ describe("POST /api/advise: M4 statuses and fields", () => {
     new Request("http://localhost/api/advise", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-secret": SECRET },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ quality: "medium", days_since_harvest: 0, debt_rupees: 0, ...body }),
     })
   const localRow = {
     mandi_id: "m1", mandi_name: "Kolar", district: "Kolar", crop_id: "ragi", price_date: "2026-11-27",
@@ -472,14 +474,21 @@ describe("POST /api/advise: M4 statuses and fields", () => {
     expect(json.freshness_note).toBeNull()
   })
 
-  it("treats empty or unknown quality and days as not asked", async () => {
+  it("every farmer answer is required: empty or unknown asks again, 0 debt is an answer", async () => {
     mocks.loadPricesWithForecast.mockResolvedValue({ prices: [localRow], localForecast: null })
-    const json = await (
-      await POST(req({ crop: "ragi", quantity_quintals: 15, village: "Mulbagal", quality: "", days_since_harvest: "None" }))
-    ).json()
-    expect(json.quality).toBeNull()
-    expect(json.days_since_harvest).toBeNull()
-    expect(json.options.find((o: { id: string }) => o.id === "sell_local").net_rupees).toBe(28900)
+    const base = { crop: "ragi", quantity_quintals: 15, village: "Mulbagal" }
+    const ask = async (extra: object) => (await (await POST(req({ ...base, ...extra }))).json())
+    expect(await ask({ quality: "" })).toEqual({ status: "needs_clarification", field: "quality" })
+    expect(await ask({ quality: "excellent" })).toEqual({ status: "needs_clarification", field: "quality" })
+    expect(await ask({ days_since_harvest: "None" })).toEqual({ status: "needs_clarification", field: "days_since_harvest" })
+    expect(await ask({ debt_rupees: "" })).toEqual({ status: "needs_clarification", field: "debt_rupees" })
+    expect(mocks.resolveVillage).not.toHaveBeenCalled()
+    const ok = await ask({ debt_rupees: "0" })
+    expect(ok.status).toBe("ok")
+    expect(ok.quality).toBe("medium")
+    expect(ok.days_since_harvest).toBe(0)
+    expect(ok.debt_note).toBeNull()
+    expect(ok.options.find((o: { id: string }) => o.id === "sell_local").net_rupees).toBe(28900)
   })
 
   it("no storage_note when no warehouse is in reach, and none for tomato", async () => {

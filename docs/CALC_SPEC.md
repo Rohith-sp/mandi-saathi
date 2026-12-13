@@ -55,7 +55,7 @@ Mango season: `MANGO_SEASON_MONTHS = [4,5,6,7,8]` (April to August). Basis: Srik
 q        quantity_quintals (> 0, ≤ 500)
 home     farmer location (point) from village lookup
 crop     one of crops table
-debt     debt_rupees (≥ 0, default 0)
+debt     debt_rupees (≥ 0, required; 0 = no debt)
 ```
 
 Data the engine reads:
@@ -143,11 +143,11 @@ Return `debt_note = { gap_per_qtl, best_option_id }`. If gap ≤ 0, return null.
 
 ## 8. Quality grade
 
-Optional input `quality` (good, medium, low). It picks the price used for every option of the request: good = `max_price`, medium = `modal_price`, low = `min_price` of the mandi row. Not stated, or a mandi row without min/max, uses modal. Same price source for local, far and store_loan. Golden (Case A below, ragi 15 qtl, local min 1800 / modal 2000 / max 2200): sell_local net is 31,840 (good), 28,900 (medium), 25,960 (low). Tests in `tests/m4.test.ts`.
+Required input `quality` (good, medium, low). It picks the price used for every option of the request: good = `max_price`, medium = `modal_price`, low = `min_price` of the mandi row. A mandi row without min/max uses modal. (`lib/calc` still treats an absent grade as modal; the route never passes one.) Same price source for local, far and store_loan. Golden (Case A below, ragi 15 qtl, local min 1800 / modal 2000 / max 2200): sell_local net is 31,840 (good), 28,900 (medium), 25,960 (low). Tests in `tests/m4.test.ts`.
 
 ## 9. Freshness
 
-Optional input `days_since_harvest` (integer 0 to 365). Crops with a `shelfLifeDays` (tomato 11, mango 8) drop an option when `days_since_harvest + delay > shelf_life`:
+Required input `days_since_harvest` (integer 0 to 365). Crops with a `shelfLifeDays` (tomato 11, mango 8) drop an option when `days_since_harvest + delay > shelf_life`:
 
 | option | delay (days) |
 |---|---|
@@ -156,7 +156,7 @@ Optional input `days_since_harvest` (integer 0 to 365). Crops with a `shelfLifeD
 | sell_far_pooled | days to the Sunday that ends the sale week (worst case: Monday 6, Sunday 0) |
 | store_loan | `STORE_MONTHS * STORE_DELAY_DAYS_PER_MONTH` |
 
-No filter when the crop has no shelf life or the farmer did not say. If pooled is removed, the far mandi is chosen on the alone net. The response carries `freshness_note` listing removed option ids. Golden: tomato, 9 days since harvest, request on Monday 2026-11-23: pooled (6 days) removed, 15 > 11. A 2-day lot keeps all options.
+No filter when the crop has no shelf life. If pooled is removed, the far mandi is chosen on the alone net. The response carries `freshness_note` listing removed option ids. Golden: tomato, 9 days since harvest, request on Monday 2026-11-23: pooled (6 days) removed, 15 > 11. A 2-day lot keeps all options.
 
 ## 10. Golden test cases
 
