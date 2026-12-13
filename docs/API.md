@@ -11,6 +11,10 @@ Wrong or missing secret â†’ `401 {"error":"unauthorized"}`. Validation errors â†
 
 ---
 
+## GET /api/advise (warm-up)
+
+Returns 204, no body, no auth, no DB work. It only boots the function so a farmer's first advice is not a cold start (about 2.4 s cold vs 0.4 s warm, measured 13 Dec 2026). Pinged every 5 minutes by `.github/workflows/keep-warm.yml`, and by `/api/missed-call` before the callback.
+
 ## POST /api/advise
 Called by the Bolna tool `get_selling_options` during the call.
 

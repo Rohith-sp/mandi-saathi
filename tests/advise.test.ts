@@ -41,7 +41,7 @@ vi.mock("../lib/sms/client", () => ({
   sendSms: mocks.sendSms,
 }))
 
-import { POST } from "../app/api/advise/route"
+import { GET, POST } from "../app/api/advise/route"
 
 describe("kolkataSaleWeek", () => {
   it("returns Monday in Asia/Kolkata regardless of UTC day", () => {
@@ -364,6 +364,14 @@ describe("POST /api/advise", () => {
     )
     expect((await res.json()).sms_queued).toBe(true)
     await expect(mocks.afterTasks[0]()).resolves.toBeUndefined()
+  })
+})
+
+describe("GET /api/advise (warm-up)", () => {
+  it("returns 204 with no body", async () => {
+    const res = GET()
+    expect(res.status).toBe(204)
+    expect(await res.text()).toBe("")
   })
 })
 

@@ -17,7 +17,9 @@ async function handle(req: Request) {
   if (!phone) return NextResponse.json({ error: "invalid_caller" }, { status: 400 })
 
   // Answer now so the provider's webhook never times out; place the call afterwards.
-  after(() => callBackMissedCaller(phone))
+  // Also wake /api/advise so the farmer's advice is not a cold start; a failed warm-up is ignored.
+  const warm = new URL("/api/advise", req.url)
+  after(() => Promise.all([callBackMissedCaller(phone), fetch(warm, { cache: "no-store" }).catch(() => undefined)]))
   return NextResponse.json({ ok: true })
 }
 

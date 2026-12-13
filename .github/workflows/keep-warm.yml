@@ -1,0 +1,23 @@
+name: Keep advise warm (every 5 minutes)
+
+# Pings GET /api/advise so a farmer's call does not hit a cold start
+# (about 2.4 s cold vs 0.4 s warm). The GET does no DB work and returns 204.
+# GitHub may delay or skip scheduled runs; the missed-call route also warms it.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping advise
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: curl -fsS --retry 2 --max-time 20 -o /dev/null -w "%{http_code} %{time_total}s\n" "$APP_URL/api/advise"

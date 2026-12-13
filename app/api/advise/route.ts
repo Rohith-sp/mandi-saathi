@@ -57,6 +57,13 @@ const adviseSchema = z.object({
 
 export const runtime = "nodejs"
 
+// Warm-up only: boots this function so the farmer's first advice is not a cold start
+// (about 2.4 s cold vs 0.4 s warm, measured 13 Dec 2026). No auth, no DB, no data.
+// Pinged by .github/workflows/keep-warm.yml and by /api/missed-call before the callback.
+export function GET() {
+  return new Response(null, { status: 204, headers: { "cache-control": "no-store" } })
+}
+
 export async function POST(req: Request) {
   const start = Date.now() // latency logging only, not business logic
 
