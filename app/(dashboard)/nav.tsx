@@ -5,21 +5,21 @@ import { usePathname } from "next/navigation"
 import { ClipboardList, LayoutDashboard, Layers, LineChart, MapPin } from "lucide-react"
 
 const NAV = [
-  { href: "/overview", label: "Overview", Icon: LayoutDashboard },
-  { href: "/requests", label: "Requests", Icon: ClipboardList },
-  { href: "/pools", label: "Pools", Icon: Layers },
-  { href: "/prices", label: "Prices", Icon: LineChart },
-  { href: "/map", label: "Map", Icon: MapPin },
+  { href: "/overview", Icon: LayoutDashboard },
+  { href: "/requests", Icon: ClipboardList },
+  { href: "/pools", Icon: Layers },
+  { href: "/prices", Icon: LineChart },
+  { href: "/map", Icon: MapPin },
 ] as const
 
-export function DashboardNav() {
+export function DashboardNav({ label, labels }: { label: string; labels: Record<string, string> }) {
   const pathname = usePathname()
   return (
     <nav
-      aria-label="Dashboard"
+      aria-label={label}
       className="flex flex-wrap gap-2"
     >
-      {NAV.map(({ href, label, Icon }) => {
+      {NAV.map(({ href, Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`)
         return (
           <Link
@@ -33,7 +33,7 @@ export function DashboardNav() {
             }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
-            {label}
+            {labels[href]}
           </Link>
         )
       })}

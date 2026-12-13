@@ -1,6 +1,10 @@
 "use client"
 
+import { MascotMark } from "@/components/brand/mascot"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import type { Dict, Lang } from "@/lib/i18n"
+
+type W = Dict["walk"]
 
 // Animated walkthrough of one tomato request, end to end. Nothing here is a
 // live call: the agent lines come from docs/bolna-prompts.md, the amounts and
@@ -24,6 +28,7 @@ const CHAT: Line[] = [
   { who: "farmer", kn: "ಹೌದು", en: "Yes" },
 ]
 
+// Spoken in Kannada on the call (as on the SMS); amounts come from the engine.
 const OPTIONS = [
   ["ಬಂಗಾರಪೇಟೆಗೆ ಹಂಚಿಕೆ ಲಾರಿ", "₹17,200", "ಸ್ವಲ್ಪ ಖಚಿತ"],
   ["ಬಂಗಾರಪೇಟೆ ಮಂಡಿ, ನೀವೊಬ್ಬರೇ", "₹16,000", "ಹೆಚ್ಚು ಖಚಿತ"],
@@ -48,28 +53,27 @@ const POOL_QTL = 47
 const TRUCK_QTL = 50
 
 type Scene = "missed" | "incoming" | "chat" | "sms" | "requests" | "pool" | "confirm" | "notified"
-type Step = { chapter: 0 | 1; scene: Scene; ms: number; caption: string; upto?: number }
+type Step = { chapter: 0 | 1; scene: Scene; ms: number; upto?: number }
 
 const STEPS: Step[] = [
-  { chapter: 0, scene: "missed", ms: 2800, caption: "The farmer gives a missed call. It costs nothing." },
-  { chapter: 0, scene: "incoming", ms: 2600, caption: "Mandi Saathi calls back within seconds." },
-  { chapter: 0, scene: "chat", upto: 2, ms: 3200, caption: "The agent asks one question at a time, in Kannada." },
-  { chapter: 0, scene: "chat", upto: 4, ms: 2800, caption: "Bags are fine too. The agent asks the bag weight and converts." },
-  { chapter: 0, scene: "chat", upto: 6, ms: 2800, caption: "The village sets which mandis and warehouses are in reach." },
-  { chapter: 0, scene: "chat", upto: 8, ms: 3200, caption: "Debt is optional. It shows what the trader tie costs." },
-  { chapter: 0, scene: "chat", upto: 10, ms: 5200, caption: "Three options, ranked by money in hand after every cost. The numbers come from the engine." },
-  { chapter: 0, scene: "chat", upto: 12, ms: 3600, caption: "The agent never picks. The farmer agrees to a shared truck." },
-  { chapter: 0, scene: "sms", ms: 5200, caption: "The same numbers arrive by SMS, in Kannada and English, to keep." },
-  { chapter: 1, scene: "requests", ms: 3800, caption: "The request reaches the FPO dashboard." },
-  { chapter: 1, scene: "pool", ms: 4600, caption: "Nearby tomato lots for the same week form a pool to Bangarpet: 47 of 50 quintals." },
-  { chapter: 1, scene: "confirm", ms: 4600, caption: "The operator sets pickup date, place and vehicle, then confirms." },
-  { chapter: 1, scene: "notified", ms: 5200, caption: "Every member gets a call and an SMS with the pickup. Their answers show here." },
+  { chapter: 0, scene: "missed", ms: 2800 },
+  { chapter: 0, scene: "incoming", ms: 2600 },
+  { chapter: 0, scene: "chat", upto: 2, ms: 3200 },
+  { chapter: 0, scene: "chat", upto: 4, ms: 2800 },
+  { chapter: 0, scene: "chat", upto: 6, ms: 2800 },
+  { chapter: 0, scene: "chat", upto: 8, ms: 3200 },
+  { chapter: 0, scene: "chat", upto: 10, ms: 5200 },
+  { chapter: 0, scene: "chat", upto: 12, ms: 3600 },
+  { chapter: 0, scene: "sms", ms: 5200 },
+  { chapter: 1, scene: "requests", ms: 3800 },
+  { chapter: 1, scene: "pool", ms: 4600 },
+  { chapter: 1, scene: "confirm", ms: 4600 },
+  { chapter: 1, scene: "notified", ms: 5200 },
 ]
 
-const CHAPTERS = ["The farmer’s call", "The FPO dashboard"]
 const firstOf = (c: number) => STEPS.findIndex((s) => s.chapter === c)
 
-export function DemoWalkthrough() {
+export function DemoWalkthrough({ lang, t }: { lang: Lang; t: W }) {
   const [i, setI] = useState(0)
   const [playing, setPlaying] = useState(false)
   const started = useRef(false)
@@ -120,7 +124,7 @@ export function DemoWalkthrough() {
     <div ref={root} className="grid items-center gap-10 md:grid-cols-[0.9fr_1.1fr]">
       <div className="flex min-w-0 flex-col gap-6">
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
-          {CHAPTERS.map((label, c) => {
+          {t.chapters.map((label, c) => {
             const steps = STEPS.filter((s) => s.chapter === c)
             const pos = i - firstOf(c)
             const frac = step.chapter > c ? 1 : step.chapter < c ? 0 : (pos + (playing ? 1 : 0)) / steps.length
@@ -153,7 +157,7 @@ export function DemoWalkthrough() {
         </ol>
 
         <p aria-live="polite" className="m-0 min-h-[3.5rem] text-lg leading-relaxed text-muted">
-          {step.caption}
+          {t.captions[i]}
         </p>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -163,21 +167,21 @@ export function DemoWalkthrough() {
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input-line px-4 font-medium text-ink transition-colors hover:bg-section"
           >
             {playing ? <PauseIcon /> : <PlayIcon />}
-            {playing ? "Pause" : done ? "Replay" : "Play"}
+            {playing ? t.pause : done ? t.replay : t.play}
           </button>
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setPlaying(false); setI((n) => Math.max(0, n - 1)) }} disabled={i === 0} className="min-h-11 min-w-11 rounded-lg text-muted hover:bg-section disabled:opacity-40" aria-label="Previous step">←</button>
-            <button type="button" onClick={() => { setPlaying(false); setI((n) => Math.min(STEPS.length - 1, n + 1)) }} disabled={done} className="min-h-11 min-w-11 rounded-lg text-muted hover:bg-section disabled:opacity-40" aria-label="Next step">→</button>
+            <button type="button" onClick={() => { setPlaying(false); setI((n) => Math.max(0, n - 1)) }} disabled={i === 0} className="min-h-11 min-w-11 rounded-lg text-muted hover:bg-section disabled:opacity-40" aria-label={t.prev}>←</button>
+            <button type="button" onClick={() => { setPlaying(false); setI((n) => Math.min(STEPS.length - 1, n + 1)) }} disabled={done} className="min-h-11 min-w-11 rounded-lg text-muted hover:bg-section disabled:opacity-40" aria-label={t.next}>→</button>
           </div>
         </div>
         <p className="m-0 text-sm text-muted-2">
-          A walkthrough of one real result. Amounts and SMS text are the engine’s output for this request; the pool is the one in the{" "}
-          <a href="/login" className="text-primary">demo dashboard</a>.
+          {t.noteA}{" "}
+          <a href="/login" className="text-primary">{t.noteLink}</a>.
         </p>
       </div>
 
       <div className="flex min-w-0 justify-center md:min-h-[540px] md:items-center md:justify-end" aria-hidden="true">
-        {step.chapter === 0 ? <Phone step={step} prevUpto={i > 0 ? STEPS[i - 1].upto ?? 0 : 0} /> : <Browser scene={step.scene} />}
+        {step.chapter === 0 ? <Phone step={step} prevUpto={i > 0 ? STEPS[i - 1].upto ?? 0 : 0} lang={lang} t={t} /> : <Browser scene={step.scene} t={t} />}
       </div>
     </div>
   )
@@ -185,7 +189,7 @@ export function DemoWalkthrough() {
 
 /* ---------- Farmer: phone ---------- */
 
-function Phone({ step, prevUpto }: { step: Step; prevUpto: number }) {
+function Phone({ step, prevUpto, lang, t }: { step: Step; prevUpto: number; lang: Lang; t: W }) {
   return (
     <div className="relative h-[540px] w-[280px] shrink-0 rounded-[2.75rem] bg-ink p-3 shadow-[0_24px_50px_-20px_rgba(15,31,23,0.55)]">
       <div className="relative flex h-full flex-col overflow-hidden rounded-[2.1rem] bg-surface">
@@ -194,23 +198,23 @@ function Phone({ step, prevUpto }: { step: Step; prevUpto: number }) {
           <span className="mx-auto h-4 w-16 rounded-full bg-ink" />
           <span>4G</span>
         </div>
-        {step.scene === "missed" && <CallScreen key="missed" title="Mandi Saathi" sub="Calling…" ended />}
-        {step.scene === "incoming" && <CallScreen key="incoming" title="Mandi Saathi" sub="Incoming call" incoming />}
-        {step.scene === "chat" && <Chat upto={step.upto ?? 0} prevUpto={prevUpto} />}
-        {step.scene === "sms" && <Sms />}
+        {step.scene === "missed" && <CallScreen key="missed" title="Mandi Saathi" sub={t.calling} ended={t.hungUp} />}
+        {step.scene === "incoming" && <CallScreen key="incoming" title="Mandi Saathi" sub={t.incoming} incoming />}
+        {step.scene === "chat" && <Chat upto={step.upto ?? 0} prevUpto={prevUpto} lang={lang} t={t} />}
+        {step.scene === "sms" && <Sms t={t} />}
       </div>
     </div>
   )
 }
 
-function CallScreen({ title, sub, ended, incoming }: { title: string; sub: string; ended?: boolean; incoming?: boolean }) {
+function CallScreen({ title, sub, ended, incoming }: { title: string; sub: string; ended?: string; incoming?: boolean }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-between bg-ink-2 px-6 pb-10 pt-14 text-on-dark">
       <div className="flex flex-col items-center gap-3">
-        <span className={`grid h-20 w-20 place-items-center rounded-full bg-primary text-3xl font-bold ${incoming ? "motion-safe:animate-pulse" : ""}`}>M</span>
+        <span className={`grid h-20 w-20 place-items-center rounded-full bg-lime ${incoming ? "motion-safe:animate-pulse" : ""}`}><MascotMark size={56} /></span>
         <span className="font-heading text-xl font-semibold">{title}</span>
         <span className="text-sm text-on-dark-muted">{sub}</span>
-        {ended && <span className="mt-2 animate-demo-in rounded-full bg-ink-active px-3 py-1 text-xs text-on-dark-muted [animation-delay:1.4s]">Hung up after one ring</span>}
+        {ended && <span className="mt-2 animate-demo-in rounded-full bg-ink-active px-3 py-1 text-xs text-on-dark-muted [animation-delay:1.4s]">{ended}</span>}
       </div>
       <div className="flex gap-16">
         {incoming && <span className="grid h-14 w-14 place-items-center rounded-full bg-[#DC2626]"><PhoneIcon down /></span>}
@@ -220,13 +224,13 @@ function CallScreen({ title, sub, ended, incoming }: { title: string; sub: strin
   )
 }
 
-function Chat({ upto, prevUpto }: { upto: number; prevUpto: number }) {
+function Chat({ upto, prevUpto, lang, t }: { upto: number; prevUpto: number; lang: Lang; t: W }) {
   return (
     <>
       <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-bold text-white">M</span>
+        <MascotMark size={32} />
         <span className="text-sm font-semibold">Mandi Saathi</span>
-        <span className="ml-auto text-xs tabular-nums text-primary">● on call</span>
+        <span className="ml-auto text-xs tabular-nums text-primary">{t.onCall}</span>
       </div>
       <div className="flex flex-1 flex-col justify-end gap-2 overflow-hidden px-3 pb-4">
         {CHAT.slice(0, upto).map((l, n) => {
@@ -234,9 +238,9 @@ function Chat({ upto, prevUpto }: { upto: number; prevUpto: number }) {
           const style: CSSProperties | undefined = fresh ? { animationDelay: `${(n - prevUpto) * 900}ms` } : undefined
           return (
             <div key={n} style={style} className={`flex max-w-[88%] flex-col gap-0.5 rounded-2xl px-3 py-2 text-[13px] leading-snug ${fresh ? "animate-demo-in" : ""} ${l.who === "agent" ? "self-start rounded-bl-sm bg-section" : "self-end rounded-br-sm bg-primary text-white"}`}>
-              {l.options && <OptionsCard />}
+              {l.options && <OptionsCard lang={lang} t={t} />}
               <span lang="kn" className="font-kn">{l.kn}</span>
-              <span className={`text-[11px] ${l.who === "agent" ? "text-muted-2" : "text-primary-tint"}`}>{l.en}</span>
+              {lang === "en" && <span className={`text-[11px] ${l.who === "agent" ? "text-muted-2" : "text-primary-tint"}`}>{l.en}</span>}
             </div>
           )
         })}
@@ -245,7 +249,7 @@ function Chat({ upto, prevUpto }: { upto: number; prevUpto: number }) {
   )
 }
 
-function OptionsCard() {
+function OptionsCard({ lang, t }: { lang: Lang; t: W }) {
   return (
     <ol className="m-0 mb-1 flex list-none flex-col gap-1 p-0">
       {OPTIONS.map(([label, amount, conf], n) => (
@@ -255,25 +259,23 @@ function OptionsCard() {
             <span className="font-semibold text-primary">{amount}</span>
           </span>
           <span lang="kn" className="block font-kn text-[11px] text-muted-2">{conf}</span>
+          {lang === "en" && <span className="block text-[11px] text-muted-2">{t.options[n]} · {t.optionConf[n]}</span>}
         </li>
       ))}
     </ol>
   )
 }
 
-function Sms() {
+function Sms({ t }: { t: W }) {
   return (
     <>
       <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-        <span className="text-sm font-semibold">Messages</span>
-        <span className="ml-auto text-xs text-muted-2">now</span>
+        <span className="text-sm font-semibold">{t.messages}</span>
+        <span className="ml-auto text-xs text-muted-2">{t.now}</span>
       </div>
       <div className="flex flex-1 flex-col justify-end gap-2 px-3 pb-4">
         <div className="max-w-[92%] animate-demo-in whitespace-pre-line rounded-2xl rounded-bl-sm bg-section px-3 py-2 font-kn text-[13px] leading-relaxed" lang="kn">
           {SMS}
-        </div>
-        <div className="max-w-[92%] animate-demo-in rounded-2xl rounded-bl-sm bg-section px-3 py-2 text-[12px] leading-relaxed text-muted [animation-delay:1.2s]">
-          Mandi Saathi: Tomato, 15 quintal. 1. Shared truck to Bangarpet mandi: Rs 17,200 (medium confidence)… The decision is yours.
         </div>
       </div>
     </>
@@ -282,7 +284,7 @@ function Sms() {
 
 /* ---------- FPO: dashboard ---------- */
 
-function Browser({ scene }: { scene: Scene }) {
+function Browser({ scene, t }: { scene: Scene; t: W }) {
   const path = scene === "requests" ? "requests" : "pools/tomato-bangarpet"
   return (
     <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-line bg-surface shadow-[0_24px_50px_-20px_rgba(15,31,23,0.35)]">
@@ -293,36 +295,36 @@ function Browser({ scene }: { scene: Scene }) {
       <div className="flex min-h-[400px]">
         <nav className="hidden w-32 shrink-0 flex-col gap-1 bg-ink p-3 text-xs text-on-dark-muted sm:flex">
           <span className="mb-2 font-heading text-sm font-bold text-on-dark">Mandi Saathi</span>
-          {["Overview", "Requests", "Pools", "Prices", "Map"].map((t) => (
-            <span key={t} className={`rounded px-2 py-1.5 ${(t === "Requests" && scene === "requests") || (t === "Pools" && scene !== "requests") ? "bg-ink-active text-on-dark" : ""}`}>{t}</span>
+          {t.nav.map((label, k) => (
+            <span key={k} className={`rounded px-2 py-1.5 ${(k === 1 && scene === "requests") || (k === 2 && scene !== "requests") ? "bg-ink-active text-on-dark" : ""}`}>{label}</span>
           ))}
         </nav>
         <div className="min-w-0 flex-1 p-4 text-sm">
-          {scene === "requests" && <Requests />}
-          {scene === "pool" && <Pool />}
-          {scene === "confirm" && <Confirm />}
-          {scene === "notified" && <Notified />}
+          {scene === "requests" && <Requests t={t} />}
+          {scene === "pool" && <Pool t={t} />}
+          {scene === "confirm" && <Confirm t={t} />}
+          {scene === "notified" && <Notified t={t} />}
         </div>
       </div>
     </div>
   )
 }
 
-function Requests() {
+function Requests({ t }: { t: W }) {
   return (
     <>
-      <Title>Requests</Title>
+      <Title>{t.nav[1]}</Title>
       <table className="w-full border-collapse text-left text-xs">
         <thead className="text-muted-2">
-          <tr><th className="py-2 font-medium">Crop</th><th className="font-medium">Qty</th><th className="font-medium">Village</th><th className="font-medium">Pool</th></tr>
+          <tr><th className="py-2 font-medium">{t.thCrop}</th><th className="font-medium">{t.thQty}</th><th className="font-medium">{t.thVillage}</th><th className="font-medium">{t.thPool}</th></tr>
         </thead>
         <tbody>
           {MEMBERS.map(([village, qtl, isNew]) => (
             <tr key={village} style={isNew ? { animationDelay: "500ms" } : undefined} className={`border-t border-line ${isNew ? "animate-demo-in bg-accent-tint" : ""}`}>
-              <td className="py-2.5">Tomato{isNew && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">New</span>}</td>
-              <td className="tabular-nums">{qtl} qtl</td>
+              <td className="py-2.5">{t.tomato}{isNew && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">{t.isNew}</span>}</td>
+              <td className="tabular-nums">{qtl} {t.qtl}</td>
               <td className="truncate">{village}</td>
-              <td>Yes</td>
+              <td>{t.yes}</td>
             </tr>
           ))}
         </tbody>
@@ -331,32 +333,32 @@ function Requests() {
   )
 }
 
-function PoolHeader({ status, tone }: { status: string; tone: "accent" | "primary" }) {
+function PoolHeader({ title, status, tone }: { title: string; status: string; tone: "accent" | "primary" }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <Title>Tomato → Bangarpet APMC</Title>
+      <Title>{title}</Title>
       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone === "accent" ? "bg-accent-tint text-accent-ink" : "bg-primary-tint text-primary"}`}>{status}</span>
     </div>
   )
 }
 
-function Pool() {
+function Pool({ t }: { t: W }) {
   return (
     <>
-      <PoolHeader status="Proposed" tone="accent" />
+      <PoolHeader title={t.poolTitle} status={t.proposed} tone="accent" />
       <div className="mt-1 flex justify-between text-xs text-muted-2">
-        <span>Truck fill</span>
-        <span className="tabular-nums">{POOL_QTL} / {TRUCK_QTL} qtl</span>
+        <span>{t.truckFill}</span>
+        <span className="tabular-nums">{POOL_QTL} / {TRUCK_QTL} {t.qtl}</span>
       </div>
       <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-line">
         <div className="h-full origin-left animate-demo-in rounded-full bg-primary [animation-duration:1.4s]" style={{ width: `${(POOL_QTL / TRUCK_QTL) * 100}%` }} />
         <div className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: "60%" }} />
       </div>
-      <p className="m-0 mt-1 text-[11px] text-muted-2">Proposed at 60% full · within 15 km · same sale week</p>
+      <p className="m-0 mt-1 text-[11px] text-muted-2">{t.proposedNote}</p>
       <ul className="m-0 mt-4 list-none p-0 text-xs">
         {MEMBERS.map(([village, qtl], n) => (
           <li key={village} style={{ animationDelay: `${600 + n * 350}ms` }} className="flex animate-demo-in justify-between border-t border-line py-2">
-            <span>{village}</span><span className="tabular-nums">{qtl} qtl</span>
+            <span>{village}</span><span className="tabular-nums">{qtl} {t.qtl}</span>
           </li>
         ))}
       </ul>
@@ -364,11 +366,11 @@ function Pool() {
   )
 }
 
-function Confirm() {
-  const fields = [["Pickup", "Tue, 22 Dec · 6:00 am"], ["Place", "Srinivaspur bus stand"], ["Vehicle", "One 5-tonne truck"]]
+function Confirm({ t }: { t: W }) {
+  const fields = [[t.pickup, t.pickupValue], [t.place, t.placeValue], [t.vehicle, t.vehicleValue]]
   return (
     <>
-      <PoolHeader status="Proposed" tone="accent" />
+      <PoolHeader title={t.poolTitle} status={t.proposed} tone="accent" />
       <div className="mt-3 flex flex-col gap-3">
         {fields.map(([label, value], n) => (
           <label key={label} className="block text-xs text-muted-2">
@@ -379,22 +381,22 @@ function Confirm() {
           </label>
         ))}
       </div>
-      <span className="mt-4 inline-flex min-h-10 animate-demo-press items-center rounded-lg bg-primary px-5 text-sm font-semibold text-white">Confirm Pool</span>
+      <span className="mt-4 inline-flex min-h-10 animate-demo-press items-center rounded-lg bg-primary px-5 text-sm font-semibold text-white">{t.confirmBtn}</span>
     </>
   )
 }
 
-function Notified() {
+function Notified({ t }: { t: W }) {
   return (
     <>
-      <PoolHeader status="Confirmed" tone="primary" />
-      <p className="m-0 text-xs text-muted-2">Pickup Tue, 22 Dec · Srinivaspur bus stand</p>
+      <PoolHeader title={t.poolTitle} status={t.confirmed} tone="primary" />
+      <p className="m-0 text-xs text-muted-2">{t.pickupLine}</p>
       <ul className="m-0 mt-4 list-none p-0 text-xs">
         {MEMBERS.map(([village, qtl], n) => (
           <li key={village} className="grid grid-cols-[1fr_auto] gap-1 border-t border-line py-2.5">
-            <span className="font-medium">{village} · {qtl} qtl</span>
-            <span style={{ animationDelay: `${1400 + n * 500}ms` }} className="animate-demo-in rounded-full bg-primary-tint px-2 font-semibold text-primary">Yes</span>
-            <span style={{ animationDelay: `${300 + n * 300}ms` }} className="animate-demo-in text-muted-2">Call placed · SMS sent</span>
+            <span className="font-medium">{village} · {qtl} {t.qtl}</span>
+            <span style={{ animationDelay: `${1400 + n * 500}ms` }} className="animate-demo-in rounded-full bg-primary-tint px-2 font-semibold text-primary">{t.yes}</span>
+            <span style={{ animationDelay: `${300 + n * 300}ms` }} className="animate-demo-in text-muted-2">{t.callPlaced}</span>
           </li>
         ))}
       </ul>
