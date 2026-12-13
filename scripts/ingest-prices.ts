@@ -284,11 +284,20 @@ if (require.main === module) {
     process.exit(1)
   }
 
-  const districts = districtsRaw.split(",").map((d) => d.trim())
+  // Entries are "District" (in INGEST_STATE) or "State/District" for other states.
+  const byState = new Map<string, string[]>()
+  for (const entry of districtsRaw.split(",").map((d) => d.trim()).filter(Boolean)) {
+    const [st, dist] = entry.includes("/") ? entry.split("/").map((p) => p.trim()) : [state, entry]
+    byState.set(st, [...(byState.get(st) ?? []), dist])
+  }
   const supabase = createServiceClient()
 
   const historyResourceId = process.env.DATA_GOV_HISTORY_RESOURCE_ID || undefined
-  ingestPrices({ apiKey, resourceId, historyResourceId, state, districts, supabase }).catch((err) => {
+  ;(async () => {
+    for (const [st, districts] of byState) {
+      await ingestPrices({ apiKey, resourceId, historyResourceId, state: st, districts, supabase })
+    }
+  })().catch((err) => {
     console.error("Ingestion failed:", err.message)
     process.exit(1)
   })

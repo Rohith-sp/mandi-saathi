@@ -14,8 +14,8 @@ import {
  * Backfill historical mandi prices from AGMARKNET CSV exports.
  * CSVs live in data/backfill/ (gitignored). Each CSV must have columns:
  * market, district, commodity, arrival_date (dd/mm/yyyy), min_price,
- * max_price, modal_price. Optional: arrivals (used only to pick one row per
- * mandi/crop/date: highest arrivals wins, else first seen).
+ * max_price, modal_price. Optional: arrivals (tonnes; stored in prices.arrivals_tonnes and used to pick
+ * one row per mandi/crop/date: highest arrivals wins, else first seen).
  *
  * Uses the same cleaner as ingest-prices.ts. Idempotent: rerun upserts
  * nothing new. No random data is inserted.
@@ -149,8 +149,10 @@ export async function backfillPrices({
   // One row per (mandi, crop, date): highest arrivals, else first seen.
   const deduped = dedupePriceRows(pending)
   skipped += pending.length - deduped.length
-  // `arrivals` has no column in `prices`; it only drives the dedupe above.
+  // arrivals_tonnes is written only for rows that carry it, so a CSV without the
+  // column never overwrites arrivals loaded earlier with null.
   const rowsToUpsert = deduped.map((r) => ({
+    ...(r.arrivals !== null ? { arrivals_tonnes: r.arrivals } : {}),
     mandi_id: r.mandi_id,
     crop_id: r.crop_id,
     price_date: r.price_date,
@@ -159,7 +161,9 @@ export async function backfillPrices({
     modal_price: r.modal_price,
     source: "AGMARKNET",
   }))
-  for (const batch of chunk(rowsToUpsert, UPSERT_CHUNK_SIZE)) {
+  const withArrivals = rowsToUpsert.filter((r) => "arrivals_tonnes" in r)
+  const withoutArrivals = rowsToUpsert.filter((r) => !("arrivals_tonnes" in r))
+  for (const batch of [...chunk(withArrivals, UPSERT_CHUNK_SIZE), ...chunk(withoutArrivals, UPSERT_CHUNK_SIZE)]) {
     const { error } = await supabase
       .from("prices")
       .upsert(batch, { onConflict: "mandi_id,crop_id,price_date" })

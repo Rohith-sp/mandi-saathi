@@ -145,3 +145,28 @@ Ola Maps geocoding is only ever called from this script, never from `/api/advise
 
 **Attribution:** geocoding results come from Ola Maps, which builds on OpenStreetMap
 (© OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copyright).
+
+## M4 data work: weather, retail, arrivals, nearby mandis (13 Dec 2026)
+
+### Weather (T4.5, data side)
+`npm run weather` pulls daily rain and temperature from Open-Meteo (no key, CC BY 4.0) into `weather_daily`, one point per district (mean of its mandi coordinates). The archive API fills up to today minus 3 days, the forecast API the rest (`is_forecast` true from today). The first run loaded 2010 onward for 4 districts (24,824 rows). It is incremental after that; run it next to `npm run ingest` on the laptop timer. `lib/data/weather.ts` exposes `getRainOutlook(district, fromDate, days)` (heavy-rain days at 64.5 mm/day, the IMD class, and total mm) for the calc side to consume. Nothing in `lib/calc` reads it yet.
+
+### Rain split in the backtest: not shipped
+`npm run backtest` now also splits each week's band by whether trailing 14-day rain was above that district's training-year median for the ISO week. Compared on identical held-out samples:
+
+| Held-out year | Pairs | Unsplit inside band (mean width) | Rain-split inside band (mean width) |
+|---|---|---|---|
+| 2026 | 1,130 | 94.1% (167.8 pts) | 91.2% (165.8 pts) |
+| 2025 | 652 | 88.5% (160.2 pts) | 82.5% (166.4 pts) |
+| 2024 | 1,367 | 84.2% (167.4 pts) | 78.7% (160.5 pts) |
+
+The split is worse in all three years (lower coverage, and wider bands in two of three), so forecast bands stay unsplit. Reason is likely thin samples per class and rain being a weak signal at weekly grain. Revisit only with more districts.
+
+### Arrivals: the feeds do not carry them
+Neither the current-day nor the history data.gov.in resource has an arrivals field (checked on live responses). The arrivals chart on `/analytics` therefore stays empty. `prices.arrivals_tonnes` (migration 0017) exists, and `backfill-prices.ts` stores an optional `arrivals` CSV column into it, so an AGMARKNET export that includes arrivals can be loaded without code changes.
+
+### Retail prices (T4.6)
+Hand-entered only: `npm run retail:add -- --store --crop --price <Rs/kg> --date --url [--note]`. A source URL is required. No rows were invented; the comparison on `/prices` shows an empty state until real rows are added. The mandi side uses the median of each mandi's latest fresh modal price. The share is a proxy, not the farm-gate price.
+
+### Nearby mandis (T4.2)
+`npm run nearby -- discover | select | history` finds APMCs that report tomato, ragi or mango in the history feed in Karnataka and Andhra Pradesh, geocodes them with Ola Maps (`npm run geocode -- --input data/geo/nearby-geocode-input.json --out data/geo/nearby-geocoded.json`), and keeps those within 80 road km (straight line x 1.3) of a Kolar village. Tamil Nadu only reports "Uzhavar Sandhai" farmers' markets, which are not APMC yards and are skipped. Markets that fail a confident geocode are listed as REVIEW and are not added. To ingest AP markets, `INGEST_DISTRICTS` takes `State/District` entries, for example `Kolar,Chikkaballapur,Andhra Pradesh/Chittor`.

@@ -1,3 +1,4 @@
+import { listRetailComparison } from "@/lib/data/retail"
 import { listLatestPrices, listPriceSwings, type PriceSwing } from "@/lib/data/dashboard"
 import { Badge } from "@/components/ui/badge"
 import { StatCard } from "@/components/ui/stat-card"
@@ -52,7 +53,12 @@ function SwingCell({ swing }: { swing: PriceSwing }) {
 }
 
 export default async function PricesPage() {
-  const [prices, forecasts, swings] = await Promise.all([listLatestPrices(), listCurrentForecasts(), listPriceSwings()])
+  const [prices, forecasts, swings, retail] = await Promise.all([
+    listLatestPrices(),
+    listCurrentForecasts(),
+    listPriceSwings(),
+    listRetailComparison(),
+  ])
   const staleCount = prices.filter((p) => p.is_stale).length
   const withForecast = prices.filter((p) => forecasts.has(`${p.mandi_id}|${p.crop_id}`)).length
 
@@ -123,6 +129,66 @@ export default async function PricesPage() {
           </TableBody>
         </Table>
       </div>
+
+      <section className="rounded-bento bg-soft p-5 sm:p-6">
+        <h2 className="font-heading text-xl font-semibold text-ink">Retail price against mandi price</h2>
+        {retail.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-2">
+            No retail prices entered yet. Add one from a price a store publishes online, with its source link:{" "}
+            <code>npm run retail:add -- --store &quot;Store&quot; --crop tomato --price 42 --date YYYY-MM-DD --url https://...</code>
+          </p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Store</TableHead>
+                  <TableHead>Crop</TableHead>
+                  <TableHead className="text-right">Retail (₹/kg)</TableHead>
+                  <TableHead className="text-right">Mandi modal (₹/kg)</TableHead>
+                  <TableHead className="text-right">Mandi share of retail</TableHead>
+                  <TableHead>Source</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {retail.map((r) => (
+                  <TableRow key={`${r.store}|${r.cropId}`}>
+                    <TableCell className="font-medium text-ink">{r.store}</TableCell>
+                    <TableCell className="text-sm">{r.cropNameEn}</TableCell>
+                    <TableCell className="text-right text-sm">
+                      {r.retailRsPerKg.toLocaleString("en-IN")}
+                      <span className="block text-xs text-muted-2">{r.retailDate}</span>
+                    </TableCell>
+                    <TableCell className="text-right text-sm">
+                      {r.mandiModalRsPerQtl === null ? (
+                        <span className="text-muted-2">no fresh price</span>
+                      ) : (
+                        <>
+                          {(r.mandiModalRsPerQtl / 100).toFixed(1)}
+                          <span className="block text-xs text-muted-2">median of {r.mandiCount} mandis</span>
+                        </>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right text-sm font-medium">
+                      {r.farmerSharePct === null ? "n/a" : `${r.farmerSharePct.toFixed(0)}%`}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                        link
+                      </a>
+                      {r.note ? <span className="block text-xs text-muted-2">{r.note}</span> : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-muted-2">
+          Retail prices are entered by hand from the store&apos;s published price, each with its date and link. The share
+          divides the mandi modal price by the retail price; it is a rough guide, not what a farmer is paid at the farm gate.
+        </p>
+      </section>
 
       <p className="text-xs text-muted-2">
         12-month range: lowest, median and highest daily modal price over the last 365 days. Bar: shaded range is P10 to P90, green tick is P50, dark tick is the latest price. Forecasts are ranges, not
