@@ -24,6 +24,20 @@ module.exports = {
         kn: ["var(--font-kn)", "var(--font-body)", "sans-serif"],
       },
       borderRadius: { card: "14px" },
+      keyframes: {
+        "demo-in": {
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "demo-press": {
+          "0%, 100%": { transform: "none" },
+          "50%": { transform: "scale(0.95)" },
+        },
+      },
+      animation: {
+        "demo-in": "demo-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        "demo-press": "demo-press 300ms ease-out 1.6s both",
+      },
     },
   },
   plugins: [],

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { IBM_Plex_Mono } from "next/font/google"
+import { DemoWalkthrough } from "./demo-walkthrough"
 
 // Direction: the page reads like a mandi sale slip (patti). The hero is the slip
 // itself: every deduction a farmer pays, ending in "in your hand". No amounts
@@ -65,6 +66,7 @@ export function Landing() {
             <span lang="kn" className="hidden font-kn text-sm text-muted-2 sm:inline">ಮಂಡಿ ಸಾಥಿ</span>
           </Link>
           <nav aria-label="Primary" className="flex items-center gap-6 text-sm">
+            <a href="#demo" className="hidden min-h-11 items-center text-muted no-underline hover:text-ink sm:inline-flex">Demo</a>
             <a href="#call" className="hidden min-h-11 items-center text-muted no-underline hover:text-ink sm:inline-flex">The call</a>
             <a href="#pooling" className="hidden min-h-11 items-center text-muted no-underline hover:text-ink sm:inline-flex">Pooling</a>
             <a href="/login" className="inline-flex min-h-11 items-center font-medium text-primary no-underline hover:text-primary-hover">Operator login →</a>
@@ -83,7 +85,7 @@ export function Landing() {
                 A small farmer calls from any phone and speaks Kannada. Mandi Saathi works out every deduction for each way to sell, and reads back what is left. The farmer decides.
               </p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <a href="#call" className={`${btn} bg-primary text-white hover:bg-primary-hover hover:text-white`}>How a call works</a>
+                <a href="#demo" className={`${btn} bg-primary text-white hover:bg-primary-hover hover:text-white`}>Watch how it works</a>
                 <a href="/login" className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-input-line underline-offset-4 hover:decoration-ink">Try the demo dashboard</a>
               </div>
             </div>
@@ -112,6 +114,13 @@ export function Landing() {
                 A real result from the engine. The call reads these three options in Kannada, then sends them by SMS.
               </figcaption>
             </figure>
+          </div>
+        </section>
+
+        <section id="demo" aria-labelledby="demo-title" className={`${WRAP} scroll-mt-4 py-16 md:py-24`}>
+          <h2 id="demo-title" className="m-0 max-w-2xl font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">See one request, from the call to the truck.</h2>
+          <div className="mt-10">
+            <DemoWalkthrough />
           </div>
         </section>
 
