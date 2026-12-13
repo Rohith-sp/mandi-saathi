@@ -17,7 +17,7 @@ export function DashboardNav({ label, labels }: { label: string; labels: Record<
   return (
     <nav
       aria-label={label}
-      className="flex flex-wrap gap-2"
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible"
     >
       {NAV.map(({ href, Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`)

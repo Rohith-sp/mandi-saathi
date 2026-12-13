@@ -33,7 +33,7 @@ const credits = [
 // Pilot crops as [English, Kannada]; English mode shows both, Kannada mode only Kannada.
 const pilotCrops = [["Ragi", "ರಾಗಿ"], ["Tomato", "ಟೊಮೆಟೊ"], ["Mango", "ಮಾವು"]]
 
-const pill = "inline-flex min-h-10 items-center rounded-full px-4 text-sm no-underline transition-colors"
+const pill = "inline-flex shrink-0 whitespace-nowrap min-h-10 items-center rounded-full px-4 text-sm no-underline transition-colors"
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold no-underline transition-[background-color,transform] duration-150 active:scale-[0.97]"
 const H2 = "m-0 font-heading text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl"
 
@@ -44,12 +44,12 @@ export async function Landing() {
   return (
     <div className="min-h-screen bg-canvas px-3 py-4 text-ink sm:px-6 sm:py-8">
       <div className="mx-auto flex max-w-[1840px] flex-col gap-14 rounded-shell bg-surface px-4 pb-10 pt-5 sm:px-8 md:gap-20 md:px-10 xl:px-14">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className="sticky top-0 z-40 -mx-4 -mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-t-shell border-b border-line/70 bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 md:-mx-10 md:px-10 xl:-mx-14 xl:px-14">
           <Link href="/" className="no-underline">
             <Logo />
             <span lang="kn" className="sr-only">ಮಂಡಿ ಸಾಥಿ</span>
           </Link>
-          <nav aria-label={all.nav.primary} className="order-3 flex w-full flex-wrap gap-2 md:order-none md:w-auto">
+          <nav aria-label={all.nav.primary} className="order-3 -mx-1 hidden w-[calc(100%+0.5rem)] gap-2 sm:flex overflow-x-auto px-1 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0">
             <a href="#demo" className={`${pill} bg-sky font-medium text-ink hover:bg-sky-strong hover:text-ink`}>{t.howItWorks}</a>
             <a href="#call" className={`${pill} bg-soft text-ink hover:bg-lime-soft hover:text-ink`}>{t.theCall}</a>
             <a href="#pooling" className={`${pill} bg-soft text-ink hover:bg-lime-soft hover:text-ink`}>{t.pooling}</a>
@@ -133,7 +133,7 @@ export async function Landing() {
             </div>
           </section>
 
-          <section id="demo" aria-labelledby="demo-title" className="scroll-mt-4 rounded-bento bg-soft p-5 sm:p-8 md:p-10">
+          <section id="demo" aria-labelledby="demo-title" className="scroll-mt-36 rounded-bento bg-soft p-5 sm:p-8 md:p-10">
             <span className="inline-flex rounded-full bg-surface px-3.5 py-1.5 text-sm">{t.walkthroughBadge}</span>
             <h2 id="demo-title" className={`${H2} mt-4 max-w-2xl`}>{t.walkthroughTitle}</h2>
             <div className="mt-8">
@@ -166,7 +166,7 @@ export async function Landing() {
             </div>
           </section>
 
-          <section id="call" aria-labelledby="call-title" className="grid scroll-mt-4 gap-5 lg:grid-cols-2">
+          <section id="call" aria-labelledby="call-title" className="grid scroll-mt-36 gap-5 lg:grid-cols-2">
             <div className="flex flex-col gap-5 rounded-bento bg-soft p-6 sm:p-8">
               <span className="self-start rounded-full bg-surface px-3.5 py-1.5 text-sm">{t.farmerBadge}</span>
               <h2 id="call-title" className={H2}>{t.callTitle}</h2>
@@ -179,7 +179,7 @@ export async function Landing() {
                 ))}
               </ol>
             </div>
-            <div id="fpo" className="relative min-h-[460px] scroll-mt-4 overflow-hidden rounded-bento bg-deep">
+            <div id="fpo" className="relative min-h-[460px] scroll-mt-36 overflow-hidden rounded-bento bg-deep">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/photos/farmers-field.jpg" alt={t.fieldsPhotoAlt} className="absolute inset-0 h-full w-full object-cover" />
               <span className="absolute right-0 top-0 rounded-bl-bento bg-surface pb-4 pl-5">
@@ -195,7 +195,7 @@ export async function Landing() {
             </div>
           </section>
 
-          <section id="pooling" aria-labelledby="pooling-title" className="grid scroll-mt-4 gap-5 md:grid-cols-[1.2fr_1fr]">
+          <section id="pooling" aria-labelledby="pooling-title" className="grid scroll-mt-36 gap-5 md:grid-cols-[1.2fr_1fr]">
             <div className="flex flex-col gap-5 rounded-bento border border-line p-6 sm:p-8">
               <h2 id="pooling-title" className={H2}>{t.poolingTitle}</h2>
               <p className="m-0 text-lg leading-relaxed text-muted">
