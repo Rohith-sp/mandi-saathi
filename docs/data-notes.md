@@ -173,4 +173,21 @@ Neither the current-day nor the history data.gov.in resource has an arrivals fie
 Hand-entered only: `npm run retail:add -- --store --crop --price <Rs/kg> --date --url [--note]`. A source URL is required. No rows were invented; the comparison on `/prices` shows an empty state until real rows are added. The mandi side uses the median of each mandi's latest fresh modal price. The share is a proxy, not the farm-gate price.
 
 ### Nearby mandis (T4.2)
-`npm run nearby -- discover | select | history` finds APMCs that report tomato, ragi or mango in the history feed in Karnataka and Andhra Pradesh, geocodes them with Ola Maps (`npm run geocode -- --input data/geo/nearby-geocode-input.json --out data/geo/nearby-geocoded.json`), and keeps those within 80 road km (straight line x 1.3) of a Kolar village. Tamil Nadu only reports "Uzhavar Sandhai" farmers' markets, which are not APMC yards and are skipped. Markets that fail a confident geocode are listed as REVIEW and are not added. To ingest AP markets, `INGEST_DISTRICTS` takes `State/District` entries, for example `Kolar,Chikkaballapur,Andhra Pradesh/Chittor`.
+`npm run nearby -- discover | select | history` finds APMCs that report tomato, ragi or mango in the history feed in Karnataka and Andhra Pradesh, geocodes them with Ola Maps (`npm run geocode -- --input data/geo/nearby-geocode-input.json --out data/geo/nearby-geocoded.json`), and keeps those within 80 road km (straight line x 1.3) of a Kolar village. Tamil Nadu only reports "Uzhavar Sandhai" farmers' markets, which are not APMC yards and are skipped. Markets that fail a confident geocode are listed as REVIEW and are not added. To ingest AP markets, `INGEST_DISTRICTS` takes `State/District` entries. Quote the value in `.env.local` because of the space: `INGEST_DISTRICTS="Kolar,Chikkaballapur,Andhra Pradesh/Annamayya"`. Madanapalle, Valmikipuram, Mulakalacheruvu, Kalikiri and Angallu are in Annamayya district since the 2022 reorganisation, not Chittoor.
+
+Run of 13 Dec 2026: 86 markets reported our crops in the last 30 days; 6 were added (16 mandis in total). Every point is an Ola geocode, not verified on the ground:
+
+| Market (feed spelling) | District | Point | Road km |
+|---|---|---|---|
+| Bagepalli APMC | Chikkaballapur | opposite the APMC yard | 69 |
+| Madanapalli APMC | Annamayya | Madanapalle town (postcode point); no yard result | 17 |
+| B.Kothakota H/Q Angallu | Annamayya | Angallu town; no yard result | 14 |
+| Valmikipuram APMC | Annamayya | Valmikipuram Market Yard | 35 |
+| Mulakalacheruvu APMC | Annamayya | Agriculture Market Yard | 31 |
+| Kalikiri APMC | Annamayya | Tomato Market Yard entrance | 58 |
+
+Not added, because Ola returned no point in the right town even after a second "market yard" query (TODO: pin by hand): Kuppam, Palamaner, Punganur, Guramkonda sub-yard (Ola returned the Valmikipuram yard), and Ramanagara, Channapatna, Kanakapura (district-level points only). "Binny Mill (FF&V) Bengaluru APMC" is the feed name for our existing "Bengaluru APMC" and was not added a second time. Gauribidanur APMC appears in the Chikkaballapur ingest as an unknown market and was not in the discovery window.
+
+Madanapalli tomato traded at a modal ₹1,600–2,400 a quintal on 5–13 Dec 2026, against ₹870–1,000 at Srinivasapur and Kolar, so from Srinivaspur it now ranks first. This is a consistent price gap, not one outlier day.
+
+Commission and market-fee constants (`COMMISSION_PCT`) are Karnataka assumptions and are applied to the AP yards as well. Known approximation.

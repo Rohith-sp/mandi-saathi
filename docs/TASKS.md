@@ -113,11 +113,12 @@ Data checked on 13 Dec before planning:
   - Add an `off_season` status to `/api/advise` (HTTP 200, spoken), with matching updates to `API.md` and the prompt. Mango is seasonal, so a December call must say so, not "no price".
   - Done when a mango call either reads options or gives the off-season line, and tur is refused like any unsupported crop.
 
-- [ ] **T4.2 More mandis.** *Mentor: "more mandis".*
+- [x] **T4.2 More mandis.** *Mentor: "more mandis".*
   - Add every APMC within `FAR_MANDI_MAX_KM` road distance that has recent prices for the pilot crops, including Andhra border markets inside 80 km.
   - Take names and locations from the feed and geocoding only.
   - Widen the ingest filter, then backfill history.
   - Done when `/api/advise` compares against every in-range mandi with a fresh price.
+  - Done 13 Dec 2026: 6 mandis added (Bagepalli; Madanapalli, Angallu, Valmikipuram, Mulakalacheruvu, Kalikiri in Annamayya), history backfilled, Annamayya in the daily ingest. Remaining: 7 in-range markets with no reliable point (Kuppam, Palamaner, Punganur, Guramkonda, Ramanagara, Channapatna, Kanakapura); see docs/data-notes.md.
 
 - [ ] **T4.3 Warehouses and the warehouse loan.** *Mentor: "fix the loan, connect warehouses".*
   - Seed the 3 in-reach WDRA warehouses with geocoded locations. Take charges from the published KSWC/CWC tariff, or keep the default marked ASSUMPTION.

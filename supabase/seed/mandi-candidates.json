@@ -148,5 +148,93 @@
     "notes": [
       "taluk_hq centroid, not the yard gate"
     ]
+  },
+  {
+    "market": "Bagepalli APMC",
+    "district": "Chikkaballapur",
+    "census_district": null,
+    "status": "ok",
+    "precision": "yard",
+    "lat": 13.785,
+    "lng": 77.7775,
+    "matchedName": "Hari Motors (Bike Workshop), Opp To APMC Yard TB Cross, Bagepalli, Karnataka, 561207, India",
+    "source": "ola-geocode (Karnataka)",
+    "score": 1,
+    "notes": [
+      "Karnataka; 69 road km (est.) from nearest Kolar village; reports tomato",
+      "13 Dec 2026: point is opposite the APMC yard (Ola address). Not yard-verified on the ground."
+    ]
+  },
+  {
+    "market": "Madanapalli APMC",
+    "district": "Annamayya",
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.561562,
+    "lng": 78.517531,
+    "matchedName": "Madanapalle 517325",
+    "source": "ola-geocode (Andhra Pradesh)",
+    "score": 1,
+    "notes": [
+      "13 Dec 2026: Ola returned only the Madanapalle town (postcode) point; yard queries found nothing in town. Town-level, not yard-verified."
+    ]
+  },
+  {
+    "market": "Mulakalacheruvu APMC",
+    "district": "Annamayya",
+    "status": "ok",
+    "precision": "yard",
+    "lat": 13.7982,
+    "lng": 78.2633,
+    "matchedName": "Agriculture Market Yard, Mulakalacheruvu",
+    "source": "ola-geocode (Andhra Pradesh)",
+    "score": 1,
+    "notes": [
+      "13 Dec 2026: Ola 'Mulakalacheruvu agricultural market yard' -> point inside the Agriculture Market Yard. Not yard-verified on the ground."
+    ]
+  },
+  {
+    "market": "Valmikipuram APMC",
+    "district": "Annamayya",
+    "status": "ok",
+    "precision": "yard",
+    "lat": 13.6478,
+    "lng": 78.6368,
+    "matchedName": "Valmikipuram Market Yard, Marripadu Road",
+    "source": "ola-geocode (Andhra Pradesh)",
+    "score": 1,
+    "notes": [
+      "13 Dec 2026: Ola 'Valmikipuram APMC market yard'. Not yard-verified on the ground."
+    ]
+  },
+  {
+    "market": "Kalikiri APMC",
+    "district": "Annamayya",
+    "status": "ok",
+    "precision": "yard",
+    "lat": 13.6526,
+    "lng": 78.8069,
+    "matchedName": "Entrance Of Tomato Market Yard, Kalikiri",
+    "source": "ola-geocode (Andhra Pradesh)",
+    "score": 1,
+    "notes": [
+      "13 Dec 2026: Ola 'Kalikiri agricultural market yard'. Not yard-verified on the ground."
+    ]
+  },
+  {
+    "market": "B.Kothakota H/Q Angallu",
+    "district": "Annamayya",
+    "census_district": null,
+    "status": "ok",
+    "precision": "town",
+    "lat": 13.6323,
+    "lng": 78.4834,
+    "matchedName": "Queens Hostel, Lakshmi Nagar, Opp. Swimming Pool, Angallu, Andhra Pradesh, 517352, India",
+    "source": "ola-geocode (Andhra Pradesh)",
+    "score": 0.8,
+    "notes": [
+      "Andhra Pradesh; 14 road km (est.) from nearest Kolar village; reports tomato",
+      "13 Dec 2026: Ola point is in Angallu town (not the yard); the feed names the market HQ as Angallu. Town-level, not yard-verified."
+    ]
   }
 ]
