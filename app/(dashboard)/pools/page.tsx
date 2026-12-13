@@ -2,14 +2,7 @@ import Link from "next/link"
 import { getOperatorFpoId, listPools } from "@/lib/data/dashboard"
 import { Badge } from "@/components/ui/badge"
 import { StatCard } from "@/components/ui/stat-card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { CALC_CONFIG } from "@/lib/calc/config"
 
 export default async function PoolsPage() {
   const fpoId = await getOperatorFpoId()
@@ -21,7 +14,7 @@ export default async function PoolsPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-ink">Pools</h1>
+          <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Pools</h1>
           <p className="text-sm text-muted-2">
             Proposed and confirmed shared truck / warehouse pools
           </p>
@@ -34,64 +27,50 @@ export default async function PoolsPage() {
         <StatCard label="Confirmed" value={confirmed} />
       </div>
 
-      <div className="overflow-x-auto rounded-card border border-line bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Pool</TableHead>
-              <TableHead className="text-center">Type</TableHead>
-              <TableHead className="text-right">Qty (qtl)</TableHead>
-              <TableHead className="text-center">Members</TableHead>
-              <TableHead className="text-center">Status</TableHead>
-              <TableHead className="text-right">Target</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {pools.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-2">
-                  No pools found. Proposed pools appear here once nearby requests match.
-                </TableCell>
-              </TableRow>
-            ) : (
-              pools.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium text-ink">
-                    <Link href={`/pools/${p.id}`} className="inline-flex min-h-11 items-center text-primary underline hover:text-primary-hover">
-                      Pool #{p.id.slice(0, 8)}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-center text-sm">
-                    <Badge tone="neutral">{p.type === "truck" ? "Truck" : "Warehouse"}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right text-sm font-medium">
-                    {p.total_qtl}
-                  </TableCell>
-                  <TableCell className="text-center text-sm">
-                    {p.member_count}
-                  </TableCell>
-                  <TableCell className="text-center text-sm">
-                    <Badge
-                      tone={
-                        p.status === "confirmed"
-                          ? "open"
-                          : p.status === "proposed" || p.status === "confirming"
-                            ? "pooled"
-                            : "neutral"
-                      }
-                    >
-                      {p.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right text-sm text-muted-2">
-                    {p.target_mandi_name || "—"}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {pools.length === 0 ? (
+        <div className="rounded-bento bg-soft p-8 text-center text-sm text-muted-2">
+          No pools found. Proposed pools appear here once nearby requests match.
+        </div>
+      ) : (
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
+          {pools.map((p) => {
+            const fillPct = Math.min(100, Math.round((p.total_qtl / CALC_CONFIG.TRUCK_CAPACITY_QTL) * 100))
+            return (
+              <li key={p.id} className="rounded-bento border border-line bg-white p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <Link href={`/pools/${p.id}`} className="inline-flex min-h-11 items-center font-heading text-lg font-semibold text-deep underline hover:text-ink">
+                    Pool #{p.id.slice(0, 8)}
+                  </Link>
+                  <Badge
+                    tone={
+                      p.status === "confirmed"
+                        ? "open"
+                        : p.status === "proposed" || p.status === "confirming"
+                          ? "pooled"
+                          : "neutral"
+                    }
+                  >
+                    {p.status}
+                  </Badge>
+                </div>
+                <p className="m-0 text-sm text-muted-2">
+                  {p.type === "truck" ? "Truck" : "Warehouse"} · {p.member_count} member(s) · Target: {p.target_mandi_name || "—"}
+                </p>
+                <div
+                  role="img"
+                  aria-label={`${p.total_qtl} of ${CALC_CONFIG.TRUCK_CAPACITY_QTL} quintals`}
+                  className="mt-4 h-2 rounded-full bg-lime-soft"
+                >
+                  <div className="h-2 rounded-full bg-deep" style={{ width: `${fillPct}%` }} />
+                </div>
+                <p className="m-0 mt-2 text-sm font-medium text-ink">
+                  {p.total_qtl} qtl <span className="font-normal text-muted-2">of {CALC_CONFIG.TRUCK_CAPACITY_QTL} qtl truck</span>
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

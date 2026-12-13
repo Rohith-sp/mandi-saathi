@@ -14,7 +14,7 @@ export default async function MapPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-bold text-ink">Requests by village</h1>
+        <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Requests by village</h1>
         <p className="text-sm text-muted-2">
           Open sale requests by village (most recent first)
         </p>
@@ -30,15 +30,15 @@ export default async function MapPage() {
           <p className="text-xs text-muted-2">Green: villages with open requests. Amber: mandis. No farmer details shown.</p>
         </div>
       ) : (
-        <div className="rounded-card border border-line bg-white p-6 text-center text-sm text-muted-2">
+        <div className="rounded-bento bg-soft p-6 text-center text-sm text-muted-2">
           No map locations available yet. The list below still shows open requests.
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-card border border-line bg-white">
+      <div className="overflow-x-auto rounded-bento border border-line bg-white p-2">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-line bg-section">
+            <tr className="border-b border-line bg-soft">
               <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-2">Village</th>
               <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-2">Crop</th>
               <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-2">Qty</th>

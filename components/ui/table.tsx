@@ -6,7 +6,7 @@ const Table = React.forwardRef<
   React.ComponentPropsWithoutRef<"table">
 >(({ className, ...props }, ref) => {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-bento border border-line">
       <table
         ref={ref}
         className={cn("w-full text-sm caption-bottom", className)}
@@ -24,7 +24,7 @@ const TableHeader = React.forwardRef<
   return (
     <thead
       ref={ref}
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("[&_tr]:border-0", className)}
       {...props}
     />
   )
@@ -38,7 +38,7 @@ const TableBody = React.forwardRef<
   return (
     <tbody
       ref={ref}
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn("", className)}
       {...props}
     />
   )
@@ -52,7 +52,7 @@ const TableFooter = React.forwardRef<
   return (
     <tfoot
       ref={ref}
-      className={cn("border-t bg-section [&_tr]:border-b", className)}
+      className={cn("border-t bg-soft", className)}
       {...props}
     />
   )
@@ -67,7 +67,7 @@ const TableRow = React.forwardRef<
     <tr
       ref={ref}
       className={cn(
-        "border-b border-line transition-colors hover:bg-section data-[state=selected]:bg-primary-tint",
+        "border-t border-line transition-colors hover:bg-soft data-[state=selected]:bg-primary-tint",
         className
       )}
       {...props}
@@ -84,7 +84,7 @@ const TableHead = React.forwardRef<
     <th
       ref={ref}
       className={cn(
-        "h-11 px-4 text-left text-xs font-semibold uppercase tracking-wider text-muted-2 bg-section whitespace-nowrap",
+        "h-11 px-4 text-left text-xs font-medium text-muted-2 bg-soft whitespace-nowrap",
         className
       )}
       {...props}

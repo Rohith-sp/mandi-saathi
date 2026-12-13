@@ -17,13 +17,19 @@ module.exports = {
         "input-line": "#D1D5DB",
         muted: { DEFAULT: "#374151", 2: "#4B5563" },
         "on-dark": { DEFAULT: "#F9FAFB", muted: "#C9D3CD", faint: "#A7B3AC" },
+        // Bento redesign (13 Dec): lime and soft-blue blocks on a grey-green canvas.
+        lime: { DEFAULT: "#D9F26B", soft: "#EEF2E5" },
+        sky: { DEFAULT: "#DCE4FB", strong: "#8FA8F2" },
+        canvas: "#E9ECE6",
+        soft: "#F1F3EE",
+        "deep": "#14532D",
       },
       fontFamily: {
         heading: ["var(--font-heading)", "system-ui", "sans-serif"],
         sans: ["var(--font-body)", "system-ui", "sans-serif"],
         kn: ["var(--font-kn)", "var(--font-body)", "sans-serif"],
       },
-      borderRadius: { card: "14px" },
+      borderRadius: { card: "14px", bento: "28px", shell: "36px" },
       keyframes: {
         "demo-in": {
           from: { opacity: "0", transform: "translateY(8px)" },

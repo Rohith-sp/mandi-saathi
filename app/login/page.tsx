@@ -5,6 +5,7 @@ import { createBrowserClient } from "@/lib/supabase/browser"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { DEMO_LOGIN } from "@/lib/demo-login"
+import { Logo } from "@/components/brand/logo"
 
 function describeAuthError(err: { message: string; status?: number }): string {
   const msg = err.message.toLowerCase()
@@ -92,42 +93,28 @@ export default function LoginPage() {
   }
 
   const inputCls =
-    "h-11 w-full rounded-lg border border-input-line bg-white px-3 text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+    "min-h-11 w-full rounded-xl border border-input-line bg-white px-3 text-ink outline-none focus-visible:border-deep focus-visible:ring-2 focus-visible:ring-deep"
   const tabCls = (active: boolean) =>
-    `min-h-11 flex-1 rounded-md px-3 text-sm font-medium transition-colors ${
-      active ? "bg-primary text-white" : "text-muted hover:bg-section"
+    `min-h-11 flex-1 rounded-full px-3 text-sm font-medium transition-colors ${
+      active ? "bg-deep text-white" : "text-muted hover:bg-white"
     }`
 
   return (
-    <div className="min-h-screen bg-white md:grid md:grid-cols-2">
-      <div className="bg-ink px-6 py-10 text-on-dark md:flex md:flex-col md:justify-center md:px-14">
-        <Link href="/" className="mb-6 flex w-fit items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-heading text-sm font-bold">
-            MS
-          </span>
-          <span className="font-heading text-lg font-semibold">Mandi Saathi</span>
-        </Link>
-        <h1 className="font-heading text-3xl font-bold leading-tight md:text-4xl">
-          See what each selling option leaves in the farmer&apos;s hand.
-        </h1>
-        <ul className="mt-6 space-y-3 text-sm text-on-dark-muted md:text-base">
-          <li>Farmer sale requests from your FPO, in one list.</li>
-          <li>Nearby farmers pooled for shared trucks and warehouses.</li>
-          <li>Latest mandi prices with freshness shown.</li>
-        </ul>
-      </div>
-
-      <div className="flex items-center justify-center px-6 py-10">
-        <div className="w-full max-w-sm">
-          <Link href="/" className="mb-4 inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-ink">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-3 sm:p-6">
+      <div className="grid w-full max-w-5xl gap-3 lg:grid-cols-[minmax(0,28rem)_1fr]">
+        <div className="rounded-shell bg-white p-6 sm:p-8">
+          <Link href="/" aria-label="Mandi Saathi home" className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep">
+            <Logo />
+          </Link>
+          <Link href="/" className="mt-4 flex min-h-11 w-fit items-center text-sm font-medium text-muted hover:text-ink">
             ← Back to home
           </Link>
-          <h2 className="font-heading text-2xl font-bold text-ink">Operator sign in</h2>
+          <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Operator sign in</h1>
           <p className="mt-1 text-sm text-muted-2">FPO Operator Dashboard</p>
 
           {sent ? (
             <div className="mt-6 space-y-4">
-              <div role="status" className="rounded-lg border border-line bg-primary-tint p-4 text-sm text-ink">
+              <div role="status" className="rounded-bento bg-lime-soft p-4 text-sm text-ink">
                 Login link sent to <span className="font-medium">{email}</span>.
                 Open it in this browser to continue.
               </div>
@@ -137,21 +124,21 @@ export default function LoginPage() {
                   setSent(false)
                   setPassword("")
                 }}
-                className="min-h-11 w-full rounded-lg border border-input-line font-medium text-ink hover:bg-section"
+                className="min-h-11 w-full rounded-full border border-input-line font-medium text-ink hover:bg-soft"
               >
                 Back to login
               </button>
             </div>
           ) : (
             <>
-              <div className="mt-6 rounded-lg border border-line bg-section p-4 text-sm">
-                <p className="m-0 font-semibold text-ink">Try the demo dashboard</p>
-                <p className="m-0 mt-1 text-muted-2">Sample data, read-only. FPO operators use their own login below.</p>
+              <div className="mt-6 rounded-bento bg-lime p-5 text-sm text-ink">
+                <p className="m-0 font-semibold">Try the demo dashboard</p>
+                <p className="m-0 mt-1">Sample data, read-only. FPO operators use their own login below.</p>
                 <dl className="m-0 mt-3 grid grid-cols-[5.5rem_1fr] gap-y-1">
-                  <dt className="text-muted-2">Email</dt>
-                  <dd className="m-0 break-all font-medium text-ink">{DEMO_LOGIN.email}</dd>
-                  <dt className="text-muted-2">Password</dt>
-                  <dd className="m-0 break-all font-medium text-ink">{DEMO_LOGIN.password}</dd>
+                  <dt>Email</dt>
+                  <dd className="m-0 break-all font-medium">{DEMO_LOGIN.email}</dd>
+                  <dt>Password</dt>
+                  <dd className="m-0 break-all font-medium">{DEMO_LOGIN.password}</dd>
                 </dl>
                 <button
                   type="button"
@@ -161,13 +148,13 @@ export default function LoginPage() {
                     setPassword(DEMO_LOGIN.password)
                     setError("")
                   }}
-                  className="mt-3 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
+                  className="mt-3 inline-flex min-h-11 items-center rounded-full bg-deep px-5 font-medium text-white transition-colors hover:bg-ink"
                 >
                   Fill in the demo login
                 </button>
               </div>
 
-              <div role="group" aria-label="Sign-in method" className="mb-6 mt-6 flex rounded-lg border border-line p-1">
+              <div role="group" aria-label="Sign-in method" className="mb-6 mt-6 flex rounded-full bg-soft p-1">
                 <button
                   type="button"
                   aria-pressed={mode === "magic"}
@@ -230,7 +217,7 @@ export default function LoginPage() {
                 )}
 
                 {error && (
-                  <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                  <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
                     {error}
                   </div>
                 )}
@@ -238,7 +225,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="min-h-11 w-full rounded-lg bg-primary font-medium text-white transition-colors hover:bg-primary-hover disabled:bg-muted-2/60"
+                  className="min-h-11 w-full rounded-full bg-deep font-medium text-white transition-colors hover:bg-ink disabled:bg-muted-2/60"
                 >
                   {loading
                     ? "Signing in..."
@@ -253,6 +240,11 @@ export default function LoginPage() {
           <p className="mt-6 text-sm text-muted-2">
             An operator account is required. Ask your FPO admin to add your email.
           </p>
+        </div>
+
+        <div className="hidden overflow-hidden rounded-bento bg-deep lg:relative lg:block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/photos/tomato-farm.jpg" alt="" className="absolute inset-0 h-full w-full rounded-bento object-cover" />
         </div>
       </div>
     </div>

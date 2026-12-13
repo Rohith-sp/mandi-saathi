@@ -33,7 +33,7 @@ export default async function RequestsPage({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold text-ink">Sale Requests</h1>
+          <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Sale Requests</h1>
           <p className="text-sm text-muted-2">
             Farmer sale requests from your FPO
           </p>
@@ -60,7 +60,7 @@ export default async function RequestsPage({
             id="filter-status"
             name="status"
             defaultValue={filters.status ?? ""}
-            className="h-11 rounded-lg border border-input-line bg-white px-3 text-sm text-ink"
+            className="min-h-11 rounded-xl border border-input-line bg-white px-3 text-sm text-ink"
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -77,7 +77,7 @@ export default async function RequestsPage({
         <StatCard label="Pooled on this page" value={pooledOnPage} />
       </div>
 
-      <div className="overflow-x-auto rounded-card border border-line bg-white">
+      <div className="overflow-x-auto rounded-bento border border-line bg-white p-2">
         <Table>
           <TableHeader>
             <TableRow>
@@ -121,7 +121,7 @@ export default async function RequestsPage({
                   </TableCell>
                   <TableCell className="text-center text-sm">
                     {r.pool_interest === true ? (
-                      <span className="text-primary font-medium">Yes</span>
+                      <span className="text-deep font-medium">Yes</span>
                     ) : r.pool_interest === false ? (
                       <span className="text-muted-2">No</span>
                     ) : (
@@ -141,7 +141,7 @@ export default async function RequestsPage({
       {(result.page > 1 || result.hasMore) && (
         <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
           {result.page > 1 ? (
-            <Link href={requestsHref(filters, result.page - 1)} className="inline-flex min-h-11 items-center font-medium text-primary underline">
+            <Link href={requestsHref(filters, result.page - 1)} className="inline-flex min-h-11 items-center font-medium text-deep underline">
               Previous
             </Link>
           ) : (
@@ -149,7 +149,7 @@ export default async function RequestsPage({
           )}
           <span className="text-muted-2">Page {result.page}</span>
           {result.hasMore ? (
-            <Link href={requestsHref(filters, result.page + 1)} className="inline-flex min-h-11 items-center font-medium text-primary underline">
+            <Link href={requestsHref(filters, result.page + 1)} className="inline-flex min-h-11 items-center font-medium text-deep underline">
               Next
             </Link>
           ) : (

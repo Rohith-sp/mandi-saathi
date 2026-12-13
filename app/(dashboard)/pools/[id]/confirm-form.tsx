@@ -109,10 +109,10 @@ export function ConfirmPoolForm({ poolId }: { poolId: string }) {
         />
       </div>
       {error && (
-        <div role="alert" className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</div>
+        <div role="alert" className="text-sm text-red-700 bg-red-50 p-3 rounded-xl">{error}</div>
       )}
       {resultMsg && (
-        <div className="text-sm text-primary bg-primary-tint p-3 rounded-lg">{resultMsg}</div>
+        <div className="text-sm text-deep bg-lime-soft p-3 rounded-xl">{resultMsg}</div>
       )}
       <Button type="submit" disabled={submitting} className="w-full">
         {submitting ? "Starting calls..." : "Confirm pool and notify members"}

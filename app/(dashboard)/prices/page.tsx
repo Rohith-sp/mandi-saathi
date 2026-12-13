@@ -59,7 +59,7 @@ export default async function PricesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-bold text-ink">Mandi Prices</h1>
+        <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Mandi Prices</h1>
         <p className="text-sm text-muted-2">Latest modal price per crop per mandi, with 4-week forecast range</p>
       </div>
 
@@ -69,7 +69,7 @@ export default async function PricesPage() {
         <StatCard label="With forecast" value={withForecast} />
       </div>
 
-      <div className="overflow-x-auto rounded-card border border-line bg-white">
+      <div className="overflow-x-auto rounded-bento border border-line bg-white p-2">
         <Table>
           <TableHeader>
             <TableRow>
