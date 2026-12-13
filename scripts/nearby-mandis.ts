@@ -52,7 +52,7 @@ async function page(params: Record<string, string>, offset: number): Promise<Rec
   u.searchParams.set("format", "json")
   u.searchParams.set("limit", String(PAGE))
   u.searchParams.set("offset", String(offset))
-  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v)
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(`filters[${k}]`, v)
   let last: unknown
   for (let a = 1; a <= 4; a++) {
     try {
