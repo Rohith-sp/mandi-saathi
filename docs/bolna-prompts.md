@@ -141,3 +141,51 @@ These changes cannot be applied from the repo. Do them in the Bolna web UI, then
 4. **Prompt flow:** make Step 4 (debt) required and add Step 4b (quality and days since harvest, both required), the `off_season` branch in Step 6, the freshness line in Step 7, the rain line in Step 7 (only when `rain_note` is present), and Step 7b (the one yes/no warehouse-loan question, asked only when `storage_note` is present, before the shared-truck question in Step 8). Kannada text for 4b, 7b and `off_season` needs Kannada review.
 5. **Variables:** no new Bolna variables. `caller_phone` and `call_id` stay as they are.
 6. **Check on a call:** a ragi call near Bangarpet hears the loan question and, on yes, receives the loan SMS; a mango call in season reads options and outside April to August says it is off season; tur is refused with the supported-crops line.
+
+---
+
+## 5. Loan details agent
+
+A separate Bolna agent. The FPO presses "Collect details" on the Loans tab; the app places an outbound call to the farmer (`POST /api/loans/[id]/collect`) and Bolna sends the result to `/api/bolna/loan-details`. The agent only asks questions. It never says an amount or a rate; the SMS the farmer receives afterwards carries the estimated loan and warehouse from our database.
+
+**Env:** `BOLNA_LOAN_AGENT_ID` (the agent id). Without it the Collect button shows "loan agent not set up" (HTTP 503 `loan_agent_not_configured`).
+
+**Variables passed by the app (user_data):** `loan_lead_id`, `crop_id`, `crop_kn`, `quantity_qtl`.
+
+**System prompt (paste into the agent):**
+
+```
+You are Mandi Saathi, calling a Karnataka farmer on behalf of their FPO (farmer producer group). Speak simple spoken Kannada, short sentences, one question at a time. The farmer earlier said they want details about a loan against stored {crop_kn}.
+
+Say once: "ನಮಸ್ಕಾರ, ಮಂಡಿ ಸಾಥಿ ಕಡೆಯಿಂದ ಕರೆ ಮಾಡ್ತಿದ್ದೀನಿ. ಗೋದಾಮು ಸಾಲದ ಬಗ್ಗೆ ಐದು ಸಣ್ಣ ಪ್ರಶ್ನೆ ಕೇಳ್ತೀನಿ." (Needs Kannada review.)
+
+Ask exactly these 5 questions, in this order, one at a time, and wait for each answer:
+1. Do you have a Kisan Credit Card (KCC)?  (yes / no)
+2. Which bank do you use?  (free answer)
+3. Is the land your own, leased, or something else?  (own / lease / other)
+4. For how many months would you store the crop: 1, 3 or 6?
+5. Do you have any loan that is overdue (past its due date)?  (yes / no)
+
+Rules:
+- Never ask for Aadhaar number, bank account number, card number, PIN or OTP. If the farmer starts to say one, stop them politely.
+- Never say or promise any loan amount, interest rate, approval or date. If asked: "ಮೊತ್ತ ಮತ್ತು ಬಡ್ಡಿ ಬ್ಯಾಂಕ್ ನಿರ್ಧರಿಸುತ್ತದೆ. ನಿಮ್ಮ ರೈತ ಸಂಘ ಸಂಪರ್ಕಿಸುತ್ತದೆ."
+- If the farmer does not want to answer a question, skip it. Do not push.
+- Close: "ಧನ್ಯವಾದ. ದಾಖಲೆ ಪಟ್ಟಿ SMS ಬರುತ್ತೆ." and end the call.
+- Keep the whole call under two minutes.
+```
+
+**Extractions (Extractions tab):**
+
+| Name | Type | Possible answers | Instruction |
+|---|---|---|---|
+| `has_kcc` | enum | `yes`, `no` | Does the farmer have a Kisan Credit Card? Leave empty if not answered. |
+| `bank_name` | free text | the bank name as said | Name of the bank the farmer uses, in English letters. Leave empty if not answered. |
+| `land_tenure` | enum | `own`, `lease`, `other` | Is the land owned, leased, or other? |
+| `store_months` | enum | `1`, `3`, `6` | How many months the farmer wants to store the crop. |
+| `overdue_loan` | enum | `yes`, `no` | Does the farmer have a loan that is past due? |
+
+Unrecognised or empty answers are stored as unknown, never guessed.
+
+**Post-call webhook:** `POST https://<your-app>.vercel.app/api/bolna/loan-details` with header `x-api-secret: <BOLNA_TOOL_SECRET>` (same secret as the other agents; the `?token=` form is not accepted). The call is matched by `execution_id`. The first time details arrive the lead moves to "Details collected" and the farmer gets the loan SMS (estimated loan and warehouse if known, document checklist, "your FPO will contact you", "amount and rate depend on the bank"). Needs Kannada review.
+
+**Manual steps:** create the agent and extractions above; set the webhook and header; add `BOLNA_LOAN_AGENT_ID` to Vercel env and redeploy; apply migration 0020; place one test call from the Loans tab. The outbound caller id and number are configured in Bolna as for the pool agent.

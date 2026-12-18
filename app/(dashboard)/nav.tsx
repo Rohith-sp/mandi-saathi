@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, ClipboardList, LayoutDashboard, Layers, LineChart, MapPin } from "lucide-react"
+import { BarChart3, ClipboardList, LayoutDashboard, Layers, Landmark, LineChart, MapPin } from "lucide-react"
 
 const NAV = [
   { href: "/overview", Icon: LayoutDashboard },
@@ -11,6 +11,7 @@ const NAV = [
   { href: "/prices", Icon: LineChart },
   { href: "/map", Icon: MapPin },
   { href: "/analytics", Icon: BarChart3 },
+  { href: "/loans", Icon: Landmark },
 ] as const
 
 export function DashboardNav({ label, labels }: { label: string; labels: Record<string, string> }) {

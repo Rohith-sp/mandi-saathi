@@ -51,6 +51,7 @@ export default async function DashboardLayout({
               "/prices": t.nav.prices,
               "/map": t.nav.map,
               "/analytics": t.nav.analytics,
+              "/loans": t.nav.loans,
             }}
           />
         </div>

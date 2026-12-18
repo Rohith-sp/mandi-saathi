@@ -238,3 +238,28 @@ export function weatherWarningSms({
   ].join("\n")
   return { kind: "weather", to, body, segments: ucs2Segments(body.length) }
 }
+
+/**
+ * SMS after the loan agent has collected the farmer's details. The estimated loan and the
+ * warehouse come from the DB (the engine's storage_note), never from the call. Lines for
+ * unknown values are left out. Kannada plus a short English line; wording needs native review.
+ */
+export function loanDetailsSmsTemplate(inputs: {
+  to: string
+  estimatedLoanRs: number | null
+  warehouse: string | null
+  hasKcc: boolean | null
+}): { kind: "loan_details"; to: string; body: string; segments: number } {
+  const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`
+  const kcc = inputs.hasKcc === false ? "" : ", KCC (ಇದ್ದರೆ)"
+  const lines = ["ಮಂಡಿ ಸಾಥಿ ಸಾಲ: ವಿವರ ಸಿಕ್ಕಿದೆ."]
+  if (inputs.estimatedLoanRs != null) lines.push(`ಅಂದಾಜು ಸಾಲ ${rs(inputs.estimatedLoanRs)}`)
+  if (inputs.warehouse) lines.push(`ಗೋದಾಮು: ${inputs.warehouse}`)
+  lines.push(
+    `ದಾಖಲೆ: ಆಧಾರ್, RTC/ಪಹಣಿ, ಪಾಸ್‌ಬುಕ್${kcc}`,
+    "ರೈತ ಸಂಘ ಸಂಪರ್ಕಿಸುತ್ತದೆ. ಮೊತ್ತ, ಬಡ್ಡಿ ಬ್ಯಾಂಕ್ ಅವಲಂಬಿತ.",
+    `Docs: Aadhaar, RTC, passbook${inputs.hasKcc === false ? "" : ", KCC"}. FPO will call. Amount, rate depend on bank.`,
+  )
+  const body = lines.join("\n")
+  return { kind: "loan_details", to: inputs.to, body, segments: ucs2Segments(body.length) }
+}
