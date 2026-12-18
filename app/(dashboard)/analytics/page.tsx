@@ -51,7 +51,7 @@ function Heatmap({ cells, t, label }: { cells: SeasonCell[]; t: T; label: Label 
                   <div
                     key={w}
                     title={c ? fmt(t.cellTitle, { w, idx: c.priceIndex, avg: inr(c.avgModalRsPerQtl), years: c.years }) : fmt(t.cellEmpty, { w })}
-                    className="h-7 min-w-[5px] flex-1 rounded-[2px] bg-soft"
+                    className="h-7 min-w-0 flex-1 rounded-[2px] bg-soft"
                     style={c ? { backgroundColor: cellColor(c.priceIndex) } : undefined}
                   />
                 )

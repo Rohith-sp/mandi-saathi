@@ -37,9 +37,11 @@ export default async function PoolDetailPage({
         ? "bg-sky text-ink"
         : "bg-soft text-muted"
   const mandiPoint = pool.target_mandi_point
-  const located = members.filter((m) => m.village_point && m.quantity_qtl > 0)
+  // Farmers who said no are not on the truck, so they pay nothing.
+  const riding = members.filter((m) => m.response !== "no" && m.quantity_qtl > 0)
+  const located = riding.filter((m) => m.village_point)
   const split =
-    pool.type === "truck" && mandiPoint && located.length > 0 && located.length === members.filter((m) => m.quantity_qtl > 0).length
+    pool.type === "truck" && mandiPoint && located.length > 0 && located.length === riding.length
       ? splitPoolTruckCost(
           located.map((m) => ({
             id: m.id,
