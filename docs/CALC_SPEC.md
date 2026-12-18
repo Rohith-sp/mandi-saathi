@@ -89,6 +89,22 @@ share = truck(d) * q / poolQty
 net   = gross - COMMISSION_PCT*gross - share
 ```
 
+### 4.3.1 Pool truck-cost split (dashboard only, `lib/calc/pool-split.ts`)
+Not spoken on calls; `sell_far_pooled` above is unchanged.
+```
+order     = members by road km to the mandi, farthest first (ties by id)
+road km   = haversine * ROAD_FACTOR
+route     = pickup1 -> pickup2 -> ... -> pickupN -> mandi
+pickupKm  = road km from previous pickup to this member (first pickup: 0)
+mainKm    = road km from the last pickup to the mandi
+trucks    = max(1, ceil(poolQtl / TRUCK_CAPACITY_QTL))   // pools are capped at one truck; this only guards
+mainCost  = truck(mainKm) * trucks
+mainShare = mainCost * q / poolQtl
+pickupRs  = TRUCK_COST_PER_KM * pickupKm
+total_i   = round(mainShare) + round(pickupRs)
+```
+Sum of all members' totals equals round(mainCost + TRUCK_COST_PER_KM * sum(pickupKm)), the whole route cost. The rounding remainder is added to the largest member's main share. A member pays only the leg that reaches them.
+
 ### 4.4 store_loan (storable crops only)
 Requires both a forecast and a warehouse within reach.
 ```

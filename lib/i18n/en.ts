@@ -231,6 +231,15 @@ export const en = {
     membersError: "Could not load members. Refresh to try again.",
     memberCount: "{n} member(s)",
     responses: { pending: "Pending", yes: "Yes", no: "No", none: "No answer" },
+    split: {
+      title: "Truck cost split",
+      farmer: "Farmer",
+      qtl: "Qtl",
+      share: "Truck share",
+      pickup: "Pickup",
+      total: "Total",
+      note: "Each farmer pays for their truck space plus the extra km to reach them. Estimate from straight-line distance, not a quote.",
+    },
     confirmTitle: "Confirm pool",
   },
   confirm: {
