@@ -91,8 +91,7 @@ export async function POST(req: Request) {
       const result = await sendSms({
         to: phone,
         body: sms.body,
-        // sms_log.kind is free text; the client's kind union predates 'loan_details'.
-        kind: "loan_details" as never,
+        kind: "loan_details",
         farmerId: request?.farmer_id,
         supabase,
       })

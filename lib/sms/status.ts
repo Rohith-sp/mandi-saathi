@@ -91,11 +91,9 @@ export async function refreshSmsStatuses({
       if (status !== row.status && status !== "queued") patch.status = status
       if (status === "delivered") patch.delivered_at = checkedAt
       if (status === "failed") patch.error = "gateway_state_failed"
-      // delivered_at/last_checked_at reach generated types after `npm run db:types`
-      // runs against a DB with migration 0022; until then the cast is needed.
       const { error: upErr } = await supabase
         .from("sms_log")
-        .update(patch as never)
+        .update(patch)
         .eq("id", row.id)
       if (upErr) result.errors++
       else if (patch.status) result.updated++

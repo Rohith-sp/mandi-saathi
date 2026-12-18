@@ -125,11 +125,7 @@ export async function POST(req: Request) {
       `call-complete: unknown execution id (to ${maskPhone(telephony_data?.to_number)})`
     )
     try {
-      // Newer than lib/supabase/types.ts (migration 0021), so typed here.
-      const unmatched = (supabase as unknown as {
-        from(t: string): { insert(row: object): PromiseLike<{ error: unknown }> }
-      }).from("bolna_unmatched_webhooks")
-      const { error: storeError } = await unmatched.insert({
+      const { error: storeError } = await supabase.from("bolna_unmatched_webhooks").insert({
         execution_id: callId,
         agent_id: body.agent_id ?? null,
         extracted_data: extracted_data ?? null,

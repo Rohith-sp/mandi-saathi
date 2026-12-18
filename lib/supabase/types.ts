@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      bolna_unmatched_webhooks: {
+        Row: {
+          agent_id: string | null
+          execution_id: string
+          extracted_data: Json | null
+          id: string
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          execution_id: string
+          extracted_data?: Json | null
+          id?: string
+          received_at?: string
+        }
+        Update: {
+          agent_id?: string | null
+          execution_id?: string
+          extracted_data?: Json | null
+          id?: string
+          received_at?: string
+        }
+        Relationships: []
+      }
       crop_aliases: {
         Row: {
           alias: string
@@ -182,6 +207,76 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      loan_leads: {
+        Row: {
+          bank_name: string | null
+          created_at: string
+          details_call_id: string | null
+          estimated_loan_rs: number | null
+          fpo_id: string
+          has_kcc: boolean | null
+          id: string
+          land_tenure: string | null
+          notes: string | null
+          overdue_loan: boolean | null
+          sale_request_id: string
+          status: string
+          store_months: number | null
+          updated_at: string
+          warehouse_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bank_name?: string | null
+          created_at?: string
+          details_call_id?: string | null
+          estimated_loan_rs?: number | null
+          fpo_id: string
+          has_kcc?: boolean | null
+          id?: string
+          land_tenure?: string | null
+          notes?: string | null
+          overdue_loan?: boolean | null
+          sale_request_id: string
+          status?: string
+          store_months?: number | null
+          updated_at?: string
+          warehouse_name?: string | null
+        }
+        Update: {
+          bank_name?: string | null
+          created_at?: string
+          details_call_id?: string | null
+          estimated_loan_rs?: number | null
+          fpo_id?: string
+          has_kcc?: boolean | null
+          id?: string
+          land_tenure?: string | null
+          notes?: string | null
+          overdue_loan?: boolean | null
+          sale_request_id?: string
+          status?: string
+          store_months?: number | null
+          updated_at?: string
+          warehouse_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_leads_fpo_id_fkey"
+            columns: ["fpo_id"]
+            isOneToOne: false
+            referencedRelation: "fpos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_leads_sale_request_id_fkey"
+            columns: ["sale_request_id"]
+            isOneToOne: true
+            referencedRelation: "sale_requests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mandis: {
         Row: {
@@ -564,29 +659,35 @@ export type Database = {
       sms_log: {
         Row: {
           created_at: string
+          delivered_at: string | null
           error: string | null
           farmer_id: string | null
           id: string
           kind: string
+          last_checked_at: string | null
           provider_id: string | null
           status: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          delivered_at?: string | null
           error?: string | null
           farmer_id?: string | null
           id?: string
           kind: string
+          last_checked_at?: string | null
           provider_id?: string | null
           status: string
         }
         Update: {
           created_at?: string
+          delivered_at?: string | null
           error?: string | null
           farmer_id?: string | null
           id?: string
           kind?: string
+          last_checked_at?: string | null
           provider_id?: string | null
           status?: string
         }
@@ -669,6 +770,48 @@ export type Database = {
           wdra_registered?: boolean
         }
         Relationships: []
+      }
+      weather_alerts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          district: string
+          fpo_id: string
+          id: string
+          recipients: number
+          sent_on: string
+          taluk: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          district: string
+          fpo_id: string
+          id?: string
+          recipients?: number
+          sent_on: string
+          taluk?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          district?: string
+          fpo_id?: string
+          id?: string
+          recipients?: number
+          sent_on?: string
+          taluk?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weather_alerts_fpo_id_fkey"
+            columns: ["fpo_id"]
+            isOneToOne: false
+            referencedRelation: "fpos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       weather_daily: {
         Row: {
