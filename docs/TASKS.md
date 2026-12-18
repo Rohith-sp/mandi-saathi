@@ -103,7 +103,7 @@ Data checked on 13 Dec before planning:
 - The history feed has an `arrivals` field (used today only for dedupe). Neither feed has a grade field we use.
 - Warehouses: 1 in the DB (KSWC Bangarpet). The WDRA Karnataka list has 79 warehouses; 3 are within reach of Kolar (KSWC Bangarpet, CWC RV Layout, CWC Bangalore-I).
 
-- [ ] **T4.1 Mango in, tur out.** *Mentor: "instead of tur add mango".*
+- [x] **T4.1 Mango in, tur out.** *Mentor: "instead of tur add mango".*
   - First, check that mango has prices at Kolar-area mandis (Srinivasapur first) and in which months.
   - Migration 0012 adds an `active` flag to `crops`, turns tur off and adds mango with `storable = false`. Keep the tur row, because prices and requests point to it. Take mango transit loss from the NABCONS report, the same source as tomato.
   - Update together:
@@ -112,6 +112,7 @@ Data checked on 13 Dec before planning:
     - the landing page's "Pilot crops" line and the deck.
   - Add an `off_season` status to `/api/advise` (HTTP 200, spoken), with matching updates to `API.md` and the prompt. Mango is seasonal, so a December call must say so, not "no price".
   - Done when a mango call either reads options or gives the off-season line, and tur is refused like any unsupported crop.
+  - Done 18 Dec 2026: mango active, tur off (migration 0012), `off_season` status in `/api/advise`. Remaining: the Bolna supported-crops line and extraction enum are a manual step in the Bolna UI.
 
 - [x] **T4.2 More mandis.** *Mentor: "more mandis".*
   - Add every APMC within `FAR_MANDI_MAX_KM` road distance that has recent prices for the pilot crops, including Andhra border markets inside 80 km.
@@ -120,20 +121,22 @@ Data checked on 13 Dec before planning:
   - Done when `/api/advise` compares against every in-range mandi with a fresh price.
   - Done 13 Dec 2026: 6 mandis added (Bagepalli; Madanapalli, Angallu, Valmikipuram, Mulakalacheruvu, Kalikiri in Annamayya), history backfilled, Annamayya in the daily ingest. Remaining: 7 in-range markets with no reliable point (Kuppam, Palamaner, Punganur, Guramkonda, Ramanagara, Channapatna, Kanakapura); see docs/data-notes.md.
 
-- [ ] **T4.3 Warehouses and the warehouse loan.** *Mentor: "fix the loan, connect warehouses".*
+- [x] **T4.3 Warehouses and the warehouse loan.** *Mentor: "fix the loan, connect warehouses".*
   - Seed the 3 in-reach WDRA warehouses with geocoded locations. Take charges from the published KSWC/CWC tariff, or keep the default marked ASSUMPTION.
   - Re-check `LOAN_MIN` and `LOAN_RATE_PA` against a current bank source, with a citation in `CALC_SPEC.md`.
   - Add a `storage_note` to the advise output, modelled on `debt_note`. It covers the loan amount, interest, quintals a pooled deposit needs (`pool_qty_for_loan`) and `loan_covers_debt`. The call reads it whenever the crop is storable and a warehouse is in reach, after the options. The ranking stays as it is (no recommendation).
   - Prove that the warehouse-pool path in `lib/pooling/group.ts` forms a pool and confirms it end to end.
   - Show warehouses on the dashboard map and pool pages.
   - Done when a ragi call near Bangarpet hears the loan line, and a pooled ragi deposit reaches `LOAN_MIN` in a test.
+  - Done 18 Dec 2026: 3 WDRA warehouses seeded (0014, 0018), `storage_note` in advise, warehouse pool rule in `lib/pooling/group.ts` with tests, warehouses on pool pages. `LOAN_MIN` and `LOAN_RATE_PA` stay documented ASSUMPTIONS (see CALC_SPEC 4.4). Remaining: KSWC Bangarpet tariff is unpublished (fee shown as not confirmed); Bolna prompt line for the loan is a manual step.
 
-- [ ] **T4.4 Freshness and quality in the call.** *Mentor: "how fresh is the crop", "quality".*
+- [x] **T4.4 Freshness and quality in the call.** *Mentor: "how fresh is the crop", "quality".*
   - Add two skippable questions: quality (good / medium / low) and days since harvest.
   - Quality picks which price the engine uses from the day's data: max for good, modal for medium, min for low. No new constant is needed.
   - Freshness removes options that take longer than the crop's remaining shelf life; a pool waits for its sale week. Take shelf life from an NHB/ICAR source, or leave a TODO and skip that filter.
   - Store both on `sale_requests` and show them on the Requests page.
   - Done when the golden tests cover each grade and a stale-lot case.
+  - Done 18 Dec 2026: quality and days-since-harvest stored on `sale_requests` (migration 0013), quality picks the price, shelf-life filter in CALC_SPEC section 9. Remaining: the two skippable questions must be set in the Bolna UI by hand.
 
 - [x] **T4.5 Weather and season in forecasts.** *Mentor: "forecasting using weather and seasons".*
   - Seasonality already exists: forecasts are per ISO week. Say so in docs and the deck.
@@ -152,7 +155,7 @@ Data checked on 13 Dec before planning:
   - Done when the Prices page shows at least one dated retail row for each pilot crop.
   - Done 2026-12-13: tomato (BigBasket 32, DMart 31, Swiggy Instamart 38, via the rozmo.in tracker because store pages refuse automated reads), ragi flour (BigBasket 88; flour, not grain), mango Neelam (BigBasket 122, off season). Sources and caveats are in each row's note.
 
-- [ ] **T4.7 Analytics page.** *Mentor: "big data analytics", "Ministry of Agriculture data".*
+- [x] **T4.7 Analytics page.** *Mentor: "big data analytics", "Ministry of Agriculture data".*
   - Add a dashboard page built from SQL views over the full price history:
     - seasonality heatmap (crop × week);
     - price spread between mandis;
@@ -160,8 +163,9 @@ Data checked on 13 Dec before planning:
     - arrivals against price (store `arrivals` from the history feed in a new column).
   - Credit AGMARKNET (Ministry of Agriculture) as the source. Do not call it "big data" in the deck: it is about 40k rows.
   - Done when the page loads at 360 px and every chart cites its source and date range.
+  - Done 18 Dec 2026: `/analytics` has seasonality, spread, volatility, arrivals (empty until an arrivals export is loaded) and the price-gap proof (tomato, Kolar mandis, 365 days).
 
-- [ ] **T4.8 Mascot.** An original SVG character for Mandi Saathi.
+- [x] **T4.8 Mascot.** An original SVG character for Mandi Saathi.
   - Use it in the landing hero, the walkthrough phone avatar, the login page, the favicon/OG image and empty states.
   - Done when it renders sharp at 32 px and 360 px wide.
-
+  - Done 18 Dec 2026: headset mascot is the logo, favicon and link-preview mark, with subtle motion. Remaining: confirm on a real phone at 32 px.

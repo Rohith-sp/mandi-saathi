@@ -26,9 +26,9 @@ All live in `lib/calc/config.ts`. Values marked ASSUMPTION are placeholders unti
 | `POOL_RADIUS_KM` | 15 | |
 | `FAR_MANDI_MAX_KM` | 80 | Mandis beyond this are ignored |
 | `WAREHOUSE_COST_PER_QTL_MONTH` | 25.18 | Default when `warehouses.charge_per_qtl_month` is null. Lowest published CWC Bengaluru-region ragi rate (category 1090, ₹12.59 per bag up to 50 kg per month, 2 bags per quintal), CWC tariff circular effective 1 Apr 2026, before the 30% farmer rebate. Migration 0018 sets the two CWC warehouses from the same circular; KSWC Bangarpet has no public tariff and uses this default. |
-| `LOAN_RATE_PA` | 0.07 | e-NWR pledge-loan rate (WDRA FAQ, see 4.4 sources) |
+| `LOAN_RATE_PA` | 0.07 | ASSUMPTION. 7% is the interest-subvention rate for KCC holders (loans up to Rs 3 lakh, up to 6 months); other loans are MCLR-linked (see 4.4 sources) |
 | `LOAN_LTV` | 0.75 | 25% margin on e-NWR loans (WDRA FAQ) |
-| `LOAN_MIN` | 100000 | SBI agri pledge-loan minimum (WDRA FAQ) |
+| `LOAN_MIN` | 100000 | ASSUMPTION. Rs 1 lakh minimum is bank-dependent; no published source found (see 4.4 sources) |
 | `STORE_MONTHS` | 1 | Horizon for the store option (4 weeks) |
 | `PRICE_STALE_DAYS` | 7 | Mandis with older prices are excluded |
 | `HEAVY_RAIN_MM_PER_DAY` | 64.5 | IMD "heavy rain" threshold, mm in 24 h (section 11) |
@@ -126,7 +126,7 @@ Flags:
 
 If not eligible alone, the option is still returned with `requires_pool: true`.
 
-Sources for the loan constants: WDRA e-Kisan Upaj Nidhi FAQ (https://wdra.gov.in/faqs-e-kisan-upaj-nidhi): SBI agri pledge loan minimum Rs 1 lakh (Q8), 25% margin on e-NWR loans (so LTV 0.75, Q4), up to Rs 3 lakh at 7% subject to interest subvention. `LOAN_MIN`, `LOAN_RATE_PA` and `LOAN_LTV` are unchanged. The storage charge default is the CWC proxy in section 2, not any warehouse's own fee. A warehouse without `warehouses.charge_per_qtl_month` (today KSWC Bangarpet) gets `storage_charge_confirmed: false`, and the loan SMS says its fee is not confirmed and shows the amount only as an estimate. The `store_loan` net for such a warehouse also uses the proxy. Set `charge_per_qtl_month` when the real tariff is known.
+Sources for the loan constants: WDRA e-Kisan Upaj Nidhi FAQ (https://wdra.gov.in/faqs-e-kisan-upaj-nidhi): SBI agri pledge loan minimum Rs 1 lakh (Q8), 25% margin on e-NWR loans (so LTV 0.75, Q4), up to Rs 3 lakh at 7% subject to interest subvention. `LOAN_MIN`, `LOAN_RATE_PA` and `LOAN_LTV` are unchanged. `LOAN_RATE_PA` and `LOAN_MIN` are ASSUMPTIONS: 7% is the interest-subvention rate for KCC holders on loans up to Rs 3 lakh for up to 6 months, otherwise the rate is MCLR-linked; the Rs 1 lakh minimum depends on the bank and has no published source. Sources checked: https://wdra.gov.in/faqs-e-kisan-upaj-nidhi and https://sbi.co.in/web/agri-rural/agriculture-banking/miscellaneous-activities/produce-marketing-loan. The storage charge default is the CWC proxy in section 2, not any warehouse's own fee. A warehouse without `warehouses.charge_per_qtl_month` (today KSWC Bangarpet) gets `storage_charge_confirmed: false`, and the loan SMS says its fee is not confirmed and shows the amount only as an estimate. The `store_loan` net for such a warehouse also uses the proxy. Set `charge_per_qtl_month` when the real tariff is known.
 
 ### 4.5 storage_note (information, not a ranked option)
 For a storable crop with a warehouse in reach, `/api/advise` returns `storage_note` whether or not a forecast exists. It never changes the ranking. Fields: warehouse name, `distance_km` (rounded), `loan_rupees = LOAN_LTV * q * P`, `interest_rupees` for `STORE_MONTHS`, `storage_charge_rupees = charge * q * STORE_MONTHS`, `storage_charge_confirmed` (false when the warehouse has no published fee and the charge uses the `WAREHOUSE_COST_PER_QTL_MONTH` proxy), `pool_qty_for_loan`, `loan_eligible_alone`, `loan_covers_debt` (only when debt > 0) and an English `say` line. `P` is the quality-picked local price (section 8). Tomato and mango never get one.

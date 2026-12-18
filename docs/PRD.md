@@ -47,11 +47,11 @@ The FPO (Farmer Producer Organisation) operator uses a web dashboard to review p
 - Truck booking with real transporters (the operator records it manually).
 - A farmer-facing app or text input. Farmer input is voice only. Exception (fallback, see `docs/PLAN_B.md`): one public web page where the farmer verifies their phone by OTP and then speaks to the same agent in the browser; results still go by SMS.
 - Price prediction beyond historical percentile ranges. No ML model training.
-- Covering every crop and district. The demo dataset uses one district cluster and 3 crops.
+- Covering every crop and district. The demo dataset uses one district cluster and 3 active crops (ragi, tomato, mango).
 
 ## 5. Scope for the prototype
 
-Demo dataset (an example, not a product limit): Kolar-area mandis, crops ragi, tur and tomato, Kannada as the call language. These were chosen because they cover both cases: tomato (perishable, where a shared truck matters) and ragi/tur (storable, where the warehouse loan matters).
+Demo dataset (an example, not a product limit): Kolar-area mandis, crops ragi, tomato and mango (tur is inactive, kept only for old rows), Kannada as the call language. These were chosen because they cover both cases: tomato (perishable, where a shared truck matters) and ragi (storable, where the warehouse loan matters).
 
 ## 6. Functional requirements
 

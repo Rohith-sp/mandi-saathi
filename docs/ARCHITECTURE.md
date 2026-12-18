@@ -40,22 +40,24 @@ mandi-saathi/
 │  │  ├─ bolna/call-complete/route.ts
 │  │  ├─ bolna/pool-response/route.ts
 │  │  ├─ cron/pools/route.ts
+│  │  ├─ missed-call/route.ts   missed-call trigger, warms advise
 │  │  ├─ pools/[id]/confirm/route.ts
 │  │  └─ health/route.ts
-│  ├─ (dashboard)/            requests, pools, prices pages
+│  ├─ (dashboard)/            requests, pools, prices, map, analytics pages (analytics: seasonality, spread, volatility, arrivals, price-gap proof)
 │  └─ login/
 ├─ lib/
 │  ├─ calc/                   pure functions, no I/O (config.ts, options.ts, confidence.ts, rank.ts)
-│  ├─ data/                   Supabase queries (server-only)
+│  ├─ data/                   Supabase queries (server-only): advise, dashboard, analytics, retail, weather
+│  ├─ analytics/              pure helpers: price-gap proof (shared with `npm run gap`), per-crop freshness
 │  ├─ pooling/                grouping algorithm (pure) + persistence
 │  ├─ sms/                    SMS client (Android gateway) + templates
 │  ├─ bolna/                  outbound call client, payload types
 │  ├─ auth.ts                 secret checks
 │  └─ supabase/               server and browser clients
-├─ scripts/                   ingest-prices.ts, backfill-prices.ts, compute-forecasts.ts, seed.ts
+├─ scripts/                   ingest-prices.ts, backfill-prices.ts, compute-forecasts.ts, seed.ts, price-gap.ts (`npm run gap`), add-retail-price.ts (retail_prices table)
 ├─ supabase/migrations/
 ├─ tests/                     vitest: calc golden tests, pooling, route tests with mocked DB
-├─ .github/workflows/         ci.yml, ingest.yml, forecasts.yml, pools.yml
+├─ .github/workflows/         ci.yml, ingest.yml (manual only), forecasts.yml, pools.yml, keep-warm.yml (pings GET /api/advise every 5 min)
 └─ docs/
 ```
 
