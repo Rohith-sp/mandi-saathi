@@ -59,7 +59,11 @@ export async function sendSms({
         "Content-Type": "application/json",
         Authorization: `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`,
       },
-      body: JSON.stringify({ textMessage: { text: body }, phoneNumbers: [target] }),
+      body: JSON.stringify({
+        textMessage: { text: body },
+        phoneNumbers: [target],
+        withDeliveryReport: true,
+      }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       cache: "no-store",
     })

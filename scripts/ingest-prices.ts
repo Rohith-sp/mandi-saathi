@@ -1,9 +1,16 @@
 import { createServiceClient } from "../lib/supabase/service"
-import { CALC_CONFIG, UPSERT_CHUNK_SIZE } from "../lib/calc/config"
+import { CALC_CONFIG, CROPS, UPSERT_CHUNK_SIZE } from "../lib/calc/config"
 import { kolkataDate, MS_PER_DAY } from "../lib/calc/time"
 import { normalizeName } from "../lib/geo/places"
 import { chunk, cleanPriceFields, dedupePriceRows, type RawPriceFields } from "../lib/ingest/clean"
 import { DATA_GOV_HISTORY_RESOURCE_ID } from "../lib/ingest/source"
+import {
+  emptyDropped,
+  mergeRun,
+  summarizeIngest,
+  type CropRunCounts,
+  type DroppedCounts,
+} from "../lib/ingest/summary"
 
 /**
  * Daily mandi price ingestion from data.gov.in.
@@ -102,7 +109,12 @@ export async function ingestPrices({
   skipped: number
   unknownMarkets: string[]
   unknownCommodities: string[]
+  dropped: DroppedCounts
+  perCrop: Record<string, CropRunCounts>
 }> {
+  const dropped = emptyDropped()
+  const perCrop: Record<string, CropRunCounts> = {}
+  const cropCounts = (id: string) => (perCrop[id] ??= { sourceRows: 0, accepted: 0 })
   let upserted = 0
   let skipped = 0
   let fetched = 0
@@ -150,6 +162,7 @@ export async function ingestPrices({
     for (const row of rows) {
       const cropId = aliasMap.get(row.commodity.trim().toLowerCase())
       if (!cropId) {
+        dropped.unmappedCommodity++
         // Commodity not mapped in crop_aliases; data.gov.in spellings differ
         // (e.g. "Ragi(Finger Millet)"), so report them instead of dropping silently.
         if (!unknownCommodities.includes(row.commodity)) {
@@ -162,7 +175,9 @@ export async function ingestPrices({
       const mandiKey = `${row.market.trim().toLowerCase()}|${district.toLowerCase()}`
       const normalizedKey = `${normalizeName(row.market)}|${district.toLowerCase()}`
       const mandiId = mandiMap.get(mandiKey) ?? (historical ? normalizedMandis.get(normalizedKey) : undefined)
+      cropCounts(cropId).sourceRows++
       if (!mandiId) {
+        dropped.unknownMarket++
         if (!unknownMarkets.includes(row.market)) {
           unknownMarkets.push(row.market)
           log(`Unknown market (not in mandis table): ${row.market} (${district})`)
@@ -173,6 +188,7 @@ export async function ingestPrices({
       const clean = cleanPriceFields(row)
       if (!clean.ok) {
         log(`Dropped ${row.market} ${row.commodity} ${row.arrival_date}: ${clean.reason}`)
+        dropped.invalidPriceOrDate++
         skipped++
         continue
       }
@@ -182,6 +198,7 @@ export async function ingestPrices({
         continue
       }
 
+      cropCounts(cropId).accepted++
       const destination = historical ? history : pending
       destination.push({
         mandi_id: mandiId,
@@ -245,6 +262,7 @@ export async function ingestPrices({
   // so the first seen row wins (docs/API.md cleaning rules).
   async function upsertRows(rows: PriceUpsert[], historical: boolean) {
     const unique = dedupePriceRows(rows)
+    dropped.duplicates += rows.length - unique.length
     skipped += rows.length - unique.length
     for (const batch of chunk(unique, UPSERT_CHUNK_SIZE)) {
       const { error, count } = await supabase
@@ -270,7 +288,7 @@ export async function ingestPrices({
   if (fetched > 0 && pending.length + history.length === 0) {
     throw new Error(`all ${fetched} fetched rows were dropped or failed to upsert`)
   }
-  return { upserted, skipped, unknownMarkets, unknownCommodities }
+  return { upserted, skipped, unknownMarkets, unknownCommodities, dropped, perCrop }
 }
 
 if (require.main === module) {
@@ -294,9 +312,37 @@ if (require.main === module) {
 
   const historyResourceId = process.env.DATA_GOV_HISTORY_RESOURCE_ID || undefined
   ;(async () => {
+    let total = { dropped: emptyDropped(), perCrop: {} as Record<string, CropRunCounts> }
+    let failure: unknown
     for (const [st, districts] of byState) {
-      await ingestPrices({ apiKey, resourceId, historyResourceId, state: st, districts, supabase })
+      try {
+        const r = await ingestPrices({ apiKey, resourceId, historyResourceId, state: st, districts, supabase })
+        total = mergeRun(total, r)
+      } catch (err) {
+        failure ??= err
+      }
     }
+    // Summary prints even after a failure, so the log shows what was written.
+    const activeCropIds = Object.keys(CROPS).filter((id) => CROPS[id].active)
+    const since = kolkataDate(new Date(Date.now() - 30 * MS_PER_DAY))
+    const withHistory = new Set<string>()
+    for (const id of activeCropIds) {
+      const { count } = await supabase
+        .from("prices")
+        .select("crop_id", { count: "exact", head: true })
+        .eq("crop_id", id)
+        .gte("price_date", since)
+      if ((count ?? 0) > 0) withHistory.add(id)
+    }
+    const { lines, emptyCrops } = summarizeIngest({
+      activeCropIds,
+      perCrop: total.perCrop,
+      dropped: total.dropped,
+      cropsWithRecentHistory: withHistory,
+    })
+    for (const line of lines) console.log(line)
+    if (failure) throw failure
+    if (emptyCrops.length) throw new Error(`no source rows for in-season crops: ${emptyCrops.join(", ")}`)
   })().catch((err) => {
     console.error("Ingestion failed:", err.message)
     process.exit(1)
