@@ -106,7 +106,10 @@ Other statuses (still HTTP 200 so the agent can speak them):
 { "status": "needs_clarification", "field": "quality" }
 { "status": "no_price" }
 { "status": "off_season", "crop": "mango" }
+{ "status": "temporary_error" }
 ```
+
+`temporary_error`: a database error while resolving the village or loading prices, forecasts, pool or warehouse data. Returned as 200 instead of a 500 so the call does not break; the agent apologises and asks for a missed call later.
 
 `off_season`: the crop has season months (mango, April to August) and there is no fresh price outside them. In season with no price it stays `no_price`. The agent says the crop is not in season and ends the price talk.
 

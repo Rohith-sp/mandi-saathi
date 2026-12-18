@@ -509,3 +509,20 @@ describe("POST /api/advise: M4 statuses and fields", () => {
     expect(tomato.storage_note).toBeNull()
   })
 })
+
+describe("POST /api/advise DB failure", () => {
+  it("returns 200 temporary_error instead of a 500 when the village lookup throws", async () => {
+    vi.stubEnv("BOLNA_TOOL_SECRET", "test-secret")
+    mocks.resolveVillage.mockRejectedValue(new Error("db down"))
+    const res = await POST(new Request("http://localhost/api/advise", {
+      method: "POST",
+      headers: { "x-api-secret": "test-secret" },
+      body: JSON.stringify({
+        crop: "ragi", quantity_quintals: "10", village: "Kolar",
+        quality: "good", days_since_harvest: "3", debt_rupees: "0",
+      }),
+    }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ status: "temporary_error" })
+  })
+})

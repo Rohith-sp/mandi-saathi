@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { GET, POST } from "../app/api/missed-call/route"
 import { callBackMissedCaller, callerFromRequest } from "../lib/missed-call"
@@ -103,6 +104,10 @@ describe("callBackMissedCaller", () => {
     mocks.bolnaOutboundCall.mockResolvedValue({ success: false, error: "Bolna API 402" })
     expect(await callBackMissedCaller("+919876543210")).toBe("failed")
     expect(db.update).toHaveBeenCalledWith({ status: "failed", call_id: null })
+    // Released claim: migration 0021 makes claim_missed_call ignore status 'failed'.
+    expect(readFileSync("supabase/migrations/0021_missed_call_ignore_failed.sql", "utf8")).toMatch(
+      /status <> 'failed'/,
+    )
   })
 
   it("fails safely when the claim query errors or the agent id is missing", async () => {

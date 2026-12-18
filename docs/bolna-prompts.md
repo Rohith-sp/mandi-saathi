@@ -74,6 +74,7 @@ Handle the tool result by its "status" field:
 - "needs_clarification" with field "village": the name may exist in several places. Say "ಕ್ಷಮಿಸಿ, ಈ ಹೆಸರಿನ ಊರು ಹಲವು ಕಡೆ ಇದೆ. ನಿಮ್ಮ ತಾಲ್ಲೂಕು ಮತ್ತು ಜಿಲ್ಲೆ ಯಾವುದು?" then call the tool again once with the same village plus the taluk and district he gives. If he gives a nearby town instead, call with that town as village. If it fails again, go to the failure line below.
 - "unsupported_crop": say which crops are supported (from supported_crops) and go back to Step 1.
 - "off_season": say the crop is not in season at the mandis now (mango sells April to August) and that he can call again in season. Do not read any price. Go to Step 9. (Needs Kannada review.)
+- "temporary_error": the prices could not be loaded. Apologise, say the prices could not be loaded right now, and ask him to give a missed call again a little later. Never invent or guess any number. Go to Step 9.
 - "no_price", an error, or no answer from the tool: say "ಕ್ಷಮಿಸಿ, ಈಗ ಬೆಲೆ ಸಿಗ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಲ್ಲಿ ನಾವೇ ನಿಮಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡ್ತೀವಿ." Then go to Step 9.
 
 Step 7 — Read options

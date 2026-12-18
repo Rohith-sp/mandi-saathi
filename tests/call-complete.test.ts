@@ -114,12 +114,18 @@ describe("Bolna execution webhook", () => {
       pool_qty_for_loan: 67,
       loan_eligible_alone: false,
     }
-    function setup(row: object) {
+    // update() resolves on .eq() for plain updates; the conditional "yes" write chains
+    // .eq().or().select() and returns the rows it changed (none when another webhook won).
+    function setup(row: object, changedRows: { id: string }[] = [{ id: "request-1" }]) {
       const find = vi.fn().mockReturnValue({ maybeSingle: async () => ({ data: row }) })
-      const update = vi.fn().mockReturnValue({ eq: async () => ({ error: null }) })
+      const select = vi.fn().mockResolvedValue({ data: changedRows, error: null })
+      const or = vi.fn().mockReturnValue({ select })
+      const update = vi.fn().mockReturnValue(
+        Object.assign(Promise.resolve({ error: null }), { eq: () => Object.assign(Promise.resolve({ error: null }), { or }) }),
+      )
       mocks.createServiceClient.mockReturnValue({ from: () => ({ select: () => ({ eq: find }), update }) })
       mocks.findMemberByCallId.mockResolvedValue({ data: null, error: null })
-      return update
+      return Object.assign(update, { or })
     }
     const call = (loan: unknown) =>
       POST(webhook({ id: "exec-3", status: "completed", extracted_data: { loan_interest: loan }, conversation_duration: 50 }))
@@ -132,7 +138,9 @@ describe("Bolna execution webhook", () => {
       const update = setup(row())
       const response = await call("yes")
       expect(response.status).toBe(200)
-      expect(update).toHaveBeenCalledWith({ loan_interest: "yes", call_duration_s: 50 })
+      expect(update).toHaveBeenCalledWith({ call_duration_s: 50 })
+      expect(update).toHaveBeenCalledWith({ loan_interest: "yes" })
+      expect(update.or).toHaveBeenCalledWith("loan_interest.is.null,loan_interest.neq.yes")
       expect(mocks.sendSms).toHaveBeenCalledTimes(1)
       const arg = mocks.sendSms.mock.calls[0][0]
       expect(arg.kind).toBe("loan")
@@ -170,8 +178,15 @@ describe("Bolna execution webhook", () => {
     })
 
     it("repeat yes does not resend", async () => {
-      setup(row({ loan_interest: "yes" }))
+      setup(row({ loan_interest: "yes" }), [])
       await call("yes")
+      expect(mocks.sendSms).not.toHaveBeenCalled()
+    })
+
+    it("concurrent yes: the webhook that changed no row sends nothing", async () => {
+      // Both read loan_interest = null, but the conditional update matched no row for this one.
+      setup(row(), [])
+      expect((await call("yes")).status).toBe(200)
       expect(mocks.sendSms).not.toHaveBeenCalled()
     })
 
@@ -179,6 +194,31 @@ describe("Bolna execution webhook", () => {
       setup(row())
       mocks.sendSms.mockRejectedValue(new Error("gateway down"))
       expect((await call("yes")).status).toBe(200)
+    })
+  })
+
+  it("unknown execution id: stores ids and extraction only, no phone or transcript, and returns 200", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null })
+    const find = vi.fn().mockReturnValue({ maybeSingle: async () => ({ data: null }) })
+    mocks.createServiceClient.mockReturnValue({
+      from: (table: string) => (table === "bolna_unmatched_webhooks" ? { insert } : { select: () => ({ eq: find }) }),
+    })
+    mocks.findMemberByCallId.mockResolvedValue({ data: null, error: null })
+
+    const response = await POST(webhook({
+      id: "ghost-1",
+      agent_id: "agent-9",
+      status: "completed",
+      transcript: "secret words",
+      telephony_data: { to_number: "+919876543210" },
+      extracted_data: { loan_interest: "yes" },
+    }))
+
+    expect(response.status).toBe(200)
+    expect(insert).toHaveBeenCalledWith({
+      execution_id: "ghost-1",
+      agent_id: "agent-9",
+      extracted_data: { loan_interest: "yes" },
     })
   })
 })
