@@ -105,6 +105,7 @@ export async function POST(req: Request) {
 
   const supabase = createServiceClient()
 
+  try {
   // 4. Village (round trip 1)
   const resolved = await resolveVillage({ supabase, villageName: village, district, taluk })
   if (!resolved?.location) {
@@ -214,4 +215,9 @@ export async function POST(req: Request) {
   )
 
   return NextResponse.json(responseBody)
+  } catch {
+    // A DB error must not become a 500 mid-call: the agent speaks temporary_error. No PII logged.
+    console.error("/api/advise: temporary_error (data load failed)")
+    return NextResponse.json({ status: "temporary_error" })
+  }
 }

@@ -86,6 +86,7 @@ export async function callBackMissedCaller(phone: string): Promise<MissedCallRes
       .from("missed_calls")
       .update({ status: result.success ? "placed" : "failed", call_id: result.callId ?? null })
       .eq("id", claimId)
+    // status 'failed' releases the claim: claim_missed_call ignores failed rows (migration 0021).
     if (!result.success) console.error(`missed-call: Bolna call failed for ${maskPhone(phone)}: ${result.error}`)
     return result.success ? "placed" : "failed"
   } catch {

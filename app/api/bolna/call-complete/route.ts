@@ -56,6 +56,7 @@ const callCompleteSchema = z.object({
   execution_id: executionId.optional(),
   id: z.union([executionId, z.number().int().nonnegative().transform(String)]).optional(),
   status: z.string().max(100).optional(),
+  agent_id: z.string().max(200).nullish(),
   conversation_duration: duration,
   extracted_data: z.preprocess(
     flattenExtractions,
@@ -118,10 +119,25 @@ export async function POST(req: Request) {
   }
 
   if (!existing) {
-    // Unknown execution id: Bolna retries are harmless.
+    // Unknown execution id: keep the extraction (ids only, no transcript or phone) so the
+    // data is not lost. Never fails the webhook: Bolna retries are harmless.
     console.warn(
       `call-complete: unknown execution id (to ${maskPhone(telephony_data?.to_number)})`
     )
+    try {
+      // Newer than lib/supabase/types.ts (migration 0021), so typed here.
+      const unmatched = (supabase as unknown as {
+        from(t: string): { insert(row: object): PromiseLike<{ error: unknown }> }
+      }).from("bolna_unmatched_webhooks")
+      const { error: storeError } = await unmatched.insert({
+        execution_id: callId,
+        agent_id: body.agent_id ?? null,
+        extracted_data: extracted_data ?? null,
+      })
+      if (storeError) console.error("call-complete: storing unmatched webhook failed")
+    } catch {
+      console.error("call-complete: storing unmatched webhook failed")
+    }
     return NextResponse.json({ ok: true })
   }
 
@@ -135,7 +151,8 @@ export async function POST(req: Request) {
     updates.pool_interest = pi === "yes" ? true : pi === "no" ? false : null
   }
   const loanAnswer = extracted_data?.loan_interest
-  if (loanAnswer !== undefined) updates.loan_interest = loanAnswer
+  // A "yes" is written separately below with a condition, so concurrent webhooks cannot both send the SMS.
+  if (loanAnswer !== undefined && loanAnswer !== "yes") updates.loan_interest = loanAnswer
   const durationSeconds = body.conversation_duration ?? telephony_data?.duration
   if (durationSeconds != null) {
     updates.call_duration_s = durationSeconds
@@ -148,13 +165,25 @@ export async function POST(req: Request) {
     }
   }
 
-  // Loan SMS: a yes to the warehouse-loan question, once per request.
-  // SMS failure never fails the webhook (sendSms never throws; guard anyway).
-  if (loanAnswer === "yes" && existing.loan_interest !== "yes") {
-    try {
-      await sendLoanSms(supabase, existing)
-    } catch {
-      console.error("call-complete: loan sms failed")
+  // Loan SMS: a yes to the warehouse-loan question, once per request. The update only
+  // matches a row whose loan_interest is not already "yes", so of two concurrent
+  // webhooks exactly one changes the row and sends. SMS failure never fails the webhook.
+  if (loanAnswer === "yes") {
+    const { data: changed, error } = await supabase
+      .from("sale_requests")
+      .update({ loan_interest: "yes" })
+      .eq("id", existing.id)
+      .or("loan_interest.is.null,loan_interest.neq.yes")
+      .select("id")
+    if (error) {
+      return NextResponse.json({ error: "db_update_failed" }, { status: 500 })
+    }
+    if (changed && changed.length > 0) {
+      try {
+        await sendLoanSms(supabase, existing)
+      } catch {
+        console.error("call-complete: loan sms failed")
+      }
     }
   }
 
