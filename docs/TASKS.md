@@ -84,7 +84,7 @@ Keep warehouse eligibility, whole-tur price ingestion, and forecast validation a
 - [ ] **T3.1 Feature freeze 10 Dec.** Only bug fixes after this.
 - [ ] **T3.2 Field validation.** 2–3 calls with farmers or an FPO person; note their reaction and any cost constants they correct; update `lib/calc/config.ts` if they give real numbers.
 - [~] **T3.3 Demo video (2–3 min).** Shot list in `docs/demo-script.md`. Split screen: phone call + dashboard. Script: farmer call → options → SMS → request on dashboard → pool forms → confirm → member phone rings → SMS.
-- [x] **T3.4 README + deck update.** Architecture image, how to run, test results, backtest coverage. [Demo deck](mandi-saathi-demo.pptx).
+- [x] **T3.4 README + deck update.** Architecture image, how to run, test results, backtest coverage. The deck now lives outside the repo.
 - [ ] **T3.5 Submit by 12 Dec.** 13 Dec is buffer.
 
 ## Cut order if late

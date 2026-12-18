@@ -77,14 +77,14 @@ openssl rand -hex 24   # run four times
 Do (a) first. Add (b) or (c) for free calls.
 
 - [ ] **(a) Farmer calls in.** Attach an inbound number to the advice agent in Bolna (its telephony settings). Print that number on the SMS and the demo card.
-- [x] **(b) Missed call from the gateway phone (demo).** Set up 12 Dec with MacroDroid on the gateway phone:
-  - Trigger: Call Missed (Any Number).
-  - Action 1: Wait Before Next Action, 15 seconds (lets the phone's network wake up).
-  - Action 2: HTTP Request, GET `https://<your-url>/api/missed-call?token=<MISSED_CALL_SECRET>&phone={call_number}`.
-  - On OPPO/ColorOS, give MacroDroid background data, unrestricted battery and auto launch, and lock it in recents. Otherwise the request fails with `UnknownHostException`.
-  - MacroDroid's free tier allows 5 macros; the 7-day trial is for Pro. After the trial ends, press "Test macro" once to confirm the HTTP Request action still works.
-  - **Fallback 1: Automate (LlamaLab).** Free up to 30 blocks; this flow needs about 4: call missed, delay 15 s, HTTP request, loop back. Use the same URL.
-  - **Fallback 2: no auto-callback.** A team member opens the same URL in a browser, with the farmer's number as `phone`. Or the farmer calls the Bolna number directly. The missed call is only a convenience; the advice and pool flows do not depend on it.
+- [x] **(b) Missed call from the gateway phone (demo).** Set up 12 Dec with MacroDroid; its Pro trial ends 19 Dec, so from 19 Dec the gateway phone uses **Automate (LlamaLab, free up to 30 blocks)** with the same URL:
+  - Copy the token from the old MacroDroid macro first (it is `MISSED_CALL_SECRET`).
+  - Install Automate, allow Phone and Call log permissions.
+  - New flow, 4 blocks in a loop: (1) wait for an incoming call and store the caller number in `num` (the gateway phone never answers, so every incoming call is a missed call); (2) Delay 15 s (lets the farmer hang up and the network wake up); (3) HTTP request, GET `https://<your-url>/api/missed-call?token=<MISSED_CALL_SECRET>&phone={num}`; (4) back to block 1. Block names vary by version; search "call incoming", "delay", "HTTP request".
+  - Start the flow. On OPPO/ColorOS give Automate background data, unrestricted battery and auto launch, and lock it in recents. Otherwise the request fails with `UnknownHostException`.
+  - Disable or uninstall the MacroDroid macro so one missed call does not fire twice (the 10-minute cooldown would block the second, but keep it clean).
+  - Old MacroDroid setup, for reference: trigger Call Missed (Any Number); Wait 15 s; HTTP Request GET with `{call_number}`.
+- **Fallback 2: no auto-callback.** A team member opens the same URL in a browser, with the farmer's number as `phone`. Or the farmer calls the Bolna number directly. The missed call is only a convenience; the advice and pool flows do not depend on it.
 - [ ] **(c) Missed call via a provider (later).** Buy a number from Exotel, Knowlarity or MyOperator. Point its missed-call webhook at the same URL. If it cannot set a token, put `?token=` in the URL. Tell Claude the provider so the field names can be checked.
 - Check (b): ring the gateway phone from your own phone and hang up. Within about a minute Bolna calls you. In Supabase run `select phone, status, created_at from missed_calls order by created_at desc limit 5;`. The row should say `placed`. Ringing again within 10 minutes should do nothing, and the fourth callback in a day is ignored.
 - If the row says `failed`, check `BOLNA_ADVICE_AGENT_ID` and the Bolna account balance. If no row appears, check the secret and the number format in the Vercel logs.

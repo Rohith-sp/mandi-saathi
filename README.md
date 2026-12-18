@@ -9,7 +9,7 @@ Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-l
 
 Try the dashboard with the public demo login shown on the sign-in page. It is read-only and sees only sample data in a separate "Demo FPO (sample data)"; real operators sign in with their own accounts.
 
-[Demo deck (PowerPoint)](docs/mandi-saathi-demo.pptx) · [Recording script](docs/demo-script.md)
+[Recording script](docs/demo-script.md)
 
 ## Architecture
 
@@ -174,7 +174,7 @@ This is a prototype for one district. Known limitations:
 | [Design](docs/DESIGN.md) | UI design tokens |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents and contributors |
 
-Progress log: [PROGRESS.md](PROGRESS.md).
+Progress checklist: [docs/TASKS.md](docs/TASKS.md).
 
 ## Team
 
