@@ -211,6 +211,17 @@ export const en = {
       "No arrivals data loaded. The data.gov.in daily and history feeds carry prices only, with no arrivals field, so this chart stays empty until an AGMARKNET export that includes arrivals is loaded.",
     arrLegend: "{n} months. Right = more arrivals, up = higher price.",
     arrAria: "{crop} monthly arrivals against price",
+    gapTitle: "Would a nearby mandi have paid more?",
+    gapSub: "{crop}, {qtl} quintal load, {district} district mandis, since {since}.",
+    gapMandi: "Mandi",
+    gapDays: "Days compared",
+    gapMore: "Nearby paid more",
+    gapOver: "Gain over ₹{thr}/qtl",
+    gapMedian: "Median extra per {qtl}-qtl load",
+    gapBest: "Most often best",
+    gapEmpty: "Not enough days with prices at both the local and a nearby mandi to compare.",
+    gapNote:
+      "Method: for each day the local mandi has a price, the farmer's take-home there is compared with the best other mandi within the far-mandi limit that reported a price the same day. Same-day modal prices, after commission, transit loss and a truck of the farmer's own. Truck cost is an estimate (CALC_SPEC). Median extra can be negative, meaning the local mandi usually paid more.",
   },
   poolDetail: {
     notFound: "Pool not found",

@@ -1,4 +1,4 @@
-import { ANALYTICS_SOURCE, getAnalytics, type ArrivalsPoint, type SeasonCell, type SpreadPoint } from "@/lib/data/analytics"
+import { ANALYTICS_SOURCE, getAnalytics, getPriceGap, type ArrivalsPoint, type SeasonCell, type SpreadPoint } from "@/lib/data/analytics"
 
 import { CROPS } from "@/lib/calc/config"
 import { fmt, type Dict } from "@/lib/i18n"
@@ -127,7 +127,7 @@ function ArrivalsScatter({ crop, points, t, label }: { crop: string; points: Arr
 }
 
 export default async function AnalyticsPage() {
-  const [raw, { t: all }] = await Promise.all([getAnalytics(), getT()])
+  const [raw, gap, { t: all }] = await Promise.all([getAnalytics(), getPriceGap(), getT()])
   const t = all.analytics
   const label: Label = (id) => all.crops[id as keyof typeof all.crops] ?? id
   const a = {
@@ -216,6 +216,45 @@ export default async function AnalyticsPage() {
           </div>
         )}
         <Source from={a.arrivals[0]?.month ?? null} to={a.arrivals.at(-1)?.month ?? null} t={t} />
+      </section>
+
+      <section className="rounded-bento border border-line bg-white p-5 sm:p-6">
+        <h2 className="font-heading text-xl font-semibold text-ink">{t.gapTitle}</h2>
+        <p className="text-sm text-muted-2">
+          {fmt(t.gapSub, { crop: label(gap.cropId), qtl: gap.qtl, district: gap.district, since: gap.since })}
+        </p>
+        {gap.rows.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-2">{t.gapEmpty}</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[34rem] text-sm">
+              <thead>
+                <tr className="text-left text-xs font-semibold uppercase tracking-wider text-muted-2">
+                  <th className="py-2 pr-3">{t.gapMandi}</th>
+                  <th className="py-2 pr-3 text-right">{t.gapDays}</th>
+                  <th className="py-2 pr-3 text-right">{t.gapMore}</th>
+                  <th className="py-2 pr-3 text-right">{fmt(t.gapOver, { thr: gap.thresholdRsPerQtl })}</th>
+                  <th className="py-2 pr-3 text-right">{fmt(t.gapMedian, { qtl: gap.qtl })}</th>
+                  <th className="py-2">{t.gapBest}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gap.rows.map((r) => (
+                  <tr key={r.mandiId} className="border-t border-line">
+                    <td className="py-2 pr-3 text-ink">{r.mandiName}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{r.days}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{r.farBetterPct}%</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{r.gainOver.pct}%</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{inr(r.medianGainRs)}</td>
+                    <td className="py-2 text-ink">{r.mostOftenBest ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-muted-2">{t.gapNote}</p>
+        <Source from={gap.since} to={raw.lastDate} t={t} />
       </section>
     </div>
   )

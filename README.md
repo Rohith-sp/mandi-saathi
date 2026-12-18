@@ -128,7 +128,7 @@ npm run geocode      # geocode mandis
 
 ## Test status
 
-- Lint, typecheck, and 210 tests pass (2026-12-12).
+- Lint, typecheck, and 273 tests pass (2026-12-18).
 - Production build passes with `npm run build -- --webpack`.
 - Forecast backtest (2026-12-12): **93.4%** (1,097 of 1,174) held-out 2026 prices fell inside the P10–P90 band (target 70–90%, so bands are slightly cautious). Tomato has the most history; ragi forecasts exist for Chintamani APMC only. Details in [data-notes.md](docs/data-notes.md).
 - Voice test pass: see [test-log.md](docs/test-log.md).
@@ -151,7 +151,7 @@ This is a prototype for one district. Known limitations:
 - **Coverage.** Mandis, villages and warehouses are seeded for Kolar district only. Supported crops are tomato, ragi and mango. Tur was dropped on mentor advice; its rows are kept but switched off.
 - **Price data.** Prices come from data.gov.in (AGMARKNET) and are only as fresh as mandi reporting. Mandis with prices older than 7 days are left out. Mango is seasonal: outside its season the call says so (`off_season`) instead of quoting a stale price.
 - **Forecasts.** Ranges are statistical (P10–P90 from price history), not a model of weather or policy. They are reliable only where long history exists; tomato is the best covered crop.
-- **Storage and loan option.** This option needs a forecast for the local mandi and a WDRA-registered warehouse within 80 km. Only one such warehouse (KSWC Bangarpet) is seeded, and only Chintamani APMC has a ragi forecast. In December 2026 the option is computed for ragi but ranks below the three spoken options, because prices are forecast to stay flat.
+- **Storage and loan option.** This option needs a forecast for the local mandi and a WDRA-registered warehouse within 80 km. Three WDRA-registered warehouses are seeded (KSWC Bangarpet from the reference seed; CWC Bangalore-I and CWC RV Layout, Yeshwanthpur from migrations 0014 and 0018), and only KSWC Bangarpet is within 80 km of the Kolar mandis, and only Chintamani APMC has a ragi forecast. In December 2026 the option is computed for ragi but ranks below the three spoken options, because prices are forecast to stay flat.
 - **Cost constants.** Commission, transport, storage and loan figures in `lib/calc/config.ts` are estimates. They have not yet been checked with FPOs or farmers.
 - **Language.** Calls and SMS are in Kannada. The website has an English/Kannada switch; its Kannada text is machine-drafted and awaits native review. Other languages are not supported.
 - **Infrastructure.** SMS is sent through a single Android phone acting as a gateway, so it depends on that phone staying online. The daily price ingest runs on a scheduled machine outside GitHub Actions, because data.gov.in refuses connections from GitHub runners.
@@ -170,6 +170,7 @@ This is a prototype for one district. Known limitations:
 | [Voice agent](docs/VOICE_AGENT.md) | Bolna setup, tools, extractions, test scripts |
 | [Bolna prompts](docs/bolna-prompts.md) | Welcome message, agent prompt, hangup prompt |
 | [Tasks](docs/TASKS.md) | Build backlog with status |
+| [Data sources](docs/data-sources.md) | Every data source: publisher, use, refresh, licence, SQL for the latest date held |
 | [Testing](docs/TESTING.md) | Test layers and data checks |
 | [Design](docs/DESIGN.md) | UI design tokens |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents and contributors |

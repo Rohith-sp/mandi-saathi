@@ -1,5 +1,7 @@
 import "server-only"
 
+import { MS_PER_DAY, kolkataDate } from "../calc/time"
+import { GAP_DEFAULTS, priceGapRows, type GapRow } from "../analytics/price-gap"
 import { getRequestClient } from "../supabase/server"
 
 export const ANALYTICS_SOURCE = "AGMARKNET (Ministry of Agriculture & Farmers Welfare)"
@@ -93,4 +95,42 @@ export async function getAnalytics(): Promise<Analytics> {
         }
       : null,
   }
+}
+
+export interface PriceGap {
+  rows: GapRow[]
+  cropId: string
+  qtl: number
+  district: string
+  thresholdRsPerQtl: number
+  since: string
+}
+
+/** Same-day tomato price gap per Kolar mandi, last 365 days: one paged prices query, session client (RLS). */
+export async function getPriceGap(): Promise<PriceGap> {
+  const { cropId, qtl, district, windowDays, thresholdRsPerQtl } = GAP_DEFAULTS
+  const supabase = await getRequestClient()
+  const since = kolkataDate(new Date(Date.now() - windowDays * MS_PER_DAY))
+  const { data: mandis, error } = await supabase.from("mandis").select("id, name, district, location, commission_pct")
+  if (error) throw error
+
+  const prices = new Map<string, Map<string, number>>()
+  for (let from = 0; ; from += 1000) {
+    const { data, error: e } = await supabase
+      .from("prices")
+      .select("mandi_id, price_date, modal_price")
+      .eq("crop_id", cropId)
+      .gte("price_date", since)
+      .order("mandi_id")
+      .order("price_date")
+      .range(from, from + 999)
+    if (e) throw e
+    for (const r of data ?? []) {
+      if (!prices.has(r.mandi_id)) prices.set(r.mandi_id, new Map())
+      prices.get(r.mandi_id)!.set(r.price_date, Number(r.modal_price))
+    }
+    if ((data ?? []).length < 1000) break
+  }
+  const rows = priceGapRows({ mandis: mandis ?? [], prices, cropId, qtl, district, thresholdRsPerQtl })
+  return { rows, cropId, qtl, district, thresholdRsPerQtl, since }
 }

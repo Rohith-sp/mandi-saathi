@@ -39,9 +39,13 @@ export const CALC_CONFIG = {
   WAREHOUSE_MAX_KM: 80, // estimated road distance, same service area as mandi advice
 
   // Pledge loan (KCC).
+  // ASSUMPTION: 7% is the interest-subvention rate for KCC holders on loans up to
+  // Rs 3 lakh for up to 6 months; other loans are MCLR-linked and cost more.
   LOAN_RATE_PA: 0.07,
   LOAN_LTV: 0.75,
-  LOAN_MIN: 100000, // SBI agri pledge-loan minimum
+  // ASSUMPTION: the Rs 1 lakh minimum is bank-dependent and has no published
+  // source; SBI's produce-marketing-loan page lists none.
+  LOAN_MIN: 100000,
 
   // Store option horizon (4 weeks).
   STORE_MONTHS: 1,

@@ -50,7 +50,7 @@ openssl rand -hex 24   # run four times
 ## 5. GitHub Actions (prices, forecasts, pools)
 
 - [ ] Repo, Settings, Secrets and variables, Actions: add `APP_URL`, `CRON_SECRET`, `DATA_GOV_API_KEY`, `DATA_GOV_RESOURCE_ID`, `INGEST_DISTRICTS` (`Kolar`), `INGEST_STATE` (`Karnataka`), `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. The values are the same as in Vercel.
-- [ ] Run once by hand, in this order: `gh workflow run ingest.yml`, then `forecasts.yml`, then `pools.yml`. Watch with `gh run list --limit 5`.
+- [ ] Run `gh workflow run forecasts.yml` then `pools.yml` once by hand. Do not rely on `ingest.yml`: data.gov.in blocks GitHub runners, so the daily ingest (prices, forecasts, weather) runs from the laptop systemd timer `mandi-ingest.timer` at 18:30 IST. If the laptop was off, run `npm run ingest`, `npm run forecasts` and `npm run weather` by hand. Watch workflows with `gh run list --limit 5`.
 - Check: `curl https://<your-url>/api/health` shows a `latest_price_date` within the last day or two. If ingest fails with "Missing required env vars", a secret name above is misspelled.
 - Why it matters: tomato prices go stale around 15 Dec without a working ingest, and advice then says `no_price`.
 
@@ -95,8 +95,8 @@ Write each answer in `docs/TASKS.md` under T0.4 or tell Claude.
 
 - [ ] **Cost constants:** truck rate, commission and mandi fees in `lib/calc/config.ts` are estimates. Ask the FPO for real ones (T3.2).
 - [ ] **Local trip cost:** `sell_local` uses a flat ₹500. Keep it, or give a rate per km.
-- [ ] **Store-and-loan:** there are 0 warehouses, so this option never appears. Either get verified warehouse names, locations and rates, or remove store-and-loan from the demo script. Do not invent them.
-- [ ] **Non-Kolar mandis:** 5 of the 10 mandis are outside Kolar. Keep them as selling options or drop them.
+- [ ] **Store-and-loan:** 3 WDRA-registered warehouses are seeded (KSWC Bangarpet, CWC Bangalore-I and CWC RV Layout, Yeshwanthpur), so the option can appear for ragi. KSWC Bangarpet has no published fee, so its loan SMS says the fee is not confirmed. Get the real KSWC tariff when you can. Do not invent rates.
+- [ ] **Non-Kolar mandis:** The mandi list is now 16, and about half are outside Kolar district (Bengaluru-side and Annamayya, Andhra). Keep them as selling options or drop them.
 - [x] **Header vs token:** decided 2026-12-12. Bolna sends the header, so `?token=` is off on the post-call route.
 - [ ] **Rate limiting:** `/api/advise` is open to anyone with the secret. Decide whether to add limits; AGENTS.md needs a written reason for any new dependency.
 

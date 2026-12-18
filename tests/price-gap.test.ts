@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parsePoint, summarizeGaps, type DayGap } from "../scripts/price-gap"
+import { parsePoint, priceGapRows, summarizeGaps, type DayGap } from "../lib/analytics/price-gap"
 
 describe("summarizeGaps", () => {
   const day = (date: string, localNet: number, bestFarNet: number, bestFarMandi = "Far"): DayGap => ({
@@ -39,5 +39,28 @@ describe("parsePoint", () => {
     expect(parsePoint({ type: "Point", coordinates: [78, 13] })).toEqual({ lat: 13, lng: 78 })
     expect(parsePoint(null)).toBeNull()
     expect(parsePoint("abc")).toBeNull()
+  })
+})
+
+describe("priceGapRows", () => {
+  it("compares same-day prices and skips mandis with too few days", () => {
+    const pt = (lng: number, lat: number) => ({ type: "Point", coordinates: [lng, lat] })
+    const mandis = [
+      { id: "a", name: "A", district: "Kolar", location: pt(78.1, 13.1), commission_pct: null },
+      { id: "b", name: "B", district: "Other", location: pt(78.15, 13.1), commission_pct: null },
+    ]
+    const aP = new Map<string, number>()
+    const bP = new Map<string, number>()
+    for (let i = 1; i <= 40; i++) {
+      const d = `2026-02-${String(i).padStart(2, "0")}`
+      aP.set(d, 1000)
+      bP.set(d, 5000)
+    }
+    const rows = priceGapRows({ mandis, prices: new Map([["a", aP], ["b", bP]]), cropId: "tomato", qtl: 15, district: "Kolar", thresholdRsPerQtl: 300 })
+    expect(rows).toHaveLength(1)
+    expect(rows[0].farBetterPct).toBe(100)
+    expect(rows[0].mostOftenBest).toBe("B")
+    const few = priceGapRows({ mandis, prices: new Map([["a", new Map([["2026-02-01", 1000]])], ["b", bP]]), cropId: "tomato", qtl: 15, district: "Kolar", thresholdRsPerQtl: 300 })
+    expect(few).toEqual([])
   })
 })
