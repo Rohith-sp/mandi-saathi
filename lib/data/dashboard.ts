@@ -6,6 +6,7 @@ import { CALC_CONFIG } from "../calc/config"
 import { kolkataDate, kolkataSaleWeek, MS_PER_DAY } from "../calc/time"
 import { getAuthUser, getRequestClient } from "../supabase/server"
 import { maskPhone } from "./mask"
+import { parsePoint } from "@/app/(dashboard)/map/data"
 
 /**
  * Data access for the FPO dashboard. Uses the per-request cached Supabase
@@ -102,6 +103,8 @@ export interface DashboardPoolMember {
   quantity_qtl: number
   farmer_phone_masked: string
   village_name: string
+  /** Village point for the truck-cost split; null when unreadable. */
+  village_point: { lat: number; lng: number } | null
 }
 
 export interface DashboardPoolDetail {
@@ -115,6 +118,8 @@ export interface DashboardPoolDetail {
     vehicle_note: string | null
     target_mandi_name: string | null
     target_warehouse_name: string | null
+    /** Target mandi point for the truck-cost split. */
+    target_mandi_point: { lat: number; lng: number } | null
   }
   members: DashboardPoolMember[]
   /** Set when the members query failed; the page shows it instead of "0 members". */
@@ -141,7 +146,7 @@ function one<T>(v: Embedded<T>): T | null {
 }
 
 type CropEmbed = { name_en?: string; name_kn?: string }
-type FarmerEmbed = { phone?: string | null; villages?: Embedded<{ name?: string }> }
+type FarmerEmbed = { phone?: string | null; villages?: Embedded<{ name?: string; location?: unknown }> }
 
 /**
  * One page of sale requests for an FPO, newest first. Fetches pageSize + 1
@@ -280,7 +285,7 @@ export async function getPoolWithMembers({
   const [poolRes, membersRes] = await Promise.all([
     supabase
       .from("pools")
-      .select("id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note, mandis (name), warehouses (name)")
+      .select("id, type, total_qtl, status, pickup_date, pickup_place, vehicle_note, mandis (name, location), warehouses (name)")
       .eq("id", poolId)
       .eq("fpo_id", fpoId)
       .maybeSingle(),
@@ -288,7 +293,7 @@ export async function getPoolWithMembers({
       .from("pool_members")
       .select(
         `id, response, responded_at,
-         sale_requests (id, quantity_qtl, farmers (phone, villages (name)))`
+         sale_requests (id, quantity_qtl, farmers (phone, villages (name, location)))`
       )
       .eq("pool_id", poolId),
   ])
@@ -296,7 +301,7 @@ export async function getPoolWithMembers({
   const pool = poolRes.data as Record<string, unknown> | null
   if (poolRes.error || !pool) return null
 
-  const mandi = one(pool.mandis as Embedded<{ name?: string }>)
+  const mandi = one(pool.mandis as Embedded<{ name?: string; location?: unknown }>)
   const warehouse = one(pool.warehouses as Embedded<{ name?: string }>)
   const formattedPool: DashboardPoolDetail["pool"] = {
     id: String(pool.id),
@@ -308,6 +313,7 @@ export async function getPoolWithMembers({
     vehicle_note: (pool.vehicle_note as string | null) ?? null,
     target_mandi_name: mandi?.name ?? null,
     target_warehouse_name: warehouse?.name ?? null,
+    target_mandi_point: parsePoint(mandi?.location),
   }
 
   if (membersRes.error) {
@@ -327,6 +333,7 @@ export async function getPoolWithMembers({
       quantity_qtl: Number(sr?.quantity_qtl ?? 0),
       farmer_phone_masked: maskPhone(farmer?.phone),
       village_name: one(farmer?.villages)?.name ?? "",
+      village_point: parsePoint(one(farmer?.villages)?.location),
     }
   })
 
