@@ -1,5 +1,8 @@
 import Link from "next/link"
-import { getOperatorFpoId, getOverview, listLatestPrices } from "@/lib/data/dashboard"
+import { getOperatorContext, getOverview, listLatestPrices } from "@/lib/data/dashboard"
+import { getRequestClient } from "@/lib/supabase/server"
+import { getDistrictForecasts, listRegions } from "@/lib/weather/alert"
+import { WeatherCard } from "./weather-card"
 import { StatCard } from "@/components/ui/stat-card"
 import { fmt } from "@/lib/i18n"
 import { Rich } from "@/lib/i18n/rich"
@@ -8,11 +11,17 @@ import { getT } from "@/lib/i18n/server"
 const link = "inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 hover:text-primary-hover"
 
 export default async function OverviewPage() {
-  const fpoId = await getOperatorFpoId()
-  const { t: all } = await getT()
+  const { fpoId, readOnly } = await getOperatorContext()
+  const { lang, t: all } = await getT()
   const t = all.overview
   if (!fpoId) return null
-  const [overview, prices] = await Promise.all([getOverview({ fpoId }), listLatestPrices()])
+  const supabase = await getRequestClient()
+  const [overview, prices, regions] = await Promise.all([
+    getOverview({ fpoId }),
+    listLatestPrices(),
+    listRegions(supabase, fpoId),
+  ])
+  const forecasts = await getDistrictForecasts(supabase, regions.map((r) => r.district), new Date())
   const latestDate = prices.reduce<string | null>((max, p) => (max === null || p.price_date > max ? p.price_date : max), null)
   const fresh = prices.filter((p) => !p.is_stale).length
 
@@ -55,6 +64,8 @@ export default async function OverviewPage() {
           <Link href="/prices" className={link}>{all.nav.prices}</Link>
         </section>
       </div>
+
+      <WeatherCard regions={regions} forecasts={forecasts} lang={lang} readOnly={readOnly} t={all.weather} />
     </div>
   )
 }

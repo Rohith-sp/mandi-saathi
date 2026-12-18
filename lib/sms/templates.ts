@@ -16,7 +16,7 @@ export function ucs2Segments(length: number): number {
 }
 
 export interface SmsTemplate {
-  kind: "advice" | "pool_confirm" | "loan"
+  kind: "advice" | "pool_confirm" | "loan" | "weather"
   to: string
   body: string
   segments: number
@@ -198,4 +198,43 @@ export function poolConfirmSmsTemplate(inputs: {
 export function validateTemplate(template: SmsTemplate): { ok: boolean; segments: number } {
   const limit = template.kind === "advice" || template.kind === "loan" ? 4 : 3
   return { ok: template.segments <= limit, segments: template.segments }
+}
+
+export interface WeatherWarningDay {
+  /** YYYY-MM-DD, IST. */
+  date: string
+  rainMm: number
+}
+
+const WEATHER_MAX_DAYS_LISTED = 3
+
+function ddmm(date: string): string {
+  const [, m, d] = date.split("-")
+  return `${d}/${m}`
+}
+
+/**
+ * Heavy-rain warning from the stored forecast: Kannada line plus a short English line,
+ * within 3 UCS-2 parts. Lists up to 3 heavy days (date and mm, rounded) and "+n" for more.
+ * The district keeps its stored (English) spelling. Kannada wording needs native review.
+ */
+export function weatherWarningSms({
+  to,
+  district,
+  heavyDays,
+}: {
+  to: string
+  district: string
+  heavyDays: WeatherWarningDay[]
+}): SmsTemplate {
+  const shown = heavyDays.slice(0, WEATHER_MAX_DAYS_LISTED)
+  const extra = heavyDays.length - shown.length
+  const list =
+    shown.map((d) => `${ddmm(d.date)} ${Math.round(d.rainMm)}mm`).join(", ") +
+    (extra > 0 ? ` +${extra}` : "")
+  const body = [
+    `ಮಳೆ ಎಚ್ಚರಿಕೆ ${district}: ಭಾರಿ ಮಳೆ ${list}. ಬೆಳೆ ಮುಚ್ಚಿ.`,
+    `Heavy rain ${list}. Cover crop.`,
+  ].join("\n")
+  return { kind: "weather", to, body, segments: ucs2Segments(body.length) }
 }
