@@ -230,7 +230,7 @@ describe("SMS templates", () => {
       expect(url).toBe("https://gw.example/3rdparty/v1/messages")
       expect(init.method).toBe("POST")
       expect(init.headers.Authorization).toBe(`Basic ${Buffer.from("user1:pass1").toString("base64")}`)
-      expect(JSON.parse(init.body)).toEqual({ textMessage: { text: "ನಮಸ್ಕಾರ" }, phoneNumbers: ["+919876543210"] })
+      expect(JSON.parse(init.body)).toEqual({ textMessage: { text: "ನಮಸ್ಕಾರ" }, phoneNumbers: ["+919876543210"], withDeliveryReport: true })
       expect(insert).toHaveBeenCalledWith({ farmer_id: "f1", kind: "advice", provider_id: "msg-1", status: "queued" })
     })
 
