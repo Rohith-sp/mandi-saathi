@@ -77,10 +77,10 @@ openssl rand -hex 24   # run four times
 Do (a) first. Add (b) or (c) for free calls.
 
 - [ ] **(a) Farmer calls in.** Attach an inbound number to the advice agent in Bolna (its telephony settings). Print that number on the SMS and the demo card.
-- [x] **(b) Missed call from the gateway phone (demo).** Set up 12 Dec with MacroDroid; its Pro trial ends 19 Dec, so from 19 Dec the gateway phone uses **Automate (LlamaLab, free up to 30 blocks)** with the same URL:
+- [x] **(b) Missed call from the gateway phone (demo).** Set up 12 Dec with MacroDroid; its Pro trial ended 19 Dec. **Since 19 Dec the gateway phone runs Automate (LlamaLab, free up to 30 blocks; this flow uses 4), tested end to end 19 Dec.** Same URL:
   - Copy the token from the old MacroDroid macro first (it is `MISSED_CALL_SECRET`).
   - Install Automate, allow Phone and Call log permissions.
-  - New flow, 4 blocks in a loop: (1) wait for an incoming call and store the caller number in `num` (the gateway phone never answers, so every incoming call is a missed call); (2) Delay 15 s (lets the farmer hang up and the network wake up); (3) HTTP request, GET `https://<your-url>/api/missed-call?token=<MISSED_CALL_SECRET>&phone={num}`; (4) back to block 1. Block names vary by version; search "call incoming", "delay", "HTTP request".
+  - New flow, 4 blocks in a loop: (1) wait for an incoming call and store the caller number in `num` (the gateway phone never answers, so every incoming call is a missed call); (2) Delay 15 s (lets the farmer hang up and the network wake up); (3) HTTP request, GET, URL in expression mode (fx): `"https://<your-url>/api/missed-call?token=<MISSED_CALL_SECRET>&phone={urlEncode(num)}"` (urlEncode keeps the `+` of `+91`); (4) back to block 1. Block names vary by version; search "call incoming", "delay", "HTTP request".
   - Start the flow. On OPPO/ColorOS give Automate background data, unrestricted battery and auto launch, and lock it in recents. Otherwise the request fails with `UnknownHostException`.
   - Disable or uninstall the MacroDroid macro so one missed call does not fire twice (the 10-minute cooldown would block the second, but keep it clean).
   - Old MacroDroid setup, for reference: trigger Call Missed (Any Number); Wait 15 s; HTTP Request GET with `{call_number}`.
