@@ -24,7 +24,8 @@
     "places": "node --env-file-if-exists=.env.local --import tsx scripts/places.ts",
     "operator": "node --env-file-if-exists=.env.local --import tsx scripts/create-operator.ts",
     "geocode": "node --env-file-if-exists=.env.local --import tsx scripts/geocode-mandis.ts",
-    "seed:demo": "node --import ./scripts/server-only-shim.mjs --env-file-if-exists=.env.local --import tsx scripts/seed-demo.ts"
+    "seed:demo": "node --import ./scripts/server-only-shim.mjs --env-file-if-exists=.env.local --import tsx scripts/seed-demo.ts",
+    "seed:showcase": "node --import ./scripts/server-only-shim.mjs --env-file-if-exists=.env.local --import tsx scripts/seed-showcase.ts"
   },
   "dependencies": {
     "@radix-ui/react-select": "^2.4.1",
