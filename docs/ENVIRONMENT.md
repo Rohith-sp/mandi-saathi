@@ -50,6 +50,19 @@ populated database. Weather ingestion uses Open-Meteo without an API key.
 | `TEST_PHONE` | Private personal data | Optional fallback SMS target; only your authorized test phone |
 | `CRON_SECRET` | Secret | Authenticated pool and SMS-status cron routes; configure Actions and server identically |
 
+## Dedicated RLS acceptance (not production credentials)
+
+`npm run accept:rls` uses:
+
+- `RLS_ACCEPT_PROJECT_URL` — test Supabase URL only
+- `RLS_ACCEPT_ANON_KEY` — test public key
+- `RLS_ACCEPT_FPO_A_EMAIL` / `RLS_ACCEPT_FPO_A_PASSWORD`
+- `RLS_ACCEPT_FPO_B_EMAIL` / `RLS_ACCEPT_FPO_B_PASSWORD`
+
+Both users must already exist and belong to different test FPOs. The command only
+reads `sale_requests` and `operators`; it never creates accounts, writes data,
+changes RLS, resets passwords or revokes sessions.
+
 **Complete Bolna flow:** website/database group, Bolna tool/API secrets, relevant
 agent IDs, SMS credentials, public HTTPS URL, configured real reference/price
 data and the gateway phone online. Add missed-call vars only if testing that

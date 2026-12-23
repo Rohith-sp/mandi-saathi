@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:a11y": "playwright test --grep @a11y",
+    "accept:rls": "node --env-file-if-exists=.env.local --import tsx scripts/accept-rls.ts",
     "check": "npm run lint && npm run typecheck && npm run test",
     "db:types": "tsx scripts/generate-db-types.ts",
     "weather": "node --env-file-if-exists=.env.local --import tsx scripts/ingest-weather.ts",

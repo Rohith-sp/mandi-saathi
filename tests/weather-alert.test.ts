@@ -219,7 +219,7 @@ describe("POST /api/weather-alerts", () => {
   const post = (body: unknown) =>
     POST(new Request("http://localhost/api/weather-alerts", { method: "POST", body: JSON.stringify(body) }))
 
-  it("refuses the read-only demo operator, preview and send", async () => {
+  it("refuses a read-only operator, preview and send", async () => {
     operatorRow = { fpo_id: "fpo-1", read_only: true }
     for (const confirm of [false, true]) {
       const res = await post({ district: "Kolar", confirm })

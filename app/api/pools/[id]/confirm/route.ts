@@ -63,7 +63,7 @@ export async function POST(
   if (!operator) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 })
   }
-  // Public demo login: confirming would place real calls.
+  // Read-only operators: confirming would place real calls.
   if (operator.read_only) {
     return NextResponse.json({ error: "read_only" }, { status: 403 })
   }

@@ -128,6 +128,22 @@ no-JS public content, failed-login recovery and automated accessibility.
 **Authenticated multi-FPO/RLS and operator action acceptance require a dedicated
 test database and are not established by these public browser checks.**
 
+For read-only RLS acceptance against a dedicated test project:
+
+```bash
+RLS_ACCEPT_PROJECT_URL=https://TEST_REF.supabase.co \
+RLS_ACCEPT_ANON_KEY=TEST_ANON_KEY \
+RLS_ACCEPT_FPO_A_EMAIL=operator-a@example.test \
+RLS_ACCEPT_FPO_A_PASSWORD=TEST_PASSWORD_A \
+RLS_ACCEPT_FPO_B_EMAIL=operator-b@example.test \
+RLS_ACCEPT_FPO_B_PASSWORD=TEST_PASSWORD_B \
+npm run accept:rls
+```
+
+The command only signs in and reads `sale_requests` plus `operators`. It does not
+create users, write FPO data, disable RLS, reset passwords or revoke sessions.
+Use credentials you provisioned separately for the test project.
+
 ## 6. Voice later
 
 You do not need Bolna, SMS or Lyzr keys to inspect the website. Pool confirmation,

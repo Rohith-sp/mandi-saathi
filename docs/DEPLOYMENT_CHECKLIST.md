@@ -5,8 +5,8 @@ separate deployment approval.
 
 ## Before release
 
-- [ ] Disable the old public demo Auth user and revoke its sessions as an
-  authorized Supabase admin. Removed UI/password constants are not revocation.
+- [ ] Existing Auth users, including any former demo account, remain unchanged.
+  Do not disable, delete or revoke sessions as part of this website patch.
 - [ ] Rotate previously public/compromised credentials where applicable;
   remember git history cannot be made secret with `.gitignore`.
 - [ ] Configure production vars per `ENVIRONMENT.md`; verify only public

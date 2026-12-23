@@ -21,7 +21,7 @@ export interface OperatorContext {
   user: User | null
   /** null when signed in but no operators row links the user to an FPO. */
   fpoId: string | null
-  /** Public demo login: may read its FPO, may not confirm pools. */
+  /** Read-only operator: may read its FPO, may not confirm pools or send side effects. */
   readOnly: boolean
 }
 

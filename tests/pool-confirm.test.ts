@@ -36,7 +36,7 @@ const confirm = () =>
 describe("POST /api/pools/[id]/confirm", () => {
   beforeEach(() => createServiceClient.mockReset())
 
-  it("rejects a read-only (demo) operator before touching the pool", async () => {
+  it("rejects a read-only operator before touching the pool", async () => {
     operatorRow = { fpo_id: "fpo-demo", read_only: true }
     const res = await confirm()
     expect(res.status).toBe(403)

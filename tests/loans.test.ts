@@ -155,7 +155,7 @@ describe("PATCH /api/loans/[id]", () => {
     mocks.service.mockReturnValue(fake({ data: [] }).db)
     expect((await patch({ status: "approved" })).status).toBe(404)
   })
-  it("refuses the read-only demo login", async () => {
+  it("refuses a read-only operator", async () => {
     mocks.operator.current = { fpo_id: "fpo-1", read_only: true }
     const f = fake({ data: [{ id: ID }] })
     mocks.service.mockReturnValue(f.db)
@@ -201,7 +201,7 @@ describe("POST /api/loans/[id]/collect", () => {
     expect(mocks.outbound.mock.calls[0][0]).toMatchObject({ agentId: "agent-1", userData: { loan_lead_id: ID, crop_id: "ragi", quantity_qtl: 20 } })
     expect(f.calls.update).toMatchObject({ details_call_id: "exec-9" })
   })
-  it("refuses the read-only demo login", async () => {
+  it("refuses a read-only operator", async () => {
     vi.stubEnv("BOLNA_LOAN_AGENT_ID", "agent-1")
     mocks.operator.current = { fpo_id: "fpo-1", read_only: true }
     expect((await call()).status).toBe(403)

@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     .eq("user_id", user.id)
     .single()
   if (!operator) return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  // Public demo login: sending would text real farmers. Refused for preview too.
+  // Read-only operators: sending would text real farmers. Refused for preview too.
   if (operator.read_only) return NextResponse.json({ error: "read_only" }, { status: 403 })
 
   const district = body.district

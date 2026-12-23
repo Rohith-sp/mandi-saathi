@@ -6,7 +6,7 @@ import { createServerClient } from "@/lib/supabase/server"
 
 /**
  * Operator session check shared by the /api/loans routes: signed in, linked to an FPO,
- * not the read-only demo login. Returns the FPO id or a ready error response.
+ * and writable. Returns the FPO id or a ready error response.
  */
 export async function requireWritableOperator(): Promise<{ fpoId: string } | { error: NextResponse }> {
   const supabase = await createServerClient()
@@ -21,7 +21,7 @@ export async function requireWritableOperator(): Promise<{ fpoId: string } | { e
     .eq("user_id", user.id)
     .single()
   if (!operator) return { error: NextResponse.json({ error: "forbidden" }, { status: 403 }) }
-  // Public demo login: editing or calling would touch real farmers.
+  // Read-only operators: editing or calling would touch real farmers.
   if (operator.read_only) return { error: NextResponse.json({ error: "read_only" }, { status: 403 }) }
   return { fpoId: operator.fpo_id as string }
 }
