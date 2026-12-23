@@ -1,5 +1,7 @@
 # Voice Agent Configuration (Bolna)
 
+Rebuilding the agents in a new Bolna account: follow [BOLNA_SETUP.md](BOLNA_SETUP.md).
+
 Two Bolna agents:
 
 | Agent | Direction | Purpose |
