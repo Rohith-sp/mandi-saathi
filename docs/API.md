@@ -7,6 +7,13 @@ Auth schemes:
 - **Cron secret:** header `authorization: Bearer $CRON_SECRET`. Used by scheduled jobs.
 - **Operator session:** Supabase Auth cookie. Used by dashboard routes; RLS applies.
 
+Cookie-authenticated website mutations (pool confirmation, loan edits/collection,
+weather alerts, and logout) reject a mismatching or opaque `Origin`, or
+`Sec-Fetch-Site: cross-site`, with `403 {"error":"invalid_origin"}` before
+authorization/data work. Headerless non-browser requests still require normal
+session/FPO authorization. This guard does not apply to secret-authenticated
+machine webhooks.
+
 Wrong or missing secret → `401 {"error":"unauthorized"}`. Validation errors → `400 {"error":"<code>","detail":...}`. Validate every body with zod.
 
 ---

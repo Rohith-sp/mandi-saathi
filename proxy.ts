@@ -20,18 +20,29 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll()
         },
-        setAll(
-          cookiesToSet: { name: string; value: string; options?: object }[]
-        ) {
+        setAll(cookiesToSet, headers) {
           for (const { name, value } of cookiesToSet) {
             request.cookies.set(name, value)
           }
+          const previous = response
           response = NextResponse.next({ request })
+          for (const cookie of previous.cookies.getAll()) {
+            response.cookies.set(cookie)
+          }
+          // SSR supplies cache headers on its first write only. Preserve them
+          // across later writes so a shared cache cannot store auth cookies.
+          for (const key of ["cache-control", "expires", "pragma"]) {
+            const value = previous.headers.get(key)
+            if (value) response.headers.set(key, value)
+          }
+          for (const [key, value] of Object.entries(headers)) {
+            response.headers.set(key, value)
+          }
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(
               name,
               value,
-              options as Record<string, unknown>
+              options
             )
           }
         },
