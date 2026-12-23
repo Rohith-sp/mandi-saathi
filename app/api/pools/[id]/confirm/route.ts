@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server"
+import { isSameOriginMutation } from "@/lib/http/same-origin"
 import { z } from "zod"
 import { createServerClient, createServiceClient } from "@/lib/supabase/server"
 import { startConfirmationCalls, type ConfirmationMember } from "@/lib/pooling/calls"
@@ -28,6 +29,9 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isSameOriginMutation(req)) {
+    return NextResponse.json({ error: "invalid_origin" }, { status: 403 })
+  }
   const { id: poolId } = await params
   if (!z.string().uuid().safeParse(poolId).success) {
     return NextResponse.json({ error: "not_found" }, { status: 404 })

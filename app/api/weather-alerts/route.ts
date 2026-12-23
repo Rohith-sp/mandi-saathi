@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { isSameOriginMutation } from "@/lib/http/same-origin"
 import { z } from "zod"
 import { createServerClient, createServiceClient } from "@/lib/supabase/server"
 import { sendSms } from "@/lib/sms/client"
@@ -16,6 +17,7 @@ const bodySchema = z.object({
 })
 
 export async function POST(req: Request) {
+  if (!isSameOriginMutation(req)) return NextResponse.json({ error: "invalid_origin" }, { status: 403 })
   let body: z.infer<typeof bodySchema>
   try {
     body = bodySchema.parse(await req.json())

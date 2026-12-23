@@ -176,7 +176,7 @@ export function DemoWalkthrough({ lang, t }: { lang: Lang; t: W }) {
         </div>
         <p className="m-0 text-sm text-muted-2">
           {t.noteA}{" "}
-          <a href="/login" className="text-primary">{t.noteLink}</a>.
+          <a href="/login" className="text-primary underline underline-offset-4">{t.noteLink}</a>.
         </p>
       </div>
 

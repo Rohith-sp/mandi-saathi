@@ -4,7 +4,7 @@ import nextPlugin from "@next/eslint-plugin-next"
 
 export default tseslint.config(
   {
-    ignores: [".next/", "node_modules/", "coverage/", ".vercel/", "next-env.d.ts", "lib/supabase/types.ts"],
+    ignores: [".next/", "node_modules/", "coverage/", ".vercel/", ".superpowers/", "playwright-report/", "test-results/", "playwright/.auth/", ".auth/", "next-env.d.ts", "lib/supabase/types.ts"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

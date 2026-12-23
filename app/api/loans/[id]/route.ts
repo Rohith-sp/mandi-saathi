@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { isSameOriginMutation } from "@/lib/http/same-origin"
 import { createServiceClient } from "@/lib/supabase/server"
 import { loanPatchSchema, loansTable } from "@/lib/loans/shared"
 import { leadId, requireWritableOperator } from "@/lib/loans/operator"
@@ -7,6 +8,7 @@ export const runtime = "nodejs"
 
 /** Operator edit of one loan lead: status and the five collected details (fallback to the call). */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!isSameOriginMutation(req)) return NextResponse.json({ error: "invalid_origin" }, { status: 403 })
   const { id } = await params
   if (!leadId.safeParse(id).success) return NextResponse.json({ error: "not_found" }, { status: 404 })
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { isSameOriginMutation } from "@/lib/http/same-origin"
 import { createServiceClient } from "@/lib/supabase/server"
 import { bolnaOutboundCall } from "@/lib/bolna/client"
 import { maskPhone } from "@/lib/data/mask"
@@ -12,6 +13,7 @@ const one = <T,>(x: One<T>): T | null => (Array.isArray(x) ? (x[0] ?? null) : (x
 
 /** Place the loan agent's outbound call to collect the farmer's loan details. */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!isSameOriginMutation(_req)) return NextResponse.json({ error: "invalid_origin" }, { status: 403 })
   const { id } = await params
   if (!leadId.safeParse(id).success) return NextResponse.json({ error: "not_found" }, { status: 404 })
 

@@ -7,6 +7,7 @@ import { Rich } from "@/lib/i18n/rich"
 import { getT } from "@/lib/i18n/server"
 import { DemoWalkthrough } from "./demo-walkthrough"
 import { SectionNav } from "./section-nav"
+import { LandingSequence } from "@/components/motion/landing-sequence"
 import tomatoCrates from "@/public/photos/tomato-crates.jpg"
 import ragi from "@/public/photos/ragi.jpg"
 import truck from "@/public/photos/truck.jpg"
@@ -41,7 +42,6 @@ const pilotCrops = [["Ragi", "ರಾಗಿ"], ["Tomato", "ಟೊಮೆಟೊ"], 
 
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold no-underline transition-[background-color,transform] duration-150 active:scale-[0.97]"
 const H2 = "m-0 font-heading text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl"
-const eyebrow = "inline-flex self-start rounded-full bg-soft px-3.5 py-1.5 text-sm font-medium text-deep"
 const section = "flex scroll-mt-36 flex-col gap-6"
 const footHead = "m-0 text-sm font-semibold text-ink"
 
@@ -76,10 +76,11 @@ export async function Landing() {
           </div>
         </header>
 
-        <main className="flex flex-col gap-14 md:gap-20">
+        <main>
+        <LandingSequence className="flex flex-col gap-14 md:gap-20">
           <section aria-labelledby="hero-title" className="flex flex-col gap-8">
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
-              <Mascot size={136} className="hidden shrink-0 sm:block" />
+            <div data-reveal className="flex flex-wrap items-center justify-center gap-x-5 gap-y-4 py-3 text-center sm:py-6">
+              <Mascot size={96} className="hidden shrink-0 sm:block" />
               <h1 id="hero-title" className="m-0 max-w-4xl font-heading text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-6xl">
                 {t.heroTitle}
               </h1>
@@ -146,8 +147,7 @@ export async function Landing() {
           </section>
 
           <section id="problem" aria-labelledby="problem-title" className={section}>
-            <span className={eyebrow}>{t.problemBadge}</span>
-            <h2 id="problem-title" className={`${H2} max-w-3xl`}>
+            <h2 data-reveal id="problem-title" className={`${H2} max-w-3xl`}>
               {t.problemA}{" "}
               <span className="whitespace-nowrap rounded-full bg-lime px-3">₹5,000–20,000</span> {t.problemB}
             </h2>
@@ -161,9 +161,9 @@ export async function Landing() {
                 </div>
               ))}
             </dl>
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="divide-y divide-line border-y border-line md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
               {t.reasons.map(([title, text]) => (
-                <div key={title} className="rounded-bento border border-line p-6">
+                <div key={title} className="py-6 md:px-6 first:md:pl-0">
                   <h3 className="m-0 text-lg font-semibold">{title}</h3>
                   <p className="m-0 mt-2 leading-relaxed text-muted-2">{text}</p>
                 </div>
@@ -172,8 +172,7 @@ export async function Landing() {
           </section>
 
           <section id="call" aria-labelledby="call-title" className={section}>
-            <span className={eyebrow}>{t.farmerBadge}</span>
-            <h2 id="call-title" className={`${H2} max-w-3xl`}>{t.callTitle}</h2>
+            <h2 data-reveal id="call-title" className={`${H2} max-w-3xl`}>{t.callTitle}</h2>
             <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
               <ol className="m-0 grid list-none gap-3 rounded-bento bg-soft p-4 sm:grid-cols-2 sm:p-6">
                 {t.call.map(([verb, text], n) => (
@@ -198,8 +197,7 @@ export async function Landing() {
           </section>
 
           <section id="pooling" aria-labelledby="pooling-title" className={section}>
-            <span className={eyebrow}>{t.poolingBadge}</span>
-            <h2 id="pooling-title" className={`${H2} max-w-3xl`}>{t.poolingTitle}</h2>
+            <h2 data-reveal id="pooling-title" className={`${H2} max-w-3xl`}>{t.poolingTitle}</h2>
             <div className="grid gap-5 md:grid-cols-2">
               <div className="flex flex-col justify-between gap-5 rounded-bento border border-line p-6 sm:p-8">
                 <p className="m-0 text-lg leading-relaxed text-muted xl:text-xl">
@@ -225,19 +223,19 @@ export async function Landing() {
                 <div className="absolute inset-x-3 bottom-3 rounded-[22px] bg-surface p-6">
                   <h3 className="m-0 font-heading text-2xl font-semibold leading-tight sm:text-3xl">{t.fpoTitle}</h3>
                   <p className="m-0 mt-2 text-sm leading-relaxed text-muted">{t.fpoText}</p>
-                  <a href="/login" className={`${btn} mt-4 min-h-11 bg-deep text-sm text-white hover:bg-ink hover:text-white`}>{t.openDemo}</a>
+                  <a href="/login" className={`${btn} mt-4 min-h-11 bg-deep text-sm text-white hover:bg-ink hover:text-white`}>{t.openDashboard}</a>
                 </div>
               </div>
             </div>
           </section>
 
           <section id="demo" aria-labelledby="demo-title" className={section}>
-            <span className={eyebrow}>{t.walkthroughBadge}</span>
-            <h2 id="demo-title" className={`${H2} max-w-3xl`}>{t.walkthroughTitle}</h2>
+            <h2 data-reveal id="demo-title" className={`${H2} max-w-3xl`}>{t.walkthroughTitle}</h2>
             <div className="rounded-bento bg-soft p-5 sm:p-8 md:p-10">
               <DemoWalkthrough lang={lang} t={all.walk} />
             </div>
           </section>
+        </LandingSequence>
         </main>
 
         <footer className="grid gap-8 border-t border-line pt-8 text-sm text-muted-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">

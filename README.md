@@ -7,7 +7,7 @@ A voice agent that tells small farmers what each selling option leaves in their 
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-livid.vercel.app
 
-Try the dashboard with the public demo login shown on the sign-in page. It is read-only and sees only sample data in a separate "Demo FPO (sample data)"; real operators sign in with their own accounts.
+The dashboard requires an operator account provisioned by your FPO admin. Public demo login is not available.
 
 [Recording script](docs/demo-script.md)
 
@@ -89,13 +89,17 @@ Every amount the farmer hears comes from `/api/advise`. The voice model only ask
 
 ## Stack
 
-Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Android SMS gateway · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 20+, npm.
+Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Android SMS gateway · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 24 LTS recommended, npm.
 
 ## Setup
 
+See [local setup](docs/LOCAL_SETUP.md), [environment reference](docs/ENVIRONMENT.md)
+and the [deployment gate](docs/DEPLOYMENT_CHECKLIST.md). Preserve an existing
+`.env.local` rather than overwriting it.
+
 ```bash
-npm install
-cp .env.example .env.local   # fill in values; never commit .env* except .env.example
+npm ci
+test -e .env.local || cp .env.example .env.local   # preserve existing values
 npm run dev
 ```
 
@@ -103,7 +107,7 @@ Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, data.gov.in, cron
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`0000` to `0011`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
+Migrations live in `supabase/migrations/` (currently through `0023`). Apply pending migrations in order to the intended test project with `supabase db push --remote` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
 
 After applying, run `npm run db:types` to regenerate `lib/supabase/types.ts`. Do not hand-edit that file.
 
@@ -122,7 +126,7 @@ npm run forecasts    # recompute forecast ranges
 npm run backtest     # print forecast coverage
 npm run seed         # load reference data
 npm run seed:demo    # add sample requests and pools to the demo FPO (-- --reset to replace them)
-npm run operator -- <email>   # create a real operator login (-- --demo resets the public demo login)
+npm run operator -- <email>   # create a real operator login
 npm run geocode      # geocode mandis
 ```
 

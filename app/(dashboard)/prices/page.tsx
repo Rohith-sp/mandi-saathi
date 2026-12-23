@@ -11,32 +11,16 @@ type T = Dict["prices"]
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`
 
-/** Plain CSS band: P10-P90 range on a shared scale, P50 tick. No chart lib. */
+/** Text interval: independent price rows must not imply a shared chart scale. */
 function BandBar({ price, band, t }: { price: number; band: ForecastBand; t: T }) {
   const lo = price * (1 + band.r10)
   const mid = price * (1 + band.r50)
   const hi = price * (1 + band.r90)
-  const min = Math.min(lo, price)
-  const span = Math.max(hi, price) - min || 1
-  const pct = (v: number) => `${(((v - min) / span) * 100).toFixed(1)}%`
   return (
-    <div className="min-w-44">
-      <div
-        role="img"
-        aria-label={fmt(t.bandAria, { lo: inr(lo), hi: inr(hi), mid: inr(mid) })}
-        className="relative h-3 rounded-full bg-section"
-      >
-        <div
-          className="absolute inset-y-0 rounded-full bg-primary-tint border border-primary"
-          style={{ left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` }}
-        />
-        <div className="absolute -top-0.5 h-4 w-0.5 bg-primary" style={{ left: pct(mid) }} />
-        <div className="absolute -top-0.5 h-4 w-0.5 bg-ink" style={{ left: pct(price) }} title={t.latestPrice} />
-      </div>
-      <p className="mt-1 text-xs text-muted-2">
+      <p className="min-w-44 text-sm tabular-nums text-muted-2"
+        aria-label={fmt(t.bandAria, { lo: inr(lo), hi: inr(hi), mid: inr(mid) })}>
         {inr(lo)} / {inr(mid)} / {inr(hi)}
       </p>
-    </div>
   )
 }
 
