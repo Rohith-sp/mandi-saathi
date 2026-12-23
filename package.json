@@ -2,6 +2,9 @@
   "name": "mandi-saathi",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
   "description": "Voice agent that tells small farmers what each selling option leaves in their hand, and pools nearby farmers for shared trucks and warehouse loans.",
   "scripts": {
     "dev": "next dev",
@@ -10,8 +13,10 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test --grep @a11y",
     "check": "npm run lint && npm run typecheck && npm run test",
-    "db:types": "npx -y supabase gen types typescript --remote > lib/supabase/types.ts",
+    "db:types": "tsx scripts/generate-db-types.ts",
     "weather": "node --env-file-if-exists=.env.local --import tsx scripts/ingest-weather.ts",
     "retail:add": "node --env-file-if-exists=.env.local --import tsx scripts/add-retail-price.ts",
     "nearby": "node --env-file-if-exists=.env.local --import tsx scripts/nearby-mandis.ts",
@@ -34,20 +39,24 @@
     "@supabase/supabase-js": "^2.45.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.83.0",
+    "motion": "^15.0.3",
     "next": "^16.4.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-leaflet": "^5.0.0",
     "tailwind-merge": "^2.6.2",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.15.0",
     "@next/eslint-plugin-next": "^15.1.0",
+    "@playwright/test": "^1.66.1",
     "@types/leaflet": "^1.9.23",
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
@@ -62,6 +71,6 @@
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^2.1.0"
+    "vitest": "^5.1.2"
   }
 }
