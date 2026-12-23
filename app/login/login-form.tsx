@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { createBrowserClient } from "@/lib/supabase/browser"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { DEMO_LOGIN } from "@/lib/demo-login"
 import { Logo } from "@/components/brand/logo"
 import { Mascot } from "@/components/brand/mascot"
 import { LangToggle } from "@/components/brand/lang-toggle"
@@ -138,29 +137,6 @@ export function LoginForm({ lang, t: all }: { lang: Lang; t: Dict }) {
             </div>
           ) : (
             <>
-              <div className="mt-6 rounded-bento bg-lime p-5 text-sm text-ink">
-                <p className="m-0 font-semibold">{t.demoTitle}</p>
-                <p className="m-0 mt-1">{t.demoText}</p>
-                <dl className="m-0 mt-3 grid grid-cols-[5.5rem_1fr] gap-y-1">
-                  <dt>{t.email}</dt>
-                  <dd className="m-0 break-all font-medium">{DEMO_LOGIN.email}</dd>
-                  <dt>{t.password}</dt>
-                  <dd className="m-0 break-all font-medium">{DEMO_LOGIN.password}</dd>
-                </dl>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("password")
-                    setEmail(DEMO_LOGIN.email)
-                    setPassword(DEMO_LOGIN.password)
-                    setError("")
-                  }}
-                  className="mt-3 inline-flex min-h-11 items-center rounded-full bg-deep px-5 font-medium text-white transition-colors hover:bg-ink"
-                >
-                  {t.fillDemo}
-                </button>
-              </div>
-
               <div role="group" aria-label={t.methodLabel} className="mb-6 mt-6 flex rounded-full bg-soft p-1">
                 <button
                   type="button"

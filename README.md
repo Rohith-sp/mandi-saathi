@@ -7,7 +7,7 @@ A voice agent that tells small farmers what each selling option leaves in their 
 
 Prototype for Tech4Bharat (GAVS 2026), Problem 6.1. Live: https://mandi-saathi-livid.vercel.app
 
-Try the dashboard with the public demo login shown on the sign-in page. It is read-only and sees only sample data in a separate "Demo FPO (sample data)"; real operators sign in with their own accounts.
+The dashboard requires an operator account provisioned by your FPO admin. Public demo login is not available.
 
 [Recording script](docs/demo-script.md)
 
@@ -122,7 +122,7 @@ npm run forecasts    # recompute forecast ranges
 npm run backtest     # print forecast coverage
 npm run seed         # load reference data
 npm run seed:demo    # add sample requests and pools to the demo FPO (-- --reset to replace them)
-npm run operator -- <email>   # create a real operator login (-- --demo resets the public demo login)
+npm run operator -- <email>   # create a real operator login
 npm run geocode      # geocode mandis
 ```
 

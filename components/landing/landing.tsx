@@ -225,7 +225,7 @@ export async function Landing() {
                 <div className="absolute inset-x-3 bottom-3 rounded-[22px] bg-surface p-6">
                   <h3 className="m-0 font-heading text-2xl font-semibold leading-tight sm:text-3xl">{t.fpoTitle}</h3>
                   <p className="m-0 mt-2 text-sm leading-relaxed text-muted">{t.fpoText}</p>
-                  <a href="/login" className={`${btn} mt-4 min-h-11 bg-deep text-sm text-white hover:bg-ink hover:text-white`}>{t.openDemo}</a>
+                  <a href="/login" className={`${btn} mt-4 min-h-11 bg-deep text-sm text-white hover:bg-ink hover:text-white`}>{t.openDashboard}</a>
                 </div>
               </div>
             </div>

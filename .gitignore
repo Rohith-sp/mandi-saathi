@@ -27,6 +27,12 @@ data/backfill/
 
 # Testing
 coverage/
+playwright-report/
+test-results/
+playwright/.auth/
+.auth/
+.superpowers/
+/supabase/seed/reference.json
 
 # Logs
 npm-debug.log*
