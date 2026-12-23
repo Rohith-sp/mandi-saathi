@@ -32,6 +32,11 @@ test-results/
 playwright/.auth/
 .auth/
 .superpowers/
+# Agent-generated planning/context/review notes stay local.
+docs/superpowers/
+docs/deployment-readiness-audit.md
+docs/ui-critique-*.md
+PRODUCT.md
 /supabase/seed/reference.json
 
 # Logs
