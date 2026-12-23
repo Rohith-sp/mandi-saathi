@@ -45,7 +45,7 @@ openssl rand -hex 24   # run four times
 - [ ] Supabase, Authentication, URL Configuration: set Site URL to the Vercel URL and add the redirect `https://<your-url>/auth/callback`.
 - Check: `curl https://<your-url>/api/health` returns `{"ok":true,...}` (it returns 503 with `ok:false` if the database is unreachable).
 - Operator login: from your machine run `npm run operator -- <email>` to create a dashboard login linked to your real FPO. Check: you can sign in at the Vercel URL with that login.
-- Public demo login has been removed from the website. Do not disable, delete or revoke sessions for existing accounts. Keep them out of release automation and do not expose sample FPO data as real operating data.
+- Public demo login has been removed from the website. Existing accounts stay unchanged. Do not expose sample FPO data as real operating data.
 
 ## 5. GitHub Actions (prices, forecasts, pools)
 
