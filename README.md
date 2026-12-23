@@ -89,13 +89,17 @@ Every amount the farmer hears comes from `/api/advise`. The voice model only ask
 
 ## Stack
 
-Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Android SMS gateway · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 20+, npm.
+Next.js (App Router, TypeScript strict) on Vercel · Tailwind · zod · Supabase (`@supabase/supabase-js`, `@supabase/ssr`, PostGIS, RLS) · Android SMS gateway · Bolna + Sarvam · vitest · GitHub Actions for scheduled jobs · Node 24 LTS recommended, npm.
 
 ## Setup
 
+See [local setup](docs/LOCAL_SETUP.md), [environment reference](docs/ENVIRONMENT.md)
+and the [deployment gate](docs/DEPLOYMENT_CHECKLIST.md). Preserve an existing
+`.env.local` rather than overwriting it.
+
 ```bash
-npm install
-cp .env.example .env.local   # fill in values; never commit .env* except .env.example
+npm ci
+test -e .env.local || cp .env.example .env.local   # preserve existing values
 npm run dev
 ```
 
@@ -103,7 +107,7 @@ Env groups (see `.env.example`): Supabase, Bolna, SMS gateway, data.gov.in, cron
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`0000` to `0011`). Apply them in order, with `supabase db push` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
+Migrations live in `supabase/migrations/` (currently through `0023`). Apply pending migrations in order to the intended test project with `supabase db push --remote` or the Supabase SQL editor. Never edit an applied migration; add a new numbered one.
 
 After applying, run `npm run db:types` to regenerate `lib/supabase/types.ts`. Do not hand-edit that file.
 

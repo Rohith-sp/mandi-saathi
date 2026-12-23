@@ -192,3 +192,22 @@ overrides historical summaries. New migrations, if necessary, use the next unuse
   or production-mode verification.
 - Findings discovered during implementation may require extra bounded tasks;
   record evidence and obtain approval if they change scope or behavior.
+
+## Execution checkpoint — 2026-12-23
+
+Implemented and committed: user-only login UI/provisioning, proxy cookie/cache
+fixes, website mutation-origin guards, patched dependencies, safe type generation,
+public browser/axe CI, bounded landing/navigation motion, crop/week filter
+recovery, explicit forecast values, and local/environment/release guides.
+
+Verified sequentially: `npm run check` (387 tests), production build within
+`npm run test:e2e` (12 tests), and `npm audit` (0 advisories). Independent review
+found no confirmed Critical/Important defects; its percentile-label clarity
+observation was elevated and fixed with a regression test.
+
+**Not the end of the full plan:** authenticated two-FPO/read-only RLS checks,
+operator mutation-timeout acceptance, all dashboard viewport/Kannada/zoom
+review, field performance and deployed infrastructure remain gated. Public
+browser success does not establish these. An authorized admin must revoke the
+previously deployed public demo account/sessions before release. No real
+voice/SMS test or deployment was performed.
