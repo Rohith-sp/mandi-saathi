@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { kolkataSaleWeek } from "@/lib/calc/time"
 
 import { REQUESTS_MAX_PAGE } from "../config"
 
@@ -26,7 +27,9 @@ export const requestFiltersSchema = z.object({
     .catch(undefined),
   // sale_week is a date column (Monday of the target week, IST).
   week: z
-    .preprocess(blankToUndefined, z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional())
+    .preprocess(blankToUndefined, z.string().date().transform(
+      (date) => kolkataSaleWeek(new Date(`${date}T12:00:00+05:30`))
+    ).optional())
     .catch(undefined),
   page: z
     .preprocess(

@@ -38,6 +38,15 @@ describe("parseRequestFilters", () => {
   it("takes the first of repeated params", () => {
     expect(parseRequestFilters({ status: ["open", "closed"] }).status).toBe("open")
   })
+  it("drops impossible calendar dates before querying Postgres", () => {
+    for (const week of ["2026-99-99", "2026-02-30", "2025-02-29"]) {
+      expect(parseRequestFilters({ week }).week).toBeUndefined()
+    }
+  })
+  it("uses the Monday of the chosen sale week", () => {
+    expect(parseRequestFilters({ week: "2026-12-23" }).week).toBe("2026-12-21")
+    expect(parseRequestFilters({ week: "2027-01-03" }).week).toBe("2026-12-28")
+  })
 })
 
 describe("requestsHref", () => {

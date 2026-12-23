@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { getOperatorFpoId, listRequests } from "@/lib/data/dashboard"
+import { listCropOptions } from "@/lib/data/crops"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { StatCard } from "@/components/ui/stat-card"
@@ -33,6 +34,8 @@ export default async function RequestsPage({
       })
     : { rows: [], page: 1, hasMore: false }
   const requests = result.rows
+  const crops = fpoId ? await listCropOptions() : []
+  const filtered = !!(filters.crop || filters.week || filters.status || filters.page > 1)
   const openOnPage = requests.filter((r) => r.status === "open").length
   const pooledOnPage = requests.filter((r) => r.status === "pooled").length
 
@@ -43,16 +46,21 @@ export default async function RequestsPage({
           <h1 className="font-heading text-3xl sm:text-4xl font-semibold tracking-tight text-ink">{t.title}</h1>
           <p className="text-sm text-muted-2">{t.subtitle}</p>
         </div>
-        <form method="GET" className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <label htmlFor="filter-crop" className="sr-only">{t.cropLabel}</label>
-          <Input
+        <form method="GET" className="grid w-full gap-3 sm:grid-cols-2 lg:w-auto lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+          <div className="space-y-1">
+          <label htmlFor="filter-crop" className="block text-sm font-medium">{t.cropLabel}</label>
+          <select
             id="filter-crop"
             name="crop"
             defaultValue={filters.crop ?? ""}
-            placeholder={t.cropPlaceholder}
-            className="w-full sm:w-44"
-          />
-          <label htmlFor="filter-week" className="sr-only">{t.weekLabel}</label>
+            className="min-h-11 w-full rounded-xl border border-input-line bg-white px-3 text-sm text-ink"
+          >
+            <option value="">{t.allCrops}</option>
+            {crops.map((crop) => <option key={crop.id} value={crop.id}>{isKn ? crop.name_kn : `${crop.name_en} · ${crop.name_kn}`}</option>)}
+          </select>
+          </div>
+          <div className="space-y-1">
+          <label htmlFor="filter-week" className="block text-sm font-medium">{t.weekLabel}</label>
           <Input
             id="filter-week"
             name="week"
@@ -60,19 +68,25 @@ export default async function RequestsPage({
             defaultValue={filters.week ?? ""}
             className="w-full sm:w-44"
           />
-          <label htmlFor="filter-status" className="sr-only">{t.statusLabel}</label>
+          </div>
+          <div className="space-y-1">
+          <label htmlFor="filter-status" className="block text-sm font-medium">{t.statusLabel}</label>
           <select
             id="filter-status"
             name="status"
             defaultValue={filters.status ?? ""}
-            className="min-h-11 rounded-xl border border-input-line bg-white px-3 text-sm text-ink"
+            className="min-h-11 w-full rounded-xl border border-input-line bg-white px-3 text-sm text-ink"
           >
             <option value="">{t.allStatuses}</option>
             <option value="open">{t.statuses.open}</option>
             <option value="pooled">{t.statuses.pooled}</option>
             <option value="closed">{t.statuses.closed}</option>
           </select>
-          <Button type="submit">{t.apply}</Button>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button type="submit">{t.apply}</Button>
+            {filtered && <Link href="/requests" className="inline-flex min-h-11 items-center text-sm text-deep underline underline-offset-4">{t.clearFilters}</Link>}
+          </div>
         </form>
       </div>
 
@@ -103,7 +117,7 @@ export default async function RequestsPage({
             {requests.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={11} className="text-center py-8 text-muted-2">
-                  {t.empty}
+                  {filtered ? t.noMatches : t.empty}
                 </TableCell>
               </TableRow>
             ) : (

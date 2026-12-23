@@ -37,4 +37,13 @@ describe("i18n dictionaries", () => {
     expect(parseLang("fr")).toBe("en")
     expect(parseLang(undefined)).toBe("en")
   })
+  it("keeps forecast percentiles explicit rather than promising minimum/maximum prices", () => {
+    for (const t of [en, kn]) {
+      for (const percentile of ["P10", "P50", "P90"]) {
+        expect(t.prices.thForecast).toContain(percentile)
+      }
+    }
+    expect(kn.prices.thForecast).not.toContain("ಗರಿಷ್ಠ")
+    expect(kn.prices.thForecast).not.toContain("ಕನಿಷ್ಠ")
+  })
 })

@@ -12,6 +12,15 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
   }
+  ::selection {
+    @apply bg-lime text-ink;
+  }
+  input, textarea {
+    @apply caret-primary;
+  }
+  td {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -33,7 +42,7 @@
   .ms-full .ms-mic { animation: ms-mic 2.4s ease-in-out infinite; }
   .group:hover .ms-mark .ms-leaves,
   .ms-full:hover .ms-leaves { animation: ms-wiggle 0.7s ease-in-out; }
-  .ms-hop .ms-body { animation: ms-hop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .ms-hop .ms-body { animation: ms-hop 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 }
 
 @keyframes ms-blink {
