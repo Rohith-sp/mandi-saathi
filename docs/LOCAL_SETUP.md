@@ -131,6 +131,7 @@ test database and are not established by these public browser checks.**
 For read-only RLS acceptance against a dedicated test project:
 
 ```bash
+RLS_ACCEPT_TEST_PROJECT=true \
 RLS_ACCEPT_PROJECT_URL=https://TEST_REF.supabase.co \
 RLS_ACCEPT_ANON_KEY=TEST_ANON_KEY \
 RLS_ACCEPT_FPO_A_EMAIL=operator-a@example.test \

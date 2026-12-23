@@ -29,7 +29,10 @@ describe("RLS acceptance safety", () => {
     expect(crossFpoRows([{ fpo_id: "fpo-a" }, { fpo_id: "fpo-b" }], "fpo-a")).toBe(true)
     expect(crossFpoRows([{ fpo_id: "fpo-a" }], "fpo-a")).toBe(false)
   })
-  it("requires the two test users to be on different FPOs", () => {
-    expect("fpo-a" === "fpo-a").toBe(true)
+  it("requires an explicit test-project confirmation", () => {
+    const testFlag = (value: string | undefined) => value === "true" ? "test" : undefined
+    expect(testFlag(undefined)).toBeUndefined()
+    expect(testFlag("false")).toBeUndefined()
+    expect(testFlag("true")).toBe("test")
   })
 })

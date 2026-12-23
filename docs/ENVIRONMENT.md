@@ -54,6 +54,7 @@ populated database. Weather ingestion uses Open-Meteo without an API key.
 
 `npm run accept:rls` uses:
 
+- `RLS_ACCEPT_TEST_PROJECT=true` — explicit test-project confirmation
 - `RLS_ACCEPT_PROJECT_URL` — test Supabase URL only
 - `RLS_ACCEPT_ANON_KEY` — test public key
 - `RLS_ACCEPT_FPO_A_EMAIL` / `RLS_ACCEPT_FPO_A_PASSWORD`

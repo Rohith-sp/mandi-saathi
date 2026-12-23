@@ -18,6 +18,7 @@ import { z } from "zod"
 
 const configSchema = z.object({
   url: z.string().url(),
+  projectName: z.enum(["test"]).optional(),
   anonKey: z.string().min(20),
   aEmail: z.string().email(),
   aPassword: z.string().min(8),
@@ -42,12 +43,16 @@ async function login(url: string, key: string, email: string, password: string) 
 async function main() {
   const config = configSchema.parse({
     url: process.env.RLS_ACCEPT_PROJECT_URL,
+    projectName: process.env.RLS_ACCEPT_TEST_PROJECT === "true" ? "test" : undefined,
     anonKey: process.env.RLS_ACCEPT_ANON_KEY,
     aEmail: process.env.RLS_ACCEPT_FPO_A_EMAIL,
     aPassword: process.env.RLS_ACCEPT_FPO_A_PASSWORD,
     bEmail: process.env.RLS_ACCEPT_FPO_B_EMAIL,
     bPassword: process.env.RLS_ACCEPT_FPO_B_PASSWORD,
   })
+  if (!config.projectName) {
+    throw new Error("set RLS_ACCEPT_TEST_PROJECT=true only for a dedicated test project")
+  }
   productionGuard(config.url)
 
   const a = await login(config.url, config.anonKey, config.aEmail, config.aPassword)
